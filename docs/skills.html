@@ -427,7 +427,7 @@
     <section class="hero">
       <p class="eyebrow">Cursor Agent Skills</p>
       <h1>從畫面<br>到可交付的產品。</h1>
-      <p class="lede">這份說明收錄 repo 根目錄的 24 個 skills。每個 skill 負責一段工作：萃取設計系統、建成 Storybook、做出可點的原型、寫進產品，或把畫面落差修回去。</p>
+      <p class="lede">這份說明收錄 repo 根目錄的 25 個 skills。每個 skill 負責一段工作：萃取設計系統、建成 Storybook、做出可點的原型、寫進產品，或把畫面落差修回去。</p>
     </section>
 
     <section class="band" id="path">
@@ -540,6 +540,7 @@
         <a href="#design-system-extractor">萃取設計系統</a>
         <a href="#design-system-governance">設計治理</a>
         <a href="#design-system-to-storybook">建成 Storybook</a>
+        <a href="#storybook-code-layer">Storybook 設計模式</a>
         <a href="#screenshot-to-storybook">截圖做成畫面</a>
         <h2>原型與實作</h2>
         <a href="#prototype-storybook-flow">UI Flow</a>
@@ -636,6 +637,24 @@
             <ul class="next">
               <li><a href="#storybook-product-prototype">接著做產品原型</a></li>
               <li><a href="#ui-pixel-alignment">有 Figma 證據時要出對齊報告</a></li>
+              <li><a href="#storybook-code-layer">讓設計師在 Storybook 裡改 token</a></li>
+            </ul>
+          </article>
+
+          <article class="skill" id="storybook-code-layer" data-text="storybook code layer 設計模式 inspector 檢查器 token 綁定 layout 版面 復原">
+            <p class="kicker">storybook-code-layer</p>
+            <h3>在 Storybook 裡改 token</h3>
+            <p>把 Code Layer 裝進以 Vite 建置的 Storybook 10。打開工具列的「Code Layer」後點選元素，浮在畫布上的檢查器會列出它的屬性：可以換成另一個同類型的既有 token、把寫死的值換成既有 token，或設定 flex 容器的方向、對齊、分布與換行。先即時預覽，再寫回 token 檔、元件樣式表與元件規格表；寫入前會跑檢查，寫入後可以復原。它不新增 token，也不發明數值。AI 請求是選用功能，預設關閉。</p>
+            <h4>什麼時候用</h4>
+            <p>Storybook 已經用三層 token（ref → sys → comp，以 CSS custom properties 引用），想讓設計師直接在 Storybook 裡調整 token 綁定與版面，不必自己改程式。也用在檢查、更新或移除既有的安裝。每個專案的設定寫在該專案的 <code>code-layer.config.json</code>，skill 本身不綁任何專案。</p>
+            <h4>怎麼呼叫</h4>
+            <div class="prompt-row">
+              <p class="prompt">Use $storybook-code-layer to inspect this Storybook project, propose a project binding with its evidence, preview the installation with a dry run, then install Code Layer and report exactly what changed.</p>
+              <button class="copy" type="button">拷貝</button>
+            </div>
+            <ul class="next">
+              <li><a href="code-layer-guide.html">使用者導覽與模擬器</a></li>
+              <li><a href="#design-system-extractor">寫入前的 token 檢查可以用萃取的稽核腳本</a></li>
             </ul>
           </article>
 
@@ -997,7 +1016,7 @@
   </main>
 
   <footer>
-    <p>根目錄 24 個 skills。開啟這個檔案即可閱讀，不需要伺服器。</p>
+    <p>根目錄 25 個 skills。開啟這個檔案即可閱讀，不需要伺服器。</p>
   </footer>
 
   <script>

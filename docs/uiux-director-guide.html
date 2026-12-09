@@ -1,0 +1,1148 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>uiux-director 使用說明</title>
+<meta name="claude:search" content="uiux-director 這個 AI skill 的一頁使用說明。它是產品團隊的 UI/UX 設計總監，先釐清產品給誰用、定出設計方向，再照方向做畫面、做體驗健檢、增刪功能。頁面介紹八個模式、到設計平台找靈感的決策頁、用元件庫組畫面的五個層級，以及它留下的文件、團隊分工，和整個 skill repo 的路線圖。版面是白灰交替的大卡片，像一份產品介紹頁或使用手冊。">
+<!--
+  維護說明（uiux-director 使用者看得到的功能有變動時，同一次修改更新這一份）
+  - 內容來源：uiux-director/README.md。這一頁只放重點，細節連回 README，不另外抄一份。
+  - 八個模式：#modes 的八張卡片，要和 README「八個模式」的表格一致。
+  - 文件清單：#files，要和 README「會留下哪些文件」一致；前九列直接顯示，其餘收在「顯示全部」。
+  - skill 路線圖：#route 的六站和什麼時候提，要和 README「skill 路線圖」一致。
+  - 限制：#limits 只放六條最常遇到的，完整的在 README「目前的限制」。
+  - 更新日期：頁尾的 GUIDE_UPDATED。
+  視覺：只有亮色。白色與 #F5F5F7 的區塊交替，卡片靠底色區分，沒有外框和陰影；強調色只有一個藍紫色 #5B4FF5（和課程影片同一個），連結用深一階的 #4F43E8。
+  頂部列的毛玻璃和面板背後的模糊是刻意照 Apple 官網做的；anti-ai-style 的掃描會把它們列成 S5，不用改。
+  藍紫色是指定的主色，不是預設值；掃描把它列成 K1，也不用改。
+  不載入任何外部檔案（字體用系統字體），離線也能開。
+-->
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #FFFFFF;
+    --bg-soft: #F5F5F7;
+    --ink: #1D1D1F;
+    --ink-2: #6E6E73;
+    --ink-3: #86868B;
+    --hair: #D2D2D7;
+    --fill: #E8E8ED;
+    --accent: #5B4FF5;
+    --link: #4F43E8;
+    --accent-hover: #6A5FF7;
+    --accent-soft: #EFEDFE;
+    --ink-on-tint: #5E5E63;
+    --mark: #D70015;
+    --radius: 28px;
+    --radius-sm: 18px;
+    --page: 980px;
+    --band: 120px;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+  html:has(dialog[open]) { overflow: hidden; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 17px/1.65 var(--font);
+    -webkit-font-smoothing: antialiased;
+    text-wrap: pretty;
+  }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { font-family: var(--mono); font-size: 0.88em; }
+  p code, .nw { white-space: nowrap; }
+  h1, h2, h3 { margin: 0; font-weight: 600; word-break: keep-all; text-wrap: balance; }
+  p { margin: 0; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+  /* top bar */
+  .bar {
+    position: sticky; top: 0; z-index: 10;
+    height: 52px;
+    background: rgba(251, 251, 253, 0.8);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+  }
+  .bar-in {
+    max-width: var(--page); height: 100%; margin: 0 auto; padding: 0 22px;
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  }
+  .brand { font-size: 17px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .brand span { color: var(--ink-2); font-weight: 400; margin-left: 6px; font-size: 14px; }
+  .nav { display: flex; gap: 22px; font-size: 13px; }
+  .nav a { color: var(--ink); opacity: 0.8; }
+  .nav a:hover { opacity: 1; text-decoration: none; }
+  .menu { display: none; position: relative; font-size: 14px; }
+  .menu summary { list-style: none; cursor: pointer; padding: 6px 12px; border-radius: 999px; background: var(--fill); }
+  .menu summary::-webkit-details-marker { display: none; }
+  .menu-list {
+    position: absolute; right: 0; top: 40px; min-width: 180px; padding: 10px;
+    background: var(--bg); border-radius: var(--radius-sm);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.14);
+    display: grid;
+  }
+  .menu-list a { color: var(--ink); padding: 10px 12px; border-radius: 10px; }
+  .menu-list a:hover { background: var(--bg-soft); text-decoration: none; }
+
+  /* bands */
+  .band { padding: var(--band) 22px; }
+  .band.soft { background: var(--bg-soft); }
+  .in { max-width: var(--page); margin: 0 auto; }
+  .head { max-width: 760px; margin-bottom: 56px; }
+  .kicker { color: var(--accent); font-size: 17px; font-weight: 600; margin-bottom: 10px; }
+  .head h2 { font-size: 56px; line-height: 1.12; }
+  .lede { margin-top: 20px; font-size: 21px; line-height: 1.6; color: var(--ink-2); }
+  .note { margin-top: 32px; color: var(--ink-2); font-size: 15px; max-width: 760px; }
+
+  /* hero */
+  .hero { padding: 104px 22px 120px; text-align: center; }
+  .hero h1 { font-size: 80px; line-height: 1.05; }
+  .hero .tag { margin-top: 16px; font-size: 32px; font-weight: 600; line-height: 1.3; word-break: keep-all; }
+  .hero .lede { max-width: 700px; margin: 24px auto 0; }
+  .ctas { margin-top: 36px; display: flex; gap: 28px; justify-content: center; align-items: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; height: 44px; padding: 0 22px;
+    border: 0; border-radius: 999px; background: var(--accent); color: #fff;
+    font: 500 17px var(--font); cursor: pointer;
+  }
+  .btn:hover { background: var(--accent-hover); text-decoration: none; }
+  .more { border: 0; background: none; padding: 0; font: 17px var(--font); color: var(--link); cursor: pointer; }
+  .more:hover { text-decoration: underline; }
+  .chat {
+    max-width: 760px; margin: 72px auto 0; padding: 40px;
+    background: var(--bg-soft); border-radius: var(--radius);
+    display: grid; gap: 14px; text-align: left;
+  }
+  .msg { max-width: 82%; padding: 12px 18px; border-radius: 20px; font-size: 16px; line-height: 1.55; }
+  .msg.me { justify-self: end; background: var(--accent); color: #fff; border-bottom-right-radius: 6px; }
+  .msg.ai { justify-self: start; background: var(--bg); border-bottom-left-radius: 6px; }
+  .msg b { font-weight: 600; }
+  .who { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 2px; }
+  .msg.me .who { color: rgb(255 255 255 / 0.85); }
+  .skip { justify-self: center; font-size: 13px; color: var(--ink-3); }
+
+  /* cards */
+  .grid { display: grid; gap: 20px; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  .card { position: relative; padding: 40px; border-radius: var(--radius); background: var(--bg); }
+  .band:not(.soft) .card { background: var(--bg-soft); }
+  .card .label { font-size: 14px; font-weight: 600; color: var(--ink-2); margin-bottom: 8px; }
+  .card h3 { font-size: 24px; line-height: 1.3; margin-bottom: 12px; }
+  .card p { color: var(--ink-2); }
+  .card p + p { margin-top: 10px; }
+  .plus {
+    position: absolute; right: 24px; bottom: 24px;
+    width: 36px; height: 36px; border: 0; border-radius: 50%;
+    background: var(--ink); color: #fff; cursor: pointer;
+    display: grid; place-items: center;
+  }
+  .plus:hover { background: #333336; }
+  .plus svg { width: 14px; height: 14px; }
+  .card .step { font-size: 48px; font-weight: 600; line-height: 1; color: var(--ink); margin-bottom: 20px; }
+  .card.has-plus { padding-bottom: 84px; }
+
+  /* prompts */
+  .prompt {
+    margin-top: 20px; display: flex; align-items: flex-start; gap: 12px;
+    padding: 14px 16px; border-radius: 14px; background: var(--bg-soft);
+    font-size: 15px; line-height: 1.5; color: var(--ink);
+  }
+  .band:not(.soft) .card .prompt, .sheet .prompt { background: var(--bg); }
+  .prompt span { flex: 1; }
+  .copy {
+    flex: none; border: 0; border-radius: 999px; padding: 3px 10px;
+    background: var(--fill); color: var(--ink); font: 13px var(--font); cursor: pointer;
+  }
+  .copy:hover { background: var(--hair); }
+  pre {
+    margin: 20px 0 0; padding: 18px 20px; border-radius: 14px; overflow-x: auto;
+    background: var(--ink); color: #F5F5F7; font: 13.5px/1.7 var(--mono);
+  }
+  .code-wrap { position: relative; }
+  .code-wrap pre { padding-top: 52px; }
+  .code-wrap .copy { position: absolute; top: 14px; right: 14px; background: #3A3A3C; color: #F5F5F7; }
+  .code-wrap .copy:hover { background: #48484A; }
+
+  /* modes */
+  .mode .code { font: 600 14px var(--mono); color: var(--accent); margin-bottom: 10px; }
+  .mode h3 { font-size: 24px; margin-bottom: 8px; }
+  .aside { margin-top: 20px; padding: 28px 40px; border-radius: var(--radius); background: var(--bg); }
+  .aside p { color: var(--ink-2); }
+  .aside strong { color: var(--ink); font-weight: 600; }
+
+  /* rows */
+  .rows { border-radius: var(--radius); background: var(--bg-soft); padding: 8px 40px; }
+  .row { display: grid; grid-template-columns: 300px 1fr; gap: 32px; padding: 26px 0; }
+  .row + .row { border-top: 1px solid var(--hair); }
+  .row dt { font-weight: 600; }
+  .row dd { margin: 0; color: var(--ink-2); }
+
+  /* sketches (wireframes, drawn, never screenshots) */
+  .phone {
+    background: var(--bg); border-radius: 20px; padding: 12px;
+    display: flex; flex-direction: column; gap: 7px;
+    font-size: 11.5px; line-height: 1.35; color: var(--ink);
+    min-height: 250px;
+  }
+  .sk-top { display: flex; justify-content: space-between; font-weight: 600; font-size: 12.5px; padding-bottom: 4px; }
+  .sk-muted { color: var(--ink-3); font-weight: 400; }
+  .sk-item { display: flex; align-items: center; gap: 8px; }
+  .sk-thumb { flex: none; width: 34px; height: 34px; border-radius: 9px; background: var(--fill); }
+  .sk-lines { flex: 1; display: grid; gap: 5px; }
+  .sk-line { height: 7px; border-radius: 4px; background: var(--fill); }
+  .sk-line.short { width: 55%; }
+  .sk-bar { padding: 7px 10px; border-radius: 9px; background: var(--bg-soft); }
+  .sk-field { padding: 7px 10px; border-radius: 9px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--hair); color: var(--ink-3); }
+  .sk-btn { padding: 8px 10px; border-radius: 999px; background: var(--ink); color: #fff; text-align: center; font-weight: 500; }
+  .sk-spacer { flex: 1; }
+  .sk-hl { position: relative; outline: 1.5px dashed var(--mark); outline-offset: 2px; }
+  .sk-note {
+    position: absolute; right: 4px; top: -9px; padding: 0 5px; border-radius: 4px;
+    background: var(--mark); color: #fff; font-size: 9.5px; line-height: 15px;
+  }
+  .sk-sheet { margin: auto -12px -12px; padding: 10px 12px 12px; border-radius: 16px 16px 20px 20px; background: var(--bg-soft); display: grid; gap: 6px; }
+  .sk-stepper { display: inline-flex; align-items: center; gap: 10px; padding: 4px 10px; border-radius: 999px; background: var(--bg-soft); font-weight: 600; }
+  .sk-stepper b { font-weight: 400; color: var(--ink-2); }
+
+  /* decision board preview */
+  .board { padding: 40px; border-radius: var(--radius); background: var(--bg); }
+  .board-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  .board-head h3 { font-size: 24px; }
+  .pill { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--fill); color: var(--ink-2); white-space: nowrap; }
+  .pill.blue { background: var(--accent); color: #fff; }
+  .rec { margin-top: 20px; padding: 18px 22px; border-radius: var(--radius-sm); background: var(--accent-soft); }
+  .rec strong { font-weight: 600; }
+  .rec p + p { margin-top: 4px; color: var(--ink-on-tint); font-size: 15px; }
+  .options { margin-top: 24px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .opt { padding: 16px; border-radius: 22px; background: var(--bg-soft); display: flex; flex-direction: column; gap: 14px; }
+  .opt.pick { background: var(--accent-soft); }
+  .opt.pick .facts dt { color: var(--ink-on-tint); }
+  .opt-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
+  .letter { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 6px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 13px; }
+  .facts { margin: 0; display: grid; gap: 8px; font-size: 14px; line-height: 1.5; }
+  .facts dt { font-weight: 600; font-size: 12.5px; color: var(--ink-2); }
+  .facts dd { margin: 0; }
+  .eng { color: var(--mark); }
+  .choose { margin-top: 20px; padding: 18px 22px; border-radius: var(--radius-sm); background: var(--bg-soft); font-size: 15px; }
+  .choose h4 { margin: 0 0 6px; font-size: 15px; }
+  .choose ul { margin: 0; padding-left: 20px; color: var(--ink-2); }
+  .facts3 { margin-top: 20px; }
+  .facts3 .card { padding: 32px; }
+  .facts3 h3 { font-size: 19px; margin-bottom: 8px; }
+  .facts3 p { font-size: 15px; }
+
+  /* component levels */
+  .levels { border-radius: var(--radius); background: var(--bg-soft); padding: 40px; }
+  .tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px; background: var(--fill); }
+  .tab {
+    border: 0; border-radius: 999px; padding: 7px 18px; background: transparent;
+    font: 15px var(--font); color: var(--ink-2); cursor: pointer;
+  }
+  .tab[aria-selected="true"] { background: var(--bg); color: var(--ink); font-weight: 600; box-shadow: 0 1px 4px rgb(0 0 0 / 0.08); }
+  .level { margin-top: 32px; display: grid; grid-template-columns: 1fr 1.15fr; gap: 40px; align-items: center; }
+  .level[hidden] { display: none; }
+  .level .en { font: 14px var(--mono); color: var(--ink-3); }
+  .level h3 { font-size: 40px; line-height: 1.15; margin: 4px 0 16px; }
+  .level p { color: var(--ink-2); }
+  .level p.ex { margin-top: 14px; color: var(--ink); }
+  .stage { min-height: 320px; border-radius: 22px; background: var(--bg); padding: 28px; display: grid; place-items: center; }
+  .parts { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-end; font-size: 14px; }
+  .part { display: grid; justify-items: center; gap: 10px; }
+  .part .cap { font: 12px var(--mono); color: var(--ink-3); }
+  .unit { width: 100%; max-width: 320px; font-size: 14px; display: grid; gap: 10px; }
+  .unit .sk-thumb { width: 52px; height: 52px; border-radius: 12px; }
+  .unit .sk-btn { padding: 11px; }
+  .sum-row { display: flex; justify-content: space-between; }
+  .phone.mini { width: 210px; min-height: 300px; background: var(--bg-soft); }
+  .phone.mini .sk-bar { background: var(--bg); }
+  .flow { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .flow .phone { flex: 1 1 0; min-width: 0; max-width: 128px; min-height: 220px; padding: 9px; font-size: 9.5px; background: var(--bg-soft); }
+  .flow .phone.dim { background: #C7C7CC; }
+  .flow .sk-sheet { margin: auto -9px -9px; background: var(--bg); }
+  .flow .sk-sheet .sk-bar { background: var(--bg-soft); }
+  .flow .phone .sk-bar { background: var(--bg); padding: 6px 7px; }
+  .flow .sk-top { font-size: 10.5px; }
+  .flow .sk-btn { padding: 6px; }
+  .flow .arrow { flex: none; color: var(--ink-3); font-size: 18px; }
+  .level-nav { margin-top: 28px; display: flex; justify-content: flex-end; gap: 10px; }
+  .round {
+    width: 36px; height: 36px; border: 0; border-radius: 50%;
+    background: var(--fill); color: var(--ink); cursor: pointer; display: grid; place-items: center;
+  }
+  .round:hover:not(:disabled) { background: var(--hair); }
+  .round:disabled { opacity: 0.4; cursor: default; }
+  .round svg { width: 14px; height: 14px; }
+
+  /* skill route */
+  .route { list-style: none; margin: 0; padding: 16px 40px; border-radius: var(--radius); background: var(--bg); }
+  .station { position: relative; display: grid; grid-template-columns: 48px 260px 1fr; gap: 24px; padding: 24px 0; align-items: start; }
+  .station:not(:last-child)::after { content: ""; position: absolute; left: 23px; top: 72px; bottom: -24px; width: 2px; background: var(--fill); }
+  .dot { position: relative; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 19px; }
+  .st-main h3 { font-size: 24px; line-height: 1.3; }
+  .st-skill { margin-top: 6px; line-height: 1.5; }
+  .st-skill code { color: var(--accent); font-size: 14px; white-space: normal; overflow-wrap: anywhere; }
+  .station > * { min-width: 0; }
+  .st-facts { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .st-facts dt { font-size: 14px; font-weight: 600; color: var(--ink-3); }
+  .st-facts dd { margin: 2px 0 0; color: var(--ink-2); }
+  .route-chat { margin: 24px 0 0; max-width: 760px; padding: 0; background: transparent; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .band.soft .rows { background: var(--bg); }
+  .band:not(.soft) .files, .band:not(.soft) .limits { background: var(--bg-soft); }
+
+  /* files */
+  .files { border-radius: var(--radius); background: var(--bg); padding: 8px 40px; }
+  .file { display: grid; grid-template-columns: 280px 1fr; gap: 24px; padding: 20px 0; align-items: baseline; }
+  .file + .file { border-top: 1px solid var(--hair); }
+  .file code { font-size: 15px; color: var(--ink); font-weight: 500; word-break: break-all; }
+  .file span { color: var(--ink-2); }
+  .file[hidden] { display: none; }
+  .show-all { margin: 24px 0 0; }
+  .show-all .more { font-size: 17px; }
+
+  /* roles */
+  .role h3 { font-size: 28px; margin-bottom: 20px; }
+  .role dl { margin: 0; display: grid; gap: 14px; }
+  .role dt { font-size: 14px; font-weight: 600; color: var(--ink-3); }
+  .role dd { margin: 2px 0 0; color: var(--ink); }
+
+  /* limits */
+  .limits { margin: 0; padding: 8px 40px; list-style: none; border-radius: var(--radius); background: var(--bg); }
+  .limits li { padding: 20px 0; color: var(--ink-2); }
+  .limits li + li { border-top: 1px solid var(--hair); }
+  .limits strong { color: var(--ink); font-weight: 600; }
+
+  /* footer */
+  footer { padding: 48px 22px 64px; font-size: 13px; color: var(--ink-2); }
+  footer .in { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; border-top: 1px solid var(--hair); padding-top: 24px; }
+  footer nav { display: flex; gap: 24px; flex-wrap: wrap; }
+
+  /* sheets */
+  dialog.sheet {
+    width: min(820px, calc(100% - 32px)); max-height: calc(100% - 64px);
+    margin: auto; padding: 76px 80px 64px; border: 0; border-radius: var(--radius);
+    background: var(--bg); color: var(--ink); overflow-y: auto;
+  }
+  dialog.sheet::backdrop { background: rgb(0 0 0 / 0.42); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+  .sheet h2 { font-size: 40px; line-height: 1.15; margin-bottom: 24px; }
+  .sheet h3 { font-size: 21px; margin: 36px 0 10px; }
+  .sheet p { color: var(--ink-2); }
+  .sheet .chat { margin: 0; padding: 28px; }
+  .close {
+    position: absolute; top: 20px; right: 20px; width: 36px; height: 36px; border: 0; border-radius: 50%;
+    background: var(--fill); color: var(--ink); cursor: pointer; display: grid; place-items: center;
+  }
+  .close:hover { background: var(--hair); }
+  .close svg { width: 12px; height: 12px; }
+  .tbl { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 15px; }
+  .tbl th, .tbl td { text-align: left; padding: 12px 0; border-bottom: 1px solid var(--hair); }
+  .tbl th { font-weight: 600; color: var(--ink-2); font-size: 13px; }
+  .tbl td:first-child { width: 40%; font-weight: 500; }
+  .sheet ul { color: var(--ink-2); padding-left: 20px; margin: 8px 0 0; }
+  .sheet li + li { margin-top: 6px; }
+
+  @media (max-width: 1068px) {
+    :root { --band: 96px; }
+    .head h2 { font-size: 48px; }
+    .hero h1 { font-size: 64px; }
+    .g3 { grid-template-columns: 1fr 1fr; }
+    .options { grid-template-columns: 1fr 1fr; }
+    .row { grid-template-columns: 240px 1fr; }
+    .file { grid-template-columns: 240px 1fr; }
+  }
+  @media (max-width: 734px) {
+    :root { --band: 72px; }
+    body { font-size: 16px; }
+    .nav { display: none; }
+    .menu { display: block; }
+    .hero { padding: 64px 20px 80px; }
+    .hero h1 { font-size: 48px; }
+    .hero .tag { font-size: 24px; }
+    .head { margin-bottom: 36px; }
+    .head h2 { font-size: 34px; }
+    .lede { font-size: 18px; }
+    .chat { margin-top: 48px; padding: 24px 18px; }
+    .msg { max-width: 92%; font-size: 15px; }
+    .g3, .g2, .options { grid-template-columns: 1fr; }
+    .card, .board, .levels { padding: 28px 24px; }
+    .card.has-plus { padding-bottom: 76px; }
+    .rows, .files, .limits { padding: 4px 24px; }
+    .row, .file { grid-template-columns: 1fr; gap: 4px; }
+    .level { grid-template-columns: 1fr; gap: 24px; }
+    .level h3 { font-size: 32px; }
+    .route { padding: 8px 24px; }
+    .station { grid-template-columns: 40px 1fr; gap: 6px 16px; padding: 20px 0; }
+    .station:not(:last-child)::after { left: 19px; top: 64px; bottom: -20px; }
+    .dot { width: 40px; height: 40px; font-size: 17px; }
+    .st-main h3 { font-size: 21px; }
+    .st-facts { grid-column: 2; grid-template-columns: 1fr; gap: 10px; }
+    .stage { padding: 20px 12px; min-height: 0; }
+    .tabs { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; }
+    .tab { padding: 7px 0; font-size: 14px; }
+    .flow { gap: 3px; }
+    .flow .phone { min-height: 180px; padding: 7px; font-size: 8px; }
+    .flow .sk-sheet { margin: auto -7px -7px; }
+    .flow .arrow { font-size: 14px; }
+    .flow .sk-top { font-size: 9px; }
+    .aside { padding: 24px; }
+    dialog.sheet { padding: 64px 24px 40px; }
+    .sheet h2 { font-size: 30px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="bar-in">
+    <a class="brand" href="#top">設計總監<span>uiux-director</span></a>
+    <nav class="nav" aria-label="章節">
+      <a href="#what">功能</a>
+      <a href="#start">開始</a>
+      <a href="#modes">模式</a>
+      <a href="#inspiration">找靈感</a>
+      <a href="#library">元件庫</a>
+      <a href="#route">路線</a>
+      <a href="#files">文件</a>
+      <a href="#team">分工</a>
+    </nav>
+    <details class="menu">
+      <summary>目錄</summary>
+      <div class="menu-list">
+        <a href="#what">它幫你做什麼</a>
+        <a href="#start">三步開始</a>
+        <a href="#modes">八個模式</a>
+        <a href="#proactive">它什麼時候開口</a>
+        <a href="#inspiration">找靈感與決策頁</a>
+        <a href="#library">用元件庫組畫面</a>
+        <a href="#route">skill 路線圖</a>
+        <a href="#files">留下的文件</a>
+        <a href="#team">團隊分工</a>
+        <a href="#limits">目前的限制</a>
+      </div>
+    </details>
+  </div>
+</header>
+
+<main>
+
+<section class="hero" id="top">
+  <h1>設計總監</h1>
+  <p class="tag">先想清楚給誰用，再動手做畫面。</p>
+  <p class="lede">uiux-director 是整個產品團隊的 UI/UX 設計總監，也是動效設計師。它幫你定出設計方向，之後每個畫面、每次增刪功能都照著做，並且把關使用者不會迷路、重點功能不會藏太深。</p>
+  <div class="ctas">
+    <a class="btn" href="#start">開始使用</a>
+    <button class="more" type="button" data-open="sheet-chat">看一段完整對話 ›</button>
+  </div>
+  <div class="chat" aria-label="對話範例">
+    <p class="msg me"><span class="who">PM</span>/uiux-director 我想做一個給長輩買禮物的小型選物電商</p>
+    <p class="msg ai"><span class="who">設計總監</span>這次用 <b>discover</b> 模式。最常用這個產品的是誰？建議答案：60–70 歲、已退休、逢年過節上來買禮物、多半用手機。</p>
+    <p class="msg me"><span class="who">PM</span>好</p>
+  </div>
+</section>
+
+<section class="band soft" id="what" aria-labelledby="h-what">
+  <div class="in">
+    <div class="head">
+      <h2 id="h-what">它幫你做什麼。</h2>
+      <p class="lede">從一個點子到上線之後，每一個和畫面有關的決定，它都幫你想，也幫你記下來。</p>
+    </div>
+    <div class="grid g3">
+      <article class="card">
+        <p class="label">釐清</p>
+        <h3>先弄清楚給誰用</h3>
+        <p>一次問一題，每題都附建議答案。同意的話，回「好」就可以。</p>
+      </article>
+      <article class="card">
+        <p class="label">定方向</p>
+        <h3>兩三個方向並排選</h3>
+        <p>每個方向有設計概念、設計原則、配色、字體、呼吸感和動效，放同一份內容讓你直接比。</p>
+      </article>
+      <article class="card">
+        <p class="label">做畫面</p>
+        <h3>照方向做，做完自己看</h3>
+        <p>把畫面跑出來截圖，照 14 項視覺清單檢查，在你要求的範圍內修一輪再交。</p>
+      </article>
+      <article class="card">
+        <p class="label">健檢</p>
+        <h3>使用者會不會迷路</h3>
+        <p>核心功能要點幾下才到、空畫面有沒有下一步。網頁版報告每一條都附截圖，你勾要修哪幾條。</p>
+      </article>
+      <article class="card">
+        <p class="label">增刪功能</p>
+        <h3>加之前先講放哪</h3>
+        <p>會不會把重要功能擠深，動手前就告訴你。刪功能會連入口一起清掉，不留死路。</p>
+      </article>
+      <article class="card">
+        <p class="label">團隊</p>
+        <h3>找設計師、交接新人</h3>
+        <p>設計師 30 分鐘看得完的確認單；新同事拿到一頁交接文件，知道先讀什麼。</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="start" aria-labelledby="h-start">
+  <div class="in">
+    <div class="head">
+      <h2 id="h-start">三步開始。</h2>
+      <p class="lede">裝好之後，用平常說話的方式交代就好。</p>
+    </div>
+    <div class="grid g3">
+      <article class="card has-plus">
+        <p class="step">1</p>
+        <h3>安裝</h3>
+        <p>把 uiux-director 和搭配的三個 skill 複製到 AI 工具的 skills 資料夾。</p>
+        <button class="plus" type="button" data-open="sheet-install" aria-label="看安裝步驟">
+          <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </article>
+      <article class="card">
+        <p class="step">2</p>
+        <h3>說一句話</h3>
+        <p>Claude Code、Cursor 用 <code>/uiux-director</code>，Codex 用 <code>$uiux-director</code>。平常說「做畫面」「加頁面」「改 UI」也會用到。</p>
+      </article>
+      <article class="card">
+        <p class="step">3</p>
+        <h3>一次回答一題</h3>
+        <p>它會問給誰用、為什麼用、三個核心任務。決定都寫進專案，下次不用重講。</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band soft" id="modes" aria-labelledby="h-modes">
+  <div class="in">
+    <div class="head">
+      <h2 id="h-modes">八個模式，<br>說出情境就好。</h2>
+      <p class="lede">不用記模式名稱。它會依你的需求和專案狀態判斷，並在回覆第一句告訴你用了哪一個。</p>
+    </div>
+    <div class="grid g2">
+      <article class="card mode">
+        <p class="code">discover</p>
+        <h3>從一個點子開始</h3>
+        <p>得到四份文件和一頁設計方向比較頁。</p>
+        <p class="prompt"><span>用 uiux-director 幫我釐清這個產品：給長輩買禮物的小型選物電商。</span><button class="copy" type="button">拷貝</button></p>
+      </article>
+      <article class="card mode">
+        <p class="code">build</p>
+        <h3>方向定了，要做畫面</h3>
+        <p>得到你要的畫面，必要時附一兩句總監建議。</p>
+        <p class="prompt"><span>照設計方向做購物車頁。</span><button class="copy" type="button">拷貝</button></p>
+      </article>
+      <article class="card mode">
+        <p class="code">review</p>
+        <h3>做到一半，想健檢</h3>
+        <p>得到附截圖的健檢報告，可以加上 Persona 實際體驗。不改任何程式碼。</p>
+        <p class="prompt"><span>幫我健檢 ./my-app，我怕使用者會迷路。</span><button class="copy" type="button">拷貝</button></p>
+      </article>
+      <article class="card mode">
+        <p class="code">fix</p>
+        <h3>照報告修</h3>
+        <p>只改畫面，不碰資料和邏輯。報告上會並排修正前和修正後。</p>
+        <p class="prompt"><span>修 P0-1、P0-2、P1-3。</span><button class="copy" type="button">拷貝</button></p>
+      </article>
+      <article class="card mode">
+        <p class="code">feature-change</p>
+        <h3>加、刪、搬功能</h3>
+        <p>先告訴你影響，你確認後才改。產品還沒有的做法，會先給你一頁決策頁。</p>
+        <p class="prompt"><span>我想在購物車加優惠券功能。</span><button class="copy" type="button">拷貝</button></p>
+      </article>
+      <article class="card mode">
+        <p class="code">designer-check</p>
+        <h3>找設計師確認</h3>
+        <p>一頁確認單，最多七題，每題附選項和建議。設計師的決定寫回文件。</p>
+        <p class="prompt"><span>我要找設計師對 30 分鐘，幫我準備。</span><button class="copy" type="button">拷貝</button></p>
+      </article>
+      <article class="card mode">
+        <p class="code">handoff</p>
+        <h3>有人加入或接手</h3>
+        <p>一頁交接文件，加上一段五到七句的口頭簡報。</p>
+        <p class="prompt"><span>我下週離開，幫我交接給新的 PM 小陳。</span><button class="copy" type="button">拷貝</button></p>
+      </article>
+      <article class="card mode">
+        <p class="code">story</p>
+        <h3>讓團隊看到演變</h3>
+        <p>一份可以直接放映的簡報頁，每一步附截圖和當時的原因；需要時轉成影片。</p>
+        <p class="prompt"><span>幫我把購物車頁的演變做成可以簡報的頁面。</span><button class="copy" type="button">拷貝</button></p>
+      </article>
+    </div>
+    <div class="aside">
+      <p><strong>只是想問問題？直接問。</strong>「為什麼特價用紅色？」「匯出失敗要用對話框還是提示條？」它會回答，並告訴你依據是哪一筆紀錄或哪條設計原則。光是問，不會改任何文件。</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="proactive" aria-labelledby="h-proactive">
+  <div class="in">
+    <div class="head">
+      <h2 id="h-proactive">不用叫它，<br>該開口時才開口。</h2>
+      <p class="lede">只要會改到使用者看得到的東西，它就照設計方向做。它只提醒，不會擋住你要做的事。</p>
+    </div>
+    <dl class="rows">
+      <div class="row"><dt>專案還沒有設計方向，第一次請它做畫面</dt><dd>問一題，一個專案只問一次：先健檢現有畫面、先定設計方向、這次先直接做，或這個專案不用。</dd></div>
+      <div class="row"><dt>加功能之前</dt><dd>先講這個功能放哪、要點幾下才到、會不會把重要功能擠深。</dd></div>
+      <div class="row"><dt>做完或改完畫面</dt><dd>把畫面跑出來看一遍，在你要求的範圍內修一輪。</dd></div>
+      <div class="row"><dt>畫面超過五個還沒健檢，或你提到上線、demo、交接</dt><dd>用一句話提議健檢。</dd></div>
+      <div class="row"><dt>專案走到 skill 路線圖的下一站</dt><dd>用一句話問要不要用下一站的 skill，你說好才用。見 <a href="#route">skill 路線圖</a>。</dd></div>
+      <div class="row"><dt>文件比產品落後超過 10 次修改</dt><dd>用一句話提醒你補上。</dd></div>
+    </dl>
+    <p class="note">一次回覆最多一個提議。說「不用提醒」，這次對話就不再提。後端、資料、API 這些使用者看不到的工作，它不會出現。</p>
+  </div>
+</section>
+
+<section class="band soft" id="inspiration" aria-labelledby="h-inspiration">
+  <div class="in">
+    <div class="head">
+      <p class="kicker">找靈感</p>
+      <h2 id="h-inspiration">先看別人怎麼做，<br>再攤開來選。</h2>
+      <p class="lede">從 0 到 1，或加一個產品還沒有的做法（第一次做優惠券、篩選、新手引導）時，它會先到設計平台看已上架的產品怎麼做，整理成一頁決策頁。</p>
+    </div>
+
+    <div class="board" role="img" aria-label="決策頁示意：優惠券入口放哪裡，三種做法，建議 B 購物車上方橫條">
+      <div class="board-head">
+        <h3>決策 1：優惠券入口放哪裡？</h3>
+        <span class="pill">等你選</span>
+      </div>
+      <div class="rec">
+        <p><strong>建議 B：購物車上方橫條</strong></p>
+        <p>照原則 1「先讓人看到省了多少」：一進購物車就知道有券可用。</p>
+      </div>
+      <div class="options">
+        <div class="opt">
+          <div class="opt-head"><span><span class="letter">A</span>結帳頁輸入框</span></div>
+          <div class="phone">
+            <div class="sk-top"><span>結帳</span><span class="sk-muted">2/3</span></div>
+            <div class="sk-lines"><div class="sk-line"></div><div class="sk-line short"></div></div>
+            <div class="sk-field sk-hl"><span class="sk-note">改這裡</span>輸入優惠碼</div>
+            <div class="sk-bar">信用卡 ****1234</div>
+            <div class="sk-spacer"></div>
+            <div class="sk-btn">確認付款</div>
+          </div>
+          <dl class="facts">
+            <div><dt>使用者</dt><dd>到結帳才看到，從購物車 2 步。</dd></div>
+            <div><dt>開發</dt><dd>改 1 個畫面，沿用現有元件。<br><span class="eng">驗證優惠碼的 API：需要工程確認</span></dd></div>
+            <div><dt>在哪裡看過</dt><dd>Mobbin · 2 個已上架 App</dd></div>
+          </dl>
+        </div>
+        <div class="opt pick">
+          <div class="opt-head"><span><span class="letter">B</span>購物車上方橫條</span><span class="pill blue">建議</span></div>
+          <div class="phone">
+            <div class="sk-top"><span>購物車</span><span class="sk-muted">3 件</span></div>
+            <div class="sk-bar sk-hl"><span class="sk-note">改這裡</span>有 2 張券可用，最多省 NT$150 ›</div>
+            <div class="sk-item"><div class="sk-thumb"></div><div class="sk-lines"><div class="sk-line"></div><div class="sk-line short"></div></div><span>NT$680</span></div>
+            <div class="sk-item"><div class="sk-thumb"></div><div class="sk-lines"><div class="sk-line"></div><div class="sk-line short"></div></div><span>NT$420</span></div>
+            <div class="sk-spacer"></div>
+            <div class="sk-btn">去結帳</div>
+          </div>
+          <dl class="facts">
+            <div><dt>使用者</dt><dd>一進購物車就看到能省多少，選券 1 步。</dd></div>
+            <div><dt>開發</dt><dd>改 1 個畫面、加 1 個面板，沿用 Banner、BottomSheet。<br><span class="eng">可用優惠券的資料：需要工程確認</span></dd></div>
+            <div><dt>在哪裡看過</dt><dd>Mobbin、Page Flows · 2 個已上架 App</dd></div>
+          </dl>
+        </div>
+        <div class="opt">
+          <div class="opt-head"><span><span class="letter">C</span>「我的優惠券」頁</span></div>
+          <div class="phone">
+            <div class="sk-top"><span>我的</span><span></span></div>
+            <div class="sk-bar">訂單紀錄 ›</div>
+            <div class="sk-bar sk-hl"><span class="sk-note">改這裡</span>我的優惠券（2）›</div>
+            <div class="sk-bar">收件地址 ›</div>
+            <div class="sk-bar">設定 ›</div>
+            <div class="sk-spacer"></div>
+          </div>
+          <dl class="facts">
+            <div><dt>使用者</dt><dd>要自己去找，從購物車 3 步，超過門檻。</dd></div>
+            <div><dt>開發</dt><dd>新增 1 個頁面和路由，結帳仍要另做入口。</dd></div>
+            <div><dt>在哪裡看過</dt><dd>Mobbin · 2 個已上架 App</dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="choose">
+        <h4>怎麼選</h4>
+        <ul>
+          <li>如果大部分使用者手上沒有優惠券 → 選 A，購物車保持單純。</li>
+          <li>如果優惠券會累積很多張、要常常管理 → 選 C。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="grid g3 facts3">
+      <article class="card">
+        <h3>去哪裡找</h3>
+        <p>Mobbin、Page Flows 看已上架 App 的畫面和流程；Pinterest、Dribbble 看風格；Land-book、Godly 看網頁。</p>
+      </article>
+      <article class="card">
+        <h3>怎麼看</h3>
+        <p>有 Claude in Chrome 時，用你已登入的帳號瀏覽，一個決策最多看十幾頁，不下載、不存圖。遇到登入或付費就停下來告訴你，不會替你登入。</p>
+      </article>
+      <article class="card">
+        <h3>什麼時候不找</h3>
+        <p>已經有慣例或組法回答的功能、只改文字或間距、你自己已經給了參考的時候。</p>
+      </article>
+    </div>
+    <p class="note">示意圖是 AI 用你產品的文字重畫的線框，紅色虛線標出改的地方。頁面上沒有任何別人的截圖，所以可以 commit、可以分享。你回「照建議」或選一個字母就好。決策頁存在 <code>product-design/decisions/</code>。</p>
+  </div>
+</section>
+
+<section class="band" id="library" aria-labelledby="h-library">
+  <div class="in">
+    <div class="head">
+      <p class="kicker">元件庫</p>
+      <h2 id="h-library">用你的元件，<br>組出你的產品。</h2>
+      <p class="lede">專案有 Storybook 時，它會先讀懂元件庫，記在 <code>COMPONENT_GUIDE.md</code>。做畫面一律用現有元件組，不在頁面上另外仿一個。</p>
+    </div>
+
+    <div class="levels">
+      <div class="tabs" role="tablist" aria-label="五個層級">
+        <button class="tab" type="button" role="tab" id="t1" aria-controls="l1" aria-selected="true">元件</button>
+        <button class="tab" type="button" role="tab" id="t2" aria-controls="l2" aria-selected="false" tabindex="-1">組件</button>
+        <button class="tab" type="button" role="tab" id="t3" aria-controls="l3" aria-selected="false" tabindex="-1">模組</button>
+        <button class="tab" type="button" role="tab" id="t4" aria-controls="l4" aria-selected="false" tabindex="-1">介面</button>
+        <button class="tab" type="button" role="tab" id="t5" aria-controls="l5" aria-selected="false" tabindex="-1">功能</button>
+      </div>
+
+      <div class="level" role="tabpanel" id="l1" aria-labelledby="t1">
+        <div>
+          <p class="en">component</p>
+          <h3>元件</h3>
+          <p>元件庫裡現成的零件。這一層是元件庫的事，它只讀懂、不重做。</p>
+          <p class="ex">例：Button、Stepper、Thumbnail</p>
+        </div>
+        <div class="stage">
+          <div class="parts">
+            <div class="part"><span class="sk-btn" style="padding:10px 22px">加入購物車</span><span class="cap">Button</span></div>
+            <div class="part"><span class="sk-stepper"><b>−</b>1<b>+</b></span><span class="cap">Stepper</span></div>
+            <div class="part"><span class="sk-thumb" style="width:56px;height:56px;border-radius:14px"></span><span class="cap">Thumbnail</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="level" role="tabpanel" id="l2" aria-labelledby="t2" hidden>
+        <div>
+          <p class="en">composite</p>
+          <h3>組件</h3>
+          <p>幾個元件組成的小單位。從這一層開始，都是這個產品自己的組法。</p>
+          <p class="ex">例：購物車商品列＝縮圖、名稱、價格、數量</p>
+        </div>
+        <div class="stage">
+          <div class="unit">
+            <div class="sk-item" style="gap:14px">
+              <div class="sk-thumb"></div>
+              <div class="sk-lines" style="gap:4px"><span>手作茶點禮盒</span><span class="sk-muted">NT$680</span></div>
+              <span class="sk-stepper"><b>−</b>1<b>+</b></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="level" role="tabpanel" id="l3" aria-labelledby="t3" hidden>
+        <div>
+          <p class="en">module</p>
+          <h3>模組</h3>
+          <p>一塊負責一件事的區域。</p>
+          <p class="ex">例：購物車摘要＝小計、免運差額、結帳按鈕</p>
+        </div>
+        <div class="stage">
+          <div class="unit">
+            <div class="sum-row"><span class="sk-muted">小計</span><span>NT$1,100</span></div>
+            <div class="sum-row"><span>再買 NT$330 免運</span><span></span></div>
+            <div class="sk-btn">去結帳</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="level" role="tabpanel" id="l4" aria-labelledby="t4" hidden>
+        <div>
+          <p class="en">screen</p>
+          <h3>介面</h3>
+          <p>一個完整的畫面，由組件和模組排起來。</p>
+          <p class="ex">例：購物車頁</p>
+        </div>
+        <div class="stage">
+          <div class="phone mini">
+            <div class="sk-top"><span>購物車</span><span class="sk-muted">2 件</span></div>
+            <div class="sk-item"><div class="sk-thumb"></div><div class="sk-lines"><div class="sk-line"></div><div class="sk-line short"></div></div></div>
+            <div class="sk-item"><div class="sk-thumb"></div><div class="sk-lines"><div class="sk-line"></div><div class="sk-line short"></div></div></div>
+            <div class="sk-spacer"></div>
+            <div class="sum-row"><span class="sk-muted">小計</span><span>NT$1,100</span></div>
+            <div>再買 NT$330 免運</div>
+            <div class="sk-btn">去結帳</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="level" role="tabpanel" id="l5" aria-labelledby="t5" hidden>
+        <div>
+          <p class="en">feature</p>
+          <h3>功能</h3>
+          <p>跨好幾個畫面才完成的一件事。</p>
+          <p class="ex">例：使用優惠券＝購物車、選券面板、結帳</p>
+        </div>
+        <div class="stage">
+          <div class="flow">
+            <div class="phone">
+              <div class="sk-top"><span>購物車</span></div>
+              <div class="sk-bar">有 2 張券可用 ›</div>
+              <div class="sk-item"><div class="sk-thumb" style="width:22px;height:22px;border-radius:6px"></div><div class="sk-lines"><div class="sk-line"></div></div></div>
+              <div class="sk-spacer"></div>
+              <div class="sk-btn">去結帳</div>
+            </div>
+            <span class="arrow" aria-hidden="true">›</span>
+            <div class="phone dim">
+              <div class="sk-sheet">
+                <strong>選擇優惠券</strong>
+                <div class="sk-bar">● 滿千折 150</div>
+                <div class="sk-bar sk-muted">○ 免運券</div>
+              </div>
+            </div>
+            <span class="arrow" aria-hidden="true">›</span>
+            <div class="phone">
+              <div class="sk-top"><span>結帳</span></div>
+              <div class="sk-lines"><div class="sk-line"></div><div class="sk-line short"></div></div>
+              <div class="sum-row"><span class="sk-muted">優惠</span><span>−NT$150</span></div>
+              <div class="sk-spacer"></div>
+              <div class="sk-btn">確認付款</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="level-nav">
+        <button class="round" type="button" data-step="-1" aria-label="上一層">
+          <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2 4 7l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="round" type="button" data-step="1" aria-label="下一層">
+          <svg viewBox="0 0 14 14" aria-hidden="true"><path d="m5 2 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="grid g3 facts3">
+      <article class="card">
+        <h3>先掃描</h3>
+        <p>內附的腳本找出 Storybook、每個 story、元件目錄和規格，以及還沒有 story 的元件。</p>
+      </article>
+      <article class="card">
+        <h3>讀懂再記</h3>
+        <p>只記元件庫沒寫的事：每個元件在這個產品裡做什麼、什麼時候不用、哪些畫面在用。</p>
+      </article>
+      <article class="card">
+        <h3>組法越記越多</h3>
+        <p>同一種組法出現第二次，或你接受、糾正了一種組法，就記成一條 <code>REC-編號</code>，下次照著組。</p>
+      </article>
+    </div>
+    <p class="note">元件庫改了，下次使用時會提醒更新指南。缺元件時不會自己做一個，而是交給 design-system-governance 決定要不要新增。</p>
+  </div>
+</section>
+
+<section class="band soft" id="route" aria-labelledby="h-route">
+  <div class="in">
+    <div class="head">
+      <p class="kicker">skill 路線圖</p>
+      <h2 id="h-route">走到哪一站，<br>就提哪一個 skill。</h2>
+      <p class="lede">這個 repo 的 skill 大多照同一個順序用到。它看專案裡留下的東西，知道你走到哪一站；等下一站用得上的時候，在回覆最後問你一句。</p>
+    </div>
+    <ol class="route">
+      <li class="station">
+        <span class="dot" aria-hidden="true">1</span>
+        <div class="st-main"><h3><span class="vh">第 1 站：</span>設計方向</h3><p class="st-skill"><code>uiux-director</code></p></div>
+        <dl class="st-facts">
+          <div><dt>你會得到</dt><dd>給誰用、設計方向、體驗地圖，記在 <code>product-design/</code>。</dd></div>
+          <div><dt>什麼時候提</dt><dd>專案還沒有設計方向，第一次請它做畫面時。</dd></div>
+        </dl>
+      </li>
+      <li class="station">
+        <span class="dot" aria-hidden="true">2</span>
+        <div class="st-main"><h3><span class="vh">第 2 站：</span>設計系統</h3><p class="st-skill"><code>design-system-extractor</code></p></div>
+        <dl class="st-facts">
+          <div><dt>你會得到</dt><dd>把已經做出來的畫面整理成一套設計系統，人和 AI 都照它做。</dd></div>
+          <div><dt>什麼時候提</dt><dd>畫面有三個以上，或健檢發現同一種東西有兩種做法、顏色寫死在畫面上。</dd></div>
+        </dl>
+      </li>
+      <li class="station">
+        <span class="dot" aria-hidden="true">3</span>
+        <div class="st-main"><h3><span class="vh">第 3 站：</span>元件庫</h3><p class="st-skill"><code>design-system-to-storybook</code></p></div>
+        <dl class="st-facts">
+          <div><dt>你會得到</dt><dd>共用元件做進 Storybook，之後畫面都用它們組。</dd></div>
+          <div><dt>什麼時候提</dt><dd>設計系統寫好了，還沒有 Storybook，而你正在做畫面。</dd></div>
+        </dl>
+      </li>
+      <li class="station">
+        <span class="dot" aria-hidden="true">4</span>
+        <div class="st-main"><h3><span class="vh">第 4 站：</span>原型</h3><p class="st-skill"><code>storybook-product-prototype</code></p></div>
+        <dl class="st-facts">
+          <div><dt>你會得到</dt><dd>一個功能的可點原型，加上給工程的交接文件。</dd></div>
+          <div><dt>什麼時候提</dt><dd>要加一個跨兩個以上畫面的功能。</dd></div>
+        </dl>
+      </li>
+      <li class="station">
+        <span class="dot" aria-hidden="true">5</span>
+        <div class="st-main"><h3><span class="vh">第 5 站：</span>正式實作</h3><p class="st-skill"><code>frontend-product-implementation</code><br><code>native-app-implementation</code></p></div>
+        <dl class="st-facts">
+          <div><dt>你會得到</dt><dd>真正的網站或 App，先接範例資料。</dd></div>
+          <div><dt>什麼時候提</dt><dd>你說原型確認了，或問到要開始正式做。</dd></div>
+        </dl>
+      </li>
+      <li class="station">
+        <span class="dot" aria-hidden="true">6</span>
+        <div class="st-main"><h3><span class="vh">第 6 站：</span>真實資料</h3><p class="st-skill"><code>api-data-integration</code></p></div>
+        <dl class="st-facts">
+          <div><dt>你會得到</dt><dd>把範例資料換成真實的 API。</dd></div>
+          <div><dt>什麼時候提</dt><dd>有人說 API 或後端好了。</dd></div>
+        </dl>
+      </li>
+    </ol>
+    <div class="chat route-chat" aria-label="提議的例子">
+      <p class="msg ai"><span class="who">設計總監</span>購物車頁做好了。畫面已經有六個，但還沒有寫下來的設計系統。要不要用 <b>design-system-extractor</b> 把現有的顏色、字級和元件整理成一份設計系統，之後的畫面和 AI 都照它做？</p>
+      <p class="msg me"><span class="who">PM</span>好</p>
+    </div>
+    <p class="note">一次回覆最多一個提議，同一個 skill 一次對話只提一次，改文案這類小修改不提。說「先不用」，這次就不再提；說「這個專案不用」，它會記下來，之後都不提。路線旁邊還有 Figma、Storybook 工具和對照設計稿的 skill，用得上時才會出現。</p>
+  </div>
+</section>
+
+<section class="band" id="files" aria-labelledby="h-files">
+  <div class="in">
+    <div class="head">
+      <h2 id="h-files">所有決定，<br>都寫進 <span class="nw">product-design/</span>。</h2>
+      <p class="lede">下次不管用 Claude Code、Cursor 還是 Codex，AI 都會先讀這些文件照著做，不用重講一次。</p>
+    </div>
+    <div class="files" id="file-list">
+      <div class="file"><code>PRODUCT_BRIEF.md</code><span>給誰用、為什麼用、核心任務、成功指標、不做什麼</span></div>
+      <div class="file"><code>DESIGN_DIRECTION.md</code><span>設計概念、設計原則、呼吸感、配色、字體、動效與 token 計畫</span></div>
+      <div class="file"><code>DESIGN_CONVENTIONS.md</code><span>這個產品自己的規則，從你說過和糾正過的事累積</span></div>
+      <div class="file"><code>EXPERIENCE_MAP.md</code><span>導航架構、核心任務路徑、步數上限、功能清單</span></div>
+      <div class="file"><code>DECISION_LOG.md</code><span>團隊名單、最近的決定、還沒確認的問題</span></div>
+      <div class="file"><code>COMPONENT_GUIDE.md</code><span>元件在這個產品裡怎麼用，以及記下來的組法</span></div>
+      <div class="file"><code>direction-comparison.html</code><span>設計方向比較頁</span></div>
+      <div class="file"><code>decisions/</code><span>決策頁：新做法的兩三種選擇和建議</span></div>
+      <div class="file"><code>reviews/</code><span>健檢報告（網頁版附截圖）和修正紀錄</span></div>
+      <div class="file" hidden><code>PERSONAS.md</code><span>做 Persona 實際體驗時，經你確認的一到三個 persona</span></div>
+      <div class="file" hidden><code>color-system.html</code><span>色彩系統頁：色階、對比、色盲模擬、深色模式</span></div>
+      <div class="file" hidden><code>references/</code><span>你給的參考截圖</span></div>
+      <div class="file" hidden><code>designer-checks/</code><span>給設計師的確認單和他的回答</span></div>
+      <div class="file" hidden><code>handoffs/</code><span>給新加入或接手的人的交接文件</span></div>
+      <div class="file" hidden><code>stories/</code><span>一個畫面或功能的演變簡報</span></div>
+      <div class="file" hidden><code>history/</code><span>每次改到畫面留下的那一版截圖</span></div>
+      <div class="file" hidden><code>log/</code><span>比較早的決定，原文保留</span></div>
+    </div>
+    <p class="show-all"><button class="more" type="button" id="show-all" aria-controls="file-list" aria-expanded="false">顯示全部 17 項 ›</button></p>
+    <p class="note">沒經過你確認的內容會標成 <code>unconfirmed</code>，列在待確認的問題裡，不會被當成定案。</p>
+  </div>
+</section>
+
+<section class="band soft" id="team" aria-labelledby="h-team">
+  <div class="in">
+    <div class="head">
+      <h2 id="h-team">一個團隊，<br>各自定案。</h2>
+      <p class="lede">它會認出現在是誰在說話：你直接說，或從 git 使用者名稱對團隊名單。說法和能定案的事，跟著角色變。</p>
+    </div>
+    <div class="grid g3">
+      <article class="card role">
+        <h3>產品 PM</h3>
+        <dl>
+          <div><dt>能定案</dt><dd>給誰用、為什麼、做哪些功能和流程。團隊沒有設計師時，也包含畫面長什麼樣。</dd></div>
+          <div><dt>它怎麼說</dt><dd>白話，先講結論和對使用者的影響。</dd></div>
+        </dl>
+      </article>
+      <article class="card role">
+        <h3>設計</h3>
+        <dl>
+          <div><dt>能定案</dt><dd>畫面長什麼樣：設計方向、設計原則、設計慣例。</dd></div>
+          <div><dt>它怎麼說</dt><dd>直接用設計用語，講到哪一筆紀錄、哪個 token。</dd></div>
+        </dl>
+      </article>
+      <article class="card role">
+        <h3>工程</h3>
+        <dl>
+          <div><dt>能定案</dt><dd>技術限制、資料從哪裡來。</dd></div>
+          <div><dt>它怎麼說</dt><dd>改了哪些檔案和元件、哪些邏輯沒動、還缺什麼資料。</dd></div>
+        </dl>
+      </article>
+    </div>
+    <p class="note">誰都可以動手試，不用等批准。改到別人已確認的地方時，它會先說是誰決定的，問對方同意了沒有。</p>
+  </div>
+</section>
+
+<section class="band" id="limits" aria-labelledby="h-limits">
+  <div class="in">
+    <div class="head">
+      <h2 id="h-limits">目前的限制。</h2>
+    </div>
+    <ul class="limits">
+      <li><strong>研究要有網路。</strong>AI 沒有網路搜尋工具時會明說，請你提供參考產品的連結。</li>
+      <li><strong>設計平台多半要登入。</strong>Mobbin、Pinterest 沒有能操作你瀏覽器的工具就看不到，Mobbin 完整內容要付費；這時只查公開平台，並給你搜尋連結。</li>
+      <li><strong>檢查靠 AI 看截圖。</strong>視覺和動效檢查不是自動評分；多數環境看不到動畫實際播放，它會說明做到哪一層。</li>
+      <li><strong>元件庫掃描讀的是文字。</strong>不執行 Storybook；目前只在範例專案上跑過，還沒在大型元件庫上演練。</li>
+      <li><strong>主動出現沒有強制機制。</strong>靠 AI 比對到 skill 的說明和專案指示檔，沒裝或沒讀到時不保證出現。</li>
+      <li><strong>門檻是預設值。</strong>「五個畫面」「10 次修改」這類數字，還沒有實際使用的數據。</li>
+    </ul>
+    <p class="note">完整的限制在 <a href="https://github.com/harrychuang/cursor-skills/blob/master/uiux-director/README.md#目前的限制">README 的「目前的限制」</a>。</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="in">
+    <nav aria-label="相關連結">
+      <a href="https://github.com/harrychuang/cursor-skills/blob/master/uiux-director/README.md">完整說明（README）</a>
+      <a href="https://github.com/harrychuang/cursor-skills/blob/master/uiux-director/SKILL.md">給 AI 讀的 SKILL.md</a>
+      <a href="https://github.com/harrychuang/cursor-skills">全部 skills（GitHub）</a>
+    </nav>
+    <p>最後更新 <span id="GUIDE_UPDATED">2026-12-09</span></p>
+  </div>
+</footer>
+
+<dialog class="sheet" id="sheet-chat" aria-labelledby="sheet-chat-title">
+  <button class="close" type="button" data-close aria-label="關閉">
+    <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1 1 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  </button>
+  <h2 id="sheet-chat-title">從 0 到 1，<br>一段對話。</h2>
+  <div class="chat">
+    <p class="msg me"><span class="who">PM</span>/uiux-director 我想做一個給長輩買禮物的小型選物電商</p>
+    <p class="msg ai"><span class="who">設計總監</span>這次用 <b>discover</b> 模式。最常用這個產品的是誰？建議答案：60–70 歲、已退休、逢年過節上來買禮物、對網購流程不太熟。</p>
+    <p class="msg me"><span class="who">PM</span>對，再加上多半用手機。</p>
+    <p class="skip">一次一題，問到目的、三個核心任務、成功指標為止</p>
+    <p class="msg ai"><span class="who">設計總監</span>使用者第一眼看到畫面，你希望他有什麼感覺？用你自己的話就好。</p>
+    <p class="msg me"><span class="who">PM</span>沉穩、可靠。</p>
+    <p class="msg ai"><span class="who">設計總監</span>「沉穩、可靠」是希望他們看了不緊張，還是數字不會看錯？</p>
+    <p class="msg me"><span class="who">PM</span>都要，尤其不要看錯。</p>
+    <p class="msg ai"><span class="who">設計總監</span>我做了三個方向的比較頁，放的都是同一份購物車。A 穩健：一件一行的明細。B 穩健：依類別分組。C 大膽：先用一個大數字回答「還差多少免運」。要選哪一個，或混搭？</p>
+    <p class="msg me"><span class="who">PM</span>C 的大數字，加 A 的配色。</p>
+    <p class="msg ai"><span class="who">設計總監</span>記下來了。這個產品的識別點是「免運差額是畫面上最大的數字」，之後每個核心畫面都會帶上它。</p>
+  </div>
+</dialog>
+
+<dialog class="sheet" id="sheet-install" aria-labelledby="sheet-install-title">
+  <button class="close" type="button" data-close aria-label="關閉">
+    <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1 1 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  </button>
+  <h2 id="sheet-install-title">安裝</h2>
+  <p>skill 在 harrychuang/cursor-skills 的 <code>uiux-director/</code>。和搭配的三個 skill 一起複製過去：</p>
+  <div class="code-wrap">
+<pre><code>git clone https://github.com/harrychuang/cursor-skills.git
+cd cursor-skills
+cp -R uiux-director anti-ai-style design-system-governance \
+  storybook-product-prototype ~/.claude/skills/</code></pre>
+    <button class="copy" type="button">拷貝</button>
+  </div>
+
+  <h3>各工具的 skills 資料夾</h3>
+  <table class="tbl">
+    <thead><tr><th>工具</th><th>資料夾</th></tr></thead>
+    <tbody>
+      <tr><td>Claude Code</td><td><code>~/.claude/skills/</code></td></tr>
+      <tr><td>Cursor</td><td><code>~/.cursor/skills/</code></td></tr>
+      <tr><td>Codex</td><td><code>~/.agents/skills/</code></td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:12px">只想裝在某個專案，就複製到那個專案的 <code>.claude/skills/</code>、<code>.cursor/skills/</code> 或 <code>.agents/skills/</code>。</p>
+
+  <h3>搭配的三個 skill</h3>
+  <ul>
+    <li><code>anti-ai-style</code>：判斷畫面像不像 AI 做的。</li>
+    <li><code>design-system-governance</code>：決定 token 和共用元件能不能新增。</li>
+    <li><code>storybook-product-prototype</code>：做可以點的原型和交接文件。</li>
+  </ul>
+  <p style="margin-top:12px">沒裝也能用，它會改用內建的精簡規則，並告訴你缺了哪一個。</p>
+
+  <h3>替整個團隊啟用</h3>
+  <p>對 AI 說「在這個專案啟用 uiux-director」。它會在專案的 <code>AGENTS.md</code> 或 <code>CLAUDE.md</code> 加一小段說明；commit 之後，團隊每個人的 AI 碰到畫面工作都會照做。</p>
+
+  <h3>更新</h3>
+  <p>先把舊的資料夾移走再複製。<code>cp -R</code> 遇到已經存在的資料夾會把檔案疊進去，舊版多出來的檔案不會被清掉。</p>
+</dialog>
+
+<script>
+  // copy buttons: copy the text next to the button, or the code block above it
+  document.querySelectorAll('.copy').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const holder = button.closest('.prompt') || button.closest('.code-wrap');
+      const source = holder.querySelector('span, code');
+      const text = source.textContent.trim();
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch {
+        // the browser refused: select the text and try the older command
+        const range = document.createRange();
+        range.selectNodeContents(source);
+        const selection = getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        try { copied = document.execCommand('copy'); } catch { copied = false; }
+        if (copied) selection.removeAllRanges();
+      }
+      button.textContent = copied ? '已拷貝' : '已選取，請手動拷貝';
+      setTimeout(() => { button.textContent = '拷貝'; }, copied ? 1600 : 4000);
+    });
+  });
+
+  // sheets: + buttons and links open a <dialog>; the close button or a click outside closes it
+  document.querySelectorAll('[data-open]').forEach((opener) => {
+    opener.addEventListener('click', () => document.getElementById(opener.dataset.open).showModal());
+  });
+  document.querySelectorAll('dialog.sheet').forEach((sheet) => {
+    sheet.querySelector('[data-close]').addEventListener('click', () => sheet.close());
+    sheet.addEventListener('click', (event) => {
+      const box = sheet.getBoundingClientRect();
+      const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+      if (outside) sheet.close();
+    });
+  });
+
+  // phone menu: close after choosing a section
+  const menu = document.querySelector('.menu');
+  menu.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => { menu.open = false; }));
+
+  // component levels: one level at a time, tabs plus previous / next
+  const tabs = [...document.querySelectorAll('.tab')];
+  const panels = tabs.map((tab) => document.getElementById(tab.getAttribute('aria-controls')));
+  const prev = document.querySelector('[data-step="-1"]');
+  const next = document.querySelector('[data-step="1"]');
+  let current = 0;
+  function show(index, focus) {
+    current = Math.max(0, Math.min(tabs.length - 1, index));
+    tabs.forEach((tab, i) => {
+      const on = i === current;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+      panels[i].hidden = !on;
+    });
+    prev.disabled = current === 0;
+    next.disabled = current === tabs.length - 1;
+    if (focus) tabs[current].focus();
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => show(i));
+    tab.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') { event.preventDefault(); show(current + 1, true); }
+      if (event.key === 'ArrowLeft') { event.preventDefault(); show(current - 1, true); }
+    });
+  });
+  prev.addEventListener('click', () => show(current - 1));
+  next.addEventListener('click', () => show(current + 1));
+  show(0);
+
+  // files: the first nine rows show, the rest open with 顯示全部
+  const showAll = document.getElementById('show-all');
+  const extra = [...document.querySelectorAll('#file-list .file[hidden]')];
+  showAll.addEventListener('click', () => {
+    const open = showAll.getAttribute('aria-expanded') === 'true';
+    extra.forEach((row) => { row.hidden = open; });
+    showAll.setAttribute('aria-expanded', String(!open));
+    showAll.textContent = open ? '顯示全部 17 項 ›' : '收起';
+  });
+</script>
+</body>
+</html>

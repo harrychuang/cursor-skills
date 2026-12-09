@@ -60,7 +60,7 @@ Once per session, the first time a mode runs in a project that holds `product-de
 node <this skill's folder>/scripts/project-memory.mjs status <project root>
 ```
 
-It prints the size of each core document, the rows in the log by kind and owner, the conventions per section, the team and whether the git user name matches a person on it, how many commits the documents are behind the code, the component library and whether `COMPONENT_GUIDE.md` matches it, the state of the instruction block in `AGENTS.md` and `CLAUDE.md`, and a `due` list. Do what the list names and nothing else; an empty list means nothing to do. Never count rows or estimate sizes by eye when the script can run.
+It prints the size of each core document, the rows in the log by kind and owner, the conventions per section, the team and whether the git user name matches a person on it, how many commits the documents are behind the code, the component library and whether `COMPONENT_GUIDE.md` matches it, where the project stands on the repository's skill route, the state of the instruction block in `AGENTS.md` and `CLAUDE.md`, and a `due` list. Do what the list names and nothing else; an empty list means nothing to do. Never count rows or estimate sizes by eye when the script can run.
 
 | `due` | Do |
 | --- | --- |
@@ -74,6 +74,8 @@ It prints the size of each core document, the rows in the log by kind and owner,
 | `component-guide-behind` | The library changed since the guide was written: update the guide by [component-library.md](component-library.md) › Keeping It Current before composing UI from it |
 | `core-size` | Look at the largest core document and suggest, in one sentence of advice, what would shrink it: feature behaviour copied into the brief, removed features still described in full, research that repeats its sources. Rewrite nothing unasked |
 
+The `skill route` line is no `due` item: it names a candidate for Offers row 4 ([skill-routing.md](skill-routing.md) › The Route), said at its moment, never when declined.
+
 The other block states need no command: `setup`, `no-block`, and `no-file` (the project has no such file) follow [proactive-use.md](proactive-use.md) › Writing The Block, which asks at most once and not at all after `Instruction block: declined`; for `newer`, say that the installed skill is older than the project's block and leave the block alone; for `broken` (the two markers are not one pair), say so and leave the file to the person. When freshness reads `skipped`, say that the check was skipped and why. Never call the documents current without this check.
 
 ### Without The Script
@@ -84,6 +86,7 @@ When Node is not available, do the same by reading:
 - Read the Team section and compare its names with `git config user.name`; rows with Until filled in do not count.
 - In a git repository, find the last commit that changed the documents (`git log -1 --format='%H %cs' -- product-design`) and count the later commits outside them (`git rev-list --count --no-merges <hash>..HEAD -- . ':(exclude)product-design'`). Ten or more is `documents-behind`. Without git, say the check was skipped.
 - Compare the `<!-- uiux-director:block <n> -->` line in each root instruction file with the one in [assets/agent-pointer.snippet.md](../assets/agent-pointer.snippet.md). A full block with a lower number, or none, is replaced between its two markers; nothing outside them changes.
+- For the skill route, look for the files skill-routing.md › The Route lists, and read the `Skill offers declined:` line.
 - To move rows by hand: cut the oldest rows, paste them unchanged under the same heading in `product-design/log/<YYYY>.md`, update the `Earlier entries:` line, and count again: rows kept plus rows moved equal the rows before.
 
 ## Design Conventions

@@ -21,7 +21,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { scanLibrary } from "./component-library.mjs";
+import { scanLibrary, walk } from "./component-library.mjs";
 
 // More than ENTRY_LIMIT entries: keep the newest ENTRY_KEEP. The gap means a move happens
 // about once in ten entries, not on every one.
@@ -377,10 +377,10 @@ export function readFreshness(root) {
 
 // The project's component library against product-design/COMPONENT_GUIDE.md: `none` (no library),
 // `missing` (a library and no guide), `behind` (the guide's fingerprint differs), or `current`.
-export function readLibrary(root, designDir) {
+export function readLibrary(root, designDir, walked) {
   let scan;
   try {
-    scan = scanLibrary(root);
+    scan = scanLibrary(root, { walked });
   } catch {
     return { library: "none", state: "none" };
   }
@@ -395,6 +395,46 @@ export function readLibrary(root, designDir) {
   if (guide === null) return { ...summary, state: "missing" };
   const recorded = guide.match(/^Library fingerprint:\s*`?([0-9a-f]{16})`?\s*$/m);
   return { ...summary, recorded: recorded ? recorded[1] : null, state: recorded && recorded[1] === scan.fingerprint ? "current" : "behind" };
+}
+
+// Where the project stands on the repository's skill route (skill-routing.md › The Route): what
+// each earlier station leaves in the project, and the skill of the first station still missing.
+// The station is a candidate for an offer, never a task: proactive-use.md › Offers decides when.
+const UI_SOURCE = /\.(tsx|jsx|vue|svelte|astro|swift|kt|dart)$/;
+const NOT_UI = /\.(stories|test|spec)\.|(^|\/)(tests?|__tests__|scripts)\//;
+const UI_SOURCE_MIN = 3;
+const DESIGN_SYSTEM_DOC = /(^|\/)design-system\/(TOKEN_ARCHITECTURE|DESIGN_PRINCIPLES|DESIGN_ELEMENTS|COMPONENT_INVENTORY|DESIGN_EVIDENCE_MAP)\.md$/;
+// A prototype is its handoff: storybook-product-prototype writes docs/PRODUCTION_HANDOFF.md beside the
+// prototype or at the root. A template's example prototype ships without one, and example folders never count.
+const PROTOTYPE = /(^|\/)docs\/PRODUCTION_HANDOFF\.md$/;
+const EXAMPLE = /(^|\/)example[-_][^/]*\//;
+const NATIVE_PROJECT = /(^|\/)(Package\.swift|build\.gradle(\.kts)?|pubspec\.yaml|[^/]+\.xcodeproj\/project\.pbxproj)$/;
+
+// `declined` holds the skills on the log's `Skill offers declined:` line: they are reported, never offered.
+export function readDeclinedOffers(logText) {
+  const line = (logText ?? "").match(/^Skill offers declined:[ \t]*(.*)$/m);
+  if (!line) return [];
+  return line[1].split(",").map((item) => item.trim().split(/\s+/)[0]).filter((name) => /^[a-z][a-z0-9-]*$/.test(name ?? ""));
+}
+
+export function readRoute(files, library, declined = []) {
+  const uiFiles = files.filter((file) => UI_SOURCE.test(file) && !NOT_UI.test(file)).length;
+  const route = {
+    uiFiles,
+    screens: uiFiles >= UI_SOURCE_MIN,
+    designSystem: files.some((file) => DESIGN_SYSTEM_DOC.test(file)),
+    storybook: library === "storybook",
+    prototype: files.some((file) => PROTOTYPE.test(file) && !EXAMPLE.test(file)),
+    native: files.some((file) => NATIVE_PROJECT.test(file)),
+  };
+  // A library already does station 2's job, so a project with Storybook is not sent back to it.
+  if (route.prototype) route.next = { skill: route.native ? "native-app-implementation" : "frontend-product-implementation", why: "a prototype with its handoff exists" };
+  else if (route.storybook) route.next = { skill: "storybook-product-prototype", why: "Storybook exists and no prototype handoff yet" };
+  else if (route.designSystem) route.next = { skill: "design-system-to-storybook", why: "a design system is written down and there is no Storybook" };
+  else if (route.screens) route.next = { skill: "design-system-extractor", why: "screens exist and no design system is written down" };
+  else route.next = null;
+  if (route.next && declined.includes(route.next.skill)) route.next.declined = true;
+  return route;
 }
 
 export function currentBlock() {
@@ -450,7 +490,14 @@ export function status(root, { gitName } = {}) {
   const { members, ...team } = readTeam(logText);
   const person = readPerson({ members }, gitName === undefined ? gitUserName(root) : gitName);
   const freshness = readFreshness(root);
-  const library = readLibrary(root, designDir);
+  let walked;
+  try {
+    walked = walk(root);
+  } catch {
+    walked = { files: [], configDirs: [], truncated: false };
+  }
+  const library = readLibrary(root, designDir, walked);
+  const route = readRoute(walked.files, library.library, readDeclinedOffers(logText));
   const current = currentBlock();
   const instructionBlock = INSTRUCTION_FILES.map((file) => {
     const read = readBlock(readIfPresent(path.join(root, file)), current.version);
@@ -483,7 +530,7 @@ export function status(root, { gitName } = {}) {
   if (library.state === "behind") due.push("component-guide-behind");
   if (!person.known) due.push("ask-role");
 
-  return { productDesign: designDir, documents, coreCharacters, log, conventions, waitingForPm, team, person, freshness, library, instructionBlock, due };
+  return { productDesign: designDir, documents, coreCharacters, log, conventions, waitingForPm, team, person, freshness, library, route, instructionBlock, due };
 }
 
 const DUE_TEXT = {
@@ -559,6 +606,15 @@ function formatStatus(report) {
           (library.state === "missing"
             ? "no COMPONENT_GUIDE.md yet"
             : `guide ${library.state} (library ${library.fingerprint}, guide ${library.recorded ?? "no fingerprint"})`),
+  );
+  const { route } = report;
+  const yesNo = (value) => (value ? "yes" : "no");
+  out.push(
+    `skill route: screens ${yesNo(route.screens)} (${route.uiFiles} UI source files), design system ${yesNo(route.designSystem)}, ` +
+      `Storybook ${yesNo(route.storybook)}, prototype ${yesNo(route.prototype)}; ` +
+      (route.next
+        ? `next ${route.next.skill} (${route.next.why}): ${route.next.declined ? "declined for this project, never offered" : "an offer at its moment, not a task"}`
+        : "next none yet (no screens)"),
   );
   out.push(
     "instruction block: " +

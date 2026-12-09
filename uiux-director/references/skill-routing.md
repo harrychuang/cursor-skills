@@ -12,8 +12,43 @@ This reference lists every skill in that repository, says when each one is the r
 | `discover` or `review` ends and the reply names a next step | On Demand, to name the skill that does that step |
 | `handoff` is written for an engineer or a designer ([roles.md](roles.md) › Handoff) | On Demand, for the skills that person will use next |
 | Someone asks which skill does something, or whether a skill should be installed | The whole file |
+| The status check's `skill route` line names a next skill and the reply did `build`, `review`, `fix`, or `feature-change` work; or someone asks what comes next, or in what order the skills are used | The Route |
 
 Do not open it for a `build`, `fix`, or `review` that needs only the three companions: [companion-skills.md](companion-skills.md) covers those.
+
+## The Route
+
+Most products pass through the repository's skills in one order, each station building on what the one before it left in the project. The status check ([project-memory.md](project-memory.md) › The Status Check) looks for those results and prints a `skill route` line with the skill of the next station. That line is a candidate for an offer, never a task: nothing on the route runs without a yes.
+
+| Station | Skill | It leaves in the project | The person gets |
+| --- | --- | --- | --- |
+| 1 Direction | `uiux-director` (`discover`) | `product-design/` | Who the product is for, the design direction, the experience map |
+| 2 Design system | `design-system-extractor` | `design-system/` with `TOKEN_ARCHITECTURE.md`, `DESIGN_PRINCIPLES.md`, `DESIGN_ELEMENTS.md`, `COMPONENT_INVENTORY.md`, or `DESIGN_EVIDENCE_MAP.md` | The UI already built, written down as tokens, components, and rules that people and AI follow |
+| 3 Component library | `design-system-to-storybook` | Storybook: `.storybook/` and story files | Shared components the team can see and reuse; `build` composes screens from them |
+| 4 Prototype | `storybook-product-prototype` | `PRODUCTION_HANDOFF.md` in a `docs/` folder, beside the prototype stories; a template's example prototype does not count | A clickable prototype of a feature, with its handoff documents |
+| 5 Production | `frontend-product-implementation`, or `native-app-implementation` for an iOS or Android project | Production UI behind sample-data seams | The real web product or app |
+| 6 Real data | `api-data-integration` | API clients behind the same seams | The product on real data |
+
+The check names the first station whose result is missing after the ones present: three or more UI source files and no design system name station 2; a design system and no Storybook, station 3; Storybook and no prototype, station 4; a prototype, station 5. A project that already has Storybook and no `design-system/` is not sent back to station 2: its library does that job, and `COMPONENT_GUIDE.md` records how to use it. Station 6 is never named by the check, because nothing in the files shows that the real data is ready; its moment is below.
+
+Beside the route, not on it: `figma-m3-variables` and `figma-componentize` when the team designs in Figma; `storybook-code-layer`, `storybook-tools`, and `figma-storybook-sync` once station 3 exists; `ui-visual-parity`, `ui-pixel-alignment`, and `cross-platform-parity` to check a build against a design or the other platform; `executive-proposal` to present. The companions work at every station.
+
+### Offering The Next Station
+
+The offer is row 4 of [proactive-use.md](proactive-use.md) › Offers and keeps that table's limits: after the requested result, one sentence, once per session for each skill, never on a small edit, and nothing added or run before a yes. The status line names the candidate; the moment below decides whether to say it in this reply:
+
+| Next skill | Say it when |
+| --- | --- |
+| `design-system-extractor` | The reply's work touched screens, and `EXPERIENCE_MAP.md` lists three or more screens, or `review` found the same composition built two ways (CL3) or values written outside tokens |
+| `design-system-to-storybook` | A `build` composed UI, or `review` found a component rebuilt on a screen (CL1) |
+| `storybook-product-prototype` | `feature-change` adds a feature that spans two or more screens |
+| `frontend-product-implementation`, `native-app-implementation` | The PM says the prototype is confirmed, or asks about building it for real |
+| `api-data-integration` | Engineering rows about sample data are open and someone says the API or the backend is ready. Not named by the status line |
+| `figma-m3-variables` | The Token Plan was just confirmed and the team works in Figma: a Figma link is in `product-design/references/` or the log |
+
+- **In the reader's terms** ([roles.md](roles.md) › Speaking By Area). A PM hears what they would get and the skill's name in passing: 「畫面已經有六個，但還沒有寫下來的設計系統。要不要用 `design-system-extractor` 把現有的顏色、字級和元件整理成一份設計系統，之後的畫面和 AI 都照它做？」 An engineer hears the skill and what it is handed.
+- **A yes** runs Using A Routed Skill below: the skill is added when missing, handed the documents in its row, and picked up when it is done.
+- **A no** (「先不用」) holds for the session; a later session may offer once more. When the person says not to offer it again for this project (「這個專案不用」「以後不用提」), add the skill to the `Skill offers declined:` line of `DECISION_LOG.md` (`Skill offers declined: design-system-extractor 2026-12-09`, after the other header lines, more skills separated by commas); the status line then reports it as declined and it is never offered again. Asking for that skill later is the newer answer: remove it from the line.
 
 ## Companions
 
@@ -86,7 +121,7 @@ What to do depends on two things: whether the skill is present (companion-skills
 | --- | --- | --- | --- |
 | Present | Asks for what it does | Follow that skill's `SKILL.md`, and give it the documents its Hand It cell names | One sentence: which skill takes this part and what it was given: 「這一段交給 `design-system-extractor`，我把 brief 和設計方向給它當依據。」 |
 | Absent | Asks for exactly what it does (「幫我整理出設計系統」「把這個做成 Storybook 原型」「開始正式實作」) | Add it (Installing On Demand), then read its `SKILL.md` from the skills folder and follow it | One sentence: what was added and from where |
-| Present or absent | Does not ask for it; it would be a good next step | Nothing | At most one sentence of offer, inside the limit of one offer per reply ([proactive-use.md](proactive-use.md) › Offers). Add it only after a yes |
+| Present or absent | Does not ask for it; it would be a good next step | Nothing | At most one sentence of offer, inside the limit of one offer per reply ([proactive-use.md](proactive-use.md) › Offers; The Route › Offering The Next Station). Add it only after a yes |
 | Absent and cannot be added | Asks for what it does | Do the part the director can do, and say what is missing | One sentence naming that one skill, and no other absent one, with its command: the one in companion-skills.md › When It Cannot Be Added, with that skill's folder alone |
 
 - **The Use It When cell decides,** not a sense that the skill would help. When it is unclear whether the request asks for it, treat it as a next step and offer.

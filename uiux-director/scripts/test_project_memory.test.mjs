@@ -14,7 +14,9 @@ import {
   readBlock,
   readConventions,
   readLog,
+  readDeclinedOffers,
   readPerson,
+  readRoute,
   readTeam,
   refreshBlock,
   rotate,
@@ -450,6 +452,57 @@ test("status: compares COMPONENT_GUIDE.md with the project's component library",
   assert.match(run(["status", root]).out, /component-guide-behind: the component library changed/);
 
   assert.equal(status(project({ "product-design/DECISION_LOG.md": tableLog() })).library.state, "none", "no library, nothing due");
+});
+
+test("readRoute: names the skill of the first station the project has not reached", () => {
+  const screens = ["src/pages/Cart.tsx", "src/pages/Checkout.tsx", "src/components/ProductCard.tsx"];
+  assert.equal(readRoute([], "none").next, null, "no screens: nothing to offer yet");
+  assert.equal(readRoute(screens.slice(0, 2), "none").next, null, "two UI files are not yet a product");
+  assert.equal(readRoute([...screens, "src/pages/Cart.test.tsx", "scripts/build.ts"], "none").uiFiles, 3, "tests and scripts are not screens");
+  assert.equal(readRoute(screens, "components-only").next.skill, "design-system-extractor");
+
+  const written = [...screens, "design-system/TOKEN_ARCHITECTURE.md"];
+  assert.equal(readRoute(written, "components-only").next.skill, "design-system-to-storybook");
+  assert.equal(readRoute(["apps/shop/design-system/COMPONENT_INVENTORY.md"], "none").next.skill, "design-system-to-storybook", "a package inside a monorepo counts");
+  assert.equal(readRoute(["design-system/NOTES.md", ...screens], "none").next.skill, "design-system-extractor", "only the documents a design-system package holds count");
+
+  assert.equal(readRoute(screens, "storybook").next.skill, "storybook-product-prototype", "a library is not sent back to station 2");
+  assert.equal(readRoute([...written, "docs/PRODUCTION_HANDOFF.md"], "storybook").next.skill, "frontend-product-implementation");
+  assert.equal(readRoute([...screens, "src/pages/prototypes/coupon/docs/PRODUCTION_HANDOFF.md"], "storybook").next.skill, "frontend-product-implementation");
+  const scaffold = ["src/pages/prototypes/README.md", "src/pages/prototypes/prototypeFlowLayout.ts", "src/pages/prototypes/example-prototype/docs/PRD.md", "src/pages/prototypes/example-prototype/docs/PRODUCTION_HANDOFF.md"];
+  assert.equal(readRoute([...screens, ...scaffold], "storybook").next.skill, "storybook-product-prototype", "a template's prototype scaffolding and example are not a prototype");
+  assert.equal(readRoute(["Shop/Cart.swift", "Shop/Home.swift", "Shop/Item.swift", "Package.swift", "docs/PRODUCTION_HANDOFF.md"], "storybook").next.skill, "native-app-implementation");
+});
+
+test("status: prints the skill route as a candidate, never as a due item", () => {
+  const root = project({
+    "product-design/DECISION_LOG.md": tableLog(),
+    "src/pages/Cart.tsx": "export const Cart = () => null;\n",
+    "src/pages/Checkout.tsx": "export const Checkout = () => null;\n",
+    "src/pages/Home.tsx": "export const Home = () => null;\n",
+  });
+  const report = status(root);
+  assert.equal(report.route.next.skill, "design-system-extractor");
+  assert.ok(!report.due.some((item) => item.includes("design-system")), "the route adds nothing to due");
+  assert.match(
+    run(["status", root]).out,
+    /^skill route: screens yes \(3 UI source files\), design system no, Storybook no, prototype no; next design-system-extractor \(screens exist and no design system is written down\): an offer at its moment, not a task$/m,
+  );
+  fs.mkdirSync(path.join(root, "design-system"));
+  fs.writeFileSync(path.join(root, "design-system/TOKEN_ARCHITECTURE.md"), "# Token Architecture\n");
+  assert.equal(status(root).route.next.skill, "design-system-to-storybook");
+  assert.match(run(["status", project({ "product-design/DECISION_LOG.md": tableLog() })]).out, /; next none yet \(no screens\)$/m);
+
+  const log = path.join(root, "product-design/DECISION_LOG.md");
+  fs.writeFileSync(log, fs.readFileSync(log, "utf8").replace(/^(Document Language:.*)$/m, "$1\n\nSkill offers declined: design-system-to-storybook 2026-12-09"));
+  assert.equal(status(root).route.next.declined, true);
+  assert.match(run(["status", root]).out, /next design-system-to-storybook \(.*\): declined for this project, never offered$/m);
+});
+
+test("readDeclinedOffers: reads the skill names on the log's declined line", () => {
+  assert.deepEqual(readDeclinedOffers("# Decision Log\n"), []);
+  assert.deepEqual(readDeclinedOffers("Skill offers declined: design-system-extractor 2026-12-09, storybook-product-prototype 2026-12-10\n"), ["design-system-extractor", "storybook-product-prototype"]);
+  assert.deepEqual(readDeclinedOffers("Skill offers declined:\n"), []);
 });
 
 test("status: prints the team and the person", () => {

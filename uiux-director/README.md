@@ -1,6 +1,6 @@
 # UI/UX Director 說明文件
 
-`uiux-director` 是整個產品團隊的 UI/UX 設計總監，同時也是動效設計師：PM、設計師、工程師打開同一個專案，都可以找它。它先幫你弄清楚產品給誰用、為什麼用，再定出設計方向（包含畫面怎麼動），並在你 Vibe Coding 的過程中把關體驗：使用者不會迷路、重點功能不會藏太深，功能也能隨時增刪。團隊有設計師時，它不取代設計師，而是幫你在方向還能改的時候就把設計師找進來。給 agent 讀的完整指令在 [SKILL.md](SKILL.md)，這份是給人看的導覽。
+`uiux-director` 是整個產品團隊的 UI/UX 設計總監，同時也是動效設計師：PM、設計師、工程師打開同一個專案，都可以找它。它先幫你弄清楚產品給誰用、為什麼用，再定出設計方向（包含畫面怎麼動），並在你 Vibe Coding 的過程中把關體驗：使用者不會迷路、重點功能不會藏太深，功能也能隨時增刪。團隊有設計師時，它不取代設計師，而是幫你在方向還能改的時候就把設計師找進來。給 agent 讀的完整指令在 [SKILL.md](SKILL.md)，這份是給人看的導覽。想先一頁看懂重點，用瀏覽器打開 [docs/uiux-director-guide.html](../docs/uiux-director-guide.html)。
 
 ## 它幫你做什麼
 
@@ -54,6 +54,7 @@ Claude Code 與 Cursor 用 `/uiux-director`，Codex 用 `$uiux-director`。說�
 | 做完或改完畫面 | 把畫面跑出來看一遍，在你要求的範圍內修一輪 |
 | 畫面累積到五個以上，還沒健檢過 | 用一句話提議健檢 |
 | 你提到上線、發版、demo、交接 | 用一句話提議健檢；團隊有設計師而且他還沒看過方向時，改成提議找設計師確認 |
+| 專案走到 skill 路線圖的下一站（例如畫面有了但還沒有設計系統） | 用一句話問要不要用下一站的 skill、你會得到什麼；你說好才用，沒裝就從這個 repo 補上。詳見下方「skill 路線圖」 |
 | 文件落後太多、三個畫面還沒給設計師看 | 原本就有的兩個提醒，照舊 |
 
 它會克制：
@@ -626,6 +627,40 @@ node uiux-director/scripts/color-check.mjs check src/styles/tokens.css
 
 設計總監決定產品該長什麼樣，並把決定記下來。整理設計系統、做 Storybook、寫正式程式、接真實資料，是這個 repo（harrychuang/cursor-skills）裡其他 skill 的工作。它知道每一個 skill 什麼時候該上場、要交給它哪些文件、做完後自己從哪裡接手；完整的對照表在 [references/skill-routing.md](references/skill-routing.md)。
 
+### skill 路線圖
+
+大多數產品會照這個順序用到 repo 裡的 skill，每一站都接著前一站留下的東西做：
+
+| 站 | skill | 留在專案裡的東西 | 你會得到 |
+| --- | --- | --- | --- |
+| 1 設計方向 | `uiux-director`（`discover`） | `product-design/` | 給誰用、設計方向、體驗地圖 |
+| 2 設計系統 | `design-system-extractor` | `design-system/`（token 架構、設計原則、元件清單） | 把已經做出來的畫面整理成一套設計系統，人和 AI 都照它做 |
+| 3 元件庫 | `design-system-to-storybook` | Storybook（`.storybook/` 和 story 檔） | 大家看得到、能共用的元件；之後做畫面都用它們組 |
+| 4 原型 | `storybook-product-prototype` | 原型旁邊 `docs/` 裡的 `PRODUCTION_HANDOFF.md` | 一個功能的可點原型和交接文件 |
+| 5 正式實作 | `frontend-product-implementation`、`native-app-implementation` | 接著範例資料的正式畫面 | 真正的網站或 App |
+| 6 真實資料 | `api-data-integration` | 換成真實 API 的資料層 | 用真實資料跑的產品 |
+
+**它怎麼知道走到哪一站**：每次對話開始的狀態檢查會看專案裡有沒有上表「留在專案裡的東西」，找出第一個還沒走到的站。已經有 Storybook 的專案不會被要求回頭整理設計系統，元件庫本身就在做這件事，用法記在 `COMPONENT_GUIDE.md`。第 6 站看檔案看不出來，要等有人說 API 好了才會提。
+
+**它什麼時候會提**：不是一看到就提，而是等到用得上的時候，在回覆最後用一句話問你：
+
+| 下一站 | 什麼時候提 |
+| --- | --- |
+| `design-system-extractor` | 做或改了畫面，而且已經有三個以上的畫面，或健檢發現同一種東西有兩種做法、顏色和字級寫死在畫面上 |
+| `design-system-to-storybook` | 做畫面時，或健檢發現有畫面自己仿做了一個元件 |
+| `storybook-product-prototype` | 要加一個跨兩個以上畫面的功能 |
+| `frontend-product-implementation`、`native-app-implementation` | 你說原型確認了，或問到要開始正式做 |
+| `api-data-integration` | 還有範例資料要換，而且有人說 API 或後端好了 |
+| `figma-m3-variables` | 設計方向的 token 計畫剛確認，而且團隊用 Figma |
+
+例如：「畫面已經有六個，但還沒有寫下來的設計系統。要不要用 `design-system-extractor` 把現有的顏色、字級和元件整理成一份設計系統，之後的畫面和 AI 都照它做？」
+
+- 一次回覆最多一個提議，同一個 skill 在同一次對話只提一次，改文案這類小修改不提。
+- 你說「先不用」，這次對話就不再提；說「這個專案不用」，它會記在 `DECISION_LOG.md` 的 `Skill offers declined:` 那一行，之後都不再提。哪天你直接點名要用，就從那一行拿掉。
+- 你說好，它才把文件交給那個 skill（沒裝就從這個 repo 補上），做完再回來更新設計文件。
+
+路線旁邊還有幾個隨時用得上的：團隊用 Figma 時的 `figma-m3-variables`、`figma-componentize`；有了 Storybook 之後的 `storybook-code-layer`、`storybook-tools`、`figma-storybook-sync`；對照設計稿或另一個平台的 `ui-visual-parity`、`ui-pixel-alignment`、`cross-platform-parity`；要簡報時的 `executive-proposal`。
+
 ### 搭配的三個
 
 下面三個和 `uiux-director` 放在同一個 repo，建議一起裝。每次對話第一次使用時，它會自己檢查這三個在不在：目前開的資料夾就是這個 repo 時，直接把缺的複製到 skills 資料夾，並用一句話告訴你；不是的話，就給你一行指令，然後先用內建的精簡規則繼續。兩種情況都不會停下來問你，也不會覆蓋已經裝好的 skill。
@@ -679,6 +714,7 @@ node uiux-director/scripts/color-check.mjs check src/styles/tokens.css
 - 回覆的句數上限（結果三句、檢查一句、建議兩句、一個問題）是把原本各項規定加起來的預設值，還沒有實際使用的數據。
 - 設計慣例靠 AI 判斷「這是只改這一頁，還是以後都這樣」，判斷不準時它會記成還沒確認並告訴你，你一句話就能改。既有專案的舊紀錄不會自動整理成慣例；慣例從之後的對話累積，或由健檢觀察產生。每類 12 條、紀錄 30 筆留 20 筆、待確認八個才問，這幾個數字是預設值，還沒有長期專案的使用數據。沒有 Node 的環境不能跑腳本，改由 AI 手動數和搬。
 - 認人靠專案的 git 使用者名稱去對團隊名單。名稱對不上時（換了電腦、名稱不同、幾個人共用一台電腦）會再問一次；它不驗證身分，你說自己負責什麼就照那樣記。交接文件各段的上限（三行、五行、十項）和簡報五到七句是預設值，還沒有實際使用的數據。
+- skill 路線圖的位置是看檔案判斷的：三個以上的畫面原始檔（`.tsx`、`.jsx`、`.vue`、`.svelte`、`.swift`、`.kt`、`.dart` 等，不含 `.js`）算「有畫面」，`design-system/` 裡有萃取產出的文件算「有設計系統」，有 `PRODUCTION_HANDOFF.md` 才算「有原型」。看不出來正式實作做完了沒，所以第 5、6 站要等你開口；檔案放在特別的位置時會判斷錯，這時說一聲它就照你說的。
 - 其他 skill 的對照表是人工維護的。這個 repo 新增或改版 skill 時，對照表裡「什麼時候用、交給它什麼」要有人更新；測試只檢查每個 skill 都有列進去，不檢查內容對不對。「你要的是不是正好是那個 skill 做的事」由 AI 依對照表判斷，拿不準時只會提一句，不會安裝。
 - 閱讀清單決定每個模式讀哪些規則，是人工維護的：測試只檢查每個段落都有被列到、每個模式不超過上限，不檢查「這個模式是不是真的用得到這一段」。清單漏了某一段時，AI 會照 `SKILL.md` 步驟指到的段落名稱另外去讀；它有沒有照清單只讀需要的部分，只在一次演練裡確認過。搭配的 `anti-ai-style` 與 `design-system-governance` 自己的說明（約四萬字元）不在這份清單的範圍。
 - 演變簡報靠每次改畫面留下的截圖，所以只有開始留截圖之後的版本有圖；從 git 歷史補拍舊版本，讓全新的 AI 照規則演練過一次（一個示範專案：五個沒有圖的步驟裡，兩步補到自己的圖，兩步的改動在當天的版本裡還看不到，一步比 git 最早的版本還早）；演練找到的問題已經修進規則，修完之後還沒有重新演練。哪些紀錄算「提到這個畫面」是看名稱有沒有出現在紀錄文字裡，改到畫面卻沒寫名稱的紀錄要靠 AI 自己補上。影片需要電腦上已經有 Chromium 系列的瀏覽器和 ffmpeg，skill 不會自己安裝。頁與頁之間的淡入淡出還沒有用真的 ffmpeg 驗證過：開發這個功能的電腦沒有裝 ffmpeg，實際測到的是不支援淡入淡出的版本，輸出是直接切換（這種情況它會告訴你）。影片 AI 看不到，只能回報長度和大小。每頁六秒、超過十二步就提醒，這兩個數字是預設值。
@@ -701,3 +737,5 @@ cp -R uiux-director anti-ai-style design-system-governance storybook-product-pro
 | Codex | `~/.agents/skills/` |
 
 只想裝在某個專案裡，就複製到那個專案的 `.claude/skills/`、`.cursor/skills/` 或 `.agents/skills/`。要更新已經裝過的版本，先把舊的資料夾移走再複製；`cp -R` 遇到已經存在的資料夾會把檔案疊進去，舊版多出來的檔案不會被清掉。
+
+使用者看得到的功能有變動時，同一次修改也要更新 [docs/uiux-director-guide.html](../docs/uiux-director-guide.html)（repo 根目錄的 `docs/`）。它是這份 README 的一頁精簡版，檔案開頭的註解列出要對齊的地方。

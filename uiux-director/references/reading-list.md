@@ -40,6 +40,7 @@ Limit: 24,000 characters
 | A companion skill is missing | companion-skills.md › Adding What Is Missing; companion-skills.md › When It Cannot Be Added |
 | The Token Plan is to become Figma Variables | md3-token-method.md › Figma; list: route |
 | The request asks for what another skill in the repository does, or a next step is to be named | list: route |
+| The status check's `skill route` line names a next skill that is not declined, and the reply did `build`, `review`, `fix`, or `feature-change` work | skill-routing.md › The Route |
 | The person asks why or how something is designed | list: question |
 | The person supplies a website, an app, or a screenshot as a reference | product-research.md › Start From The PM's References; reference-study.md |
 | The project has a spec folder (`openspec/` or another change-proposal folder) | spec-changes.md |
@@ -281,7 +282,7 @@ Includes: Every Mode
 
 ## story
 
-Limit: 32,000 characters
+Limit: 33,000 characters
 Includes: Every Mode
 
 - story.md › Making A Story
@@ -317,7 +318,7 @@ Limit: 6,000 characters
 
 The request asks for what another skill in the repository does. No mode is resolved.
 
-Limit: 30,000 characters
+Limit: 34,000 characters
 
 - skill-routing.md
 - companion-skills.md › When To Check

@@ -106,15 +106,16 @@ With `product-design/` documents in place, the skill also speaks up at the momen
 | 1 | Documents out of date | Ten or more commits outside `product-design/` since it last changed | `review` to catch up; this notice keeps the place and wording [project-memory.md](project-memory.md) › The Status Check gives it |
 | 2 | Release, demo, or handoff | The PM mentions one (上線, 發版, 送審, demo, 交接) | `designer-check` when the team has a designer and Designer check is `waiting`; otherwise `review`, unless a report in `product-design/reviews/` is dated within the previous seven days |
 | 3 | Designer check waiting | Three or more screens in `EXPERIENCE_MAP.md` while Designer check is `waiting` | `designer-check` |
-| 4 | Screens without a review | `product-design/reviews/` holds no report and `EXPERIENCE_MAP.md` › Screens And States lists five or more screens | `review` |
-| 5 | Direction without principles | `DESIGN_DIRECTION.md` holds a confirmed direction and no Design Principles, and a request in this session met a choice the documents did not answer | Drafting three to five design principles for the PM to confirm ([design-principles.md](design-principles.md) › Without Recorded Principles) |
-| 6 | Open questions piling up | The PM's rows under Open Questions and the `unconfirmed` conventions number eight or more together (`confirm-open-questions` in the status check) | Going through them in one pass ([project-memory.md](project-memory.md) › Open Questions In One Pass) |
+| 4 | Next station on the skill route | The status check's `skill route` line names a skill, and its moment has come ([skill-routing.md](skill-routing.md) › Offering The Next Station) | That skill, in one sentence: what the person gets, and whether to use it |
+| 5 | Screens without a review | `product-design/reviews/` holds no report and `EXPERIENCE_MAP.md` › Screens And States lists five or more screens | `review` |
+| 6 | Direction without principles | `DESIGN_DIRECTION.md` holds a confirmed direction and no Design Principles, and a request in this session met a choice the documents did not answer | Drafting three to five design principles for the PM to confirm ([design-principles.md](design-principles.md) › Without Recorded Principles) |
+| 7 | Open questions piling up | The PM's rows under Open Questions and the `unconfirmed` conventions number eight or more together (`confirm-open-questions` in the status check) | Going through them in one pass ([project-memory.md](project-memory.md) › Open Questions In One Pass) |
 
-- **One per reply.** When several are due, make the first one in the table and leave the others for later replies, with one exception: row 6 goes before rows 3 to 5. What waits for the PM grows with every request until it is answered, and those three rows would add to it. Whether a row is due is judged when the reply is written, after the work, so a build that adds the fifth screen counts it.
+- **One per reply.** When several are due, make the first one in the table and leave the others for later replies, with one exception: row 7 goes before rows 3 to 6. What waits for the PM grows with every request until it is answered, and those rows would add to it. Whether a row is due is judged when the reply is written, after the work, so a build that adds the fifth screen counts it.
 - **Inside the advice limit.** An offer counts toward the two sentences of director advice in `build`. The sentence about missing companion skills ([companion-skills.md](companion-skills.md)) is not an offer and does not count.
 - **Once per session** for each row.
 - **Stop when told.** After the PM says not to remind (「不用提醒」), make no offer for the rest of the session.
-- **Not on small edits.** A small visible edit (copy, spacing, size, color) gets none of rows 2 to 6.
+- **Not on small edits.** A small visible edit (copy, spacing, size, color) gets none of rows 2 to 7.
 
 Five screens, seven days, and eight open questions are defaults with no measurement behind them. When use shows they are wrong, change them here and in the place that repeats the first two: the full block in [assets/agent-pointer.snippet.md](../assets/agent-pointer.snippet.md).
 

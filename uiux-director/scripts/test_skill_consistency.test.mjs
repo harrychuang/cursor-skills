@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { readRoute } from "./project-memory.mjs";
 import { format, loadSkill, problems, sizes } from "./reading-list.mjs";
 
 const SKILL_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -357,4 +358,26 @@ test("the instruction block's version goes up whenever its text changes", () => 
   const setup = read("assets/agent-pointer.setup.snippet.md");
   assert.match(setup, /^Status:/m, "the setup block is told apart by its Status line");
   assert.ok(!/uiux-director:block/.test(setup), "the setup block carries no version");
+});
+
+test("every skill the status check can offer is a station of skill-routing.md › The Route, with its moment", () => {
+  const text = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "references", "skill-routing.md"), "utf8");
+  const route = text.slice(text.indexOf("## The Route"), text.indexOf("## Companions"));
+  const [stations, moments] = route.split("### Offering The Next Station");
+  const screens = ["src/a.tsx", "src/b.tsx", "src/c.tsx"];
+  const offered = new Set(
+    [
+      readRoute(screens, "none"),
+      readRoute([...screens, "design-system/TOKEN_ARCHITECTURE.md"], "none"),
+      readRoute(screens, "storybook"),
+      readRoute([...screens, "docs/PRODUCTION_HANDOFF.md"], "storybook"),
+      readRoute(["A.swift", "B.swift", "C.swift", "Package.swift", "docs/PRODUCTION_HANDOFF.md"], "storybook"),
+    ].map((result) => result.next.skill),
+  );
+  assert.equal(offered.size, 5);
+  for (const skill of offered) {
+    assert.ok(stations.includes(`\`${skill}\``), `The Route's stations name ${skill}`);
+    assert.ok(moments.includes(`\`${skill}\``), `Offering The Next Station gives ${skill} a moment`);
+  }
+  assert.match(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "references", "proactive-use.md"), "utf8"), /^\| 4 \| Next station on the skill route \|/m, "Offers row 4 is the route offer that The Route points to");
 });

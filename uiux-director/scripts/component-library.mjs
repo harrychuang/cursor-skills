@@ -174,9 +174,10 @@ function storybookVersion(root, configDirs) {
 
 // ---------- Scan ----------
 
-export function scanLibrary(root) {
+// `walked` is a result of walk(root) the caller already has, so that one walk serves several readers.
+export function scanLibrary(root, { walked } = {}) {
   if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) throw new UsageError(`No project folder at ${root}`);
-  const { files, configDirs, truncated } = walk(root);
+  const { files, configDirs, truncated } = walked ?? walk(root);
 
   const storyFiles = files.filter((file) => STORY_FILE.test(file));
   const stories = storyFiles.map((file) => parseStory(readText(root, file) ?? "", file));

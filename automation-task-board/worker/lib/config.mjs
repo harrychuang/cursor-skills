@@ -60,7 +60,7 @@ export async function loadConfig(configPath) {
   const machineLabel =
     parsed.machineLabel === undefined ? os.hostname() : requireString(parsed.machineLabel, "machineLabel");
 
-  // skillsRoot：run-task.mjs 所在的 cm-skills checkout；預設由本模組位置推導（automation-task-board/worker/lib → repo root）
+  // skillsRoot：run-task.mjs 所在的 cursor-skills checkout；預設由本模組位置推導（automation-task-board/worker/lib → repo root）
   const defaultSkillsRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
   const skillsRoot = parsed.skillsRoot === undefined ? defaultSkillsRoot : requireString(parsed.skillsRoot, "skillsRoot");
   const runTaskScript = path.join(skillsRoot, "agent-automation", "scripts", "run-task.mjs");

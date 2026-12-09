@@ -5,11 +5,11 @@ description: "Export a lead-to-follower platform parity handoff pack after the l
 
 # Platform parity handoff｜先端到次端的交接包與對齊審計
 
-把「先端（例如 iOS）已合入整合分支的功能」變成次端（例如 Android）能直接對齊的交接包，並在次端用一份報告收斂所有差異。原型是 ToastEnglish 專案的 `toastenglish-cross-platform-parity`（該專案回測：敘述式交接文件被核對出 6 處與實作不一致、視覺只有截圖沒有數值、狀態只拍成功路徑、同步在先端凍結前開始，次端因此追加了 21 輪修正）；本版把專案差異抽成 project profile，其餘流程相同。本 skill 不增加任何修改或外部操作權限，也不取代專案自己的需求／契約流程。
+把「先端（例如 iOS）已合入整合分支的功能」變成次端（例如 Android）能直接對齊的交接包，並在次端用一份報告收斂所有差異。原型來自一個 iOS／Android 雙平台專案（該專案回測：敘述式交接文件被核對出 6 處與實作不一致、視覺只有截圖沒有數值、狀態只拍成功路徑、同步在先端凍結前開始，次端因此追加了 21 輪修正）；本版把專案差異抽成 project profile，其餘流程相同。本 skill 不增加任何修改或外部操作權限，也不取代專案自己的需求／契約流程。
 
 ## 先確認 profile 與模式
 
-- 每個專案一份 JSON profile（欄位見 [references/project-profile.md](references/project-profile.md)；範例 [assets/profile.example.json](assets/profile.example.json) 是 ToastEnglish 的實際值）。開工前先確認 profile 存在且值來自原始碼：字串存取方式、資源目錄、mapping 欄位、事件與 remote config 的搜尋樣式都不能用猜的。沒有 profile 時腳本會退回範例並在 stderr 提示；那只適合試跑，不能拿來交接別的專案。
+- 每個專案一份 JSON profile（欄位見 [references/project-profile.md](references/project-profile.md)；範例 [assets/profile.example.json](assets/profile.example.json) 只是示範值）。開工前先確認 profile 存在且值來自原始碼：字串存取方式、資源目錄、mapping 欄位、事件與 remote config 的搜尋樣式都不能用猜的。沒有 profile 時腳本會退回範例並在 stderr 提示；那只適合試跑，不能拿來交接別的專案。
 - 選模式：**export** 在先端切片合入整合分支後執行，輸入是該功能的合併 diff（first-parent）；**audit** 在次端執行，分「實作前定位」與「實作後對齊」。先端還沒合入整合分支就不做 export；feature branch 的截圖只能當未凍結參考。
 - 目前腳本的字串、事件與 remote config 掃描以 Swift 先端為主（Android 次端的 mapping 與 res 已支援）；先端是 Android 時，分類規則可用 `--platform android`，其餘掃描需擴充 profile 樣式或人工填寫，並在交接包標明。
 - 開工前回報：實際讀取的來源、profile 路徑與版本、模式與凍結點、輸出路徑、當次可用的能力（腳本、視覺比對 skill、翻譯查詢）與缺口。

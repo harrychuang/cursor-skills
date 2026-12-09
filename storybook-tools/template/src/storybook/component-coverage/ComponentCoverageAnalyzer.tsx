@@ -136,14 +136,14 @@ function PanelHeader({
   onRefresh: () => void;
 }) {
   return (
-    <div className="cm-coverage__panel-header">
+    <div className="component-coverage__panel-header">
       <h2 className="cca-panel-heading">{heading}</h2>
-      <div className="cm-coverage__panel-tools">
+      <div className="component-coverage__panel-tools">
         {lastUpdated ? (
-          <span className="cm-coverage__updated">最後更新 {lastUpdated}</span>
+          <span className="component-coverage__updated">最後更新 {lastUpdated}</span>
         ) : null}
         <button
-          className="cm-coverage__refresh-button"
+          className="component-coverage__refresh-button"
           disabled={loading}
           onClick={onRefresh}
           type="button"
@@ -171,9 +171,9 @@ function PanelHeader({
 
 function SkeletonList({ rows }: { rows: number }) {
   return (
-    <div aria-hidden="true" className="cm-coverage__skeleton-list">
+    <div aria-hidden="true" className="component-coverage__skeleton-list">
       {Array.from({ length: rows }, (_, index) => (
-        <div className="cm-coverage__skeleton" key={index} />
+        <div className="component-coverage__skeleton" key={index} />
       ))}
     </div>
   );
@@ -181,10 +181,10 @@ function SkeletonList({ rows }: { rows: number }) {
 
 function EmptyState({ text }: { text: string }) {
   return (
-    <div className="cm-coverage__empty-state">
+    <div className="component-coverage__empty-state">
       <svg
         aria-hidden="true"
-        className="cm-coverage__empty-icon"
+        className="component-coverage__empty-icon"
         fill="none"
         height="18"
         stroke="currentColor"
@@ -198,7 +198,7 @@ function EmptyState({ text }: { text: string }) {
         <path d="M2 9h20" />
         <path d="M8 14h5" />
       </svg>
-      <span className="cm-coverage__empty-title">{text}</span>
+      <span className="component-coverage__empty-title">{text}</span>
     </div>
   );
 }
@@ -276,7 +276,7 @@ export function ComponentCoverageAnalyzer() {
         </header>
 
         {toolState && !isDevMode ? (
-          <div className="cm-coverage__banner" role="status">
+          <div className="component-coverage__banner" role="status">
             唯讀模式：收件 API 未啟動，可瀏覽報告；表單改為下載請求檔。
           </div>
         ) : null}

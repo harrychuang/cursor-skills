@@ -1,8 +1,8 @@
 {
   "profileVersion": 1,
   "project": {
-    "name": "toastenglish",
-    "note": "ToastEnglish workspace (cm-english-toast). Lead iOS (UIKit + SwiftUI), follower Android (Compose). Every value below was verified from source on 2026-09-17; copy this file and replace the values for another project."
+    "name": "example-app",
+    "note": "Example workspace: lead iOS (UIKit + SwiftUI), follower Android (Compose). The values only show the expected shape; copy this file and replace every value with ones verified from your own project's source."
   },
   "lead": {
     "platform": "ios",
@@ -28,7 +28,7 @@
     "locales": ["Base", "zh-Hant", "ja", "ko", "vi"],
     "mappingFile": "string_mapping.json",
     "mappingIdField": "ios_id",
-    "remoteConfigFiles": ["EnglishWidget/Classes/Provider/RemoteConfigProvider.swift"],
+    "remoteConfigFiles": ["App/Sources/Config/RemoteConfigProvider.swift"],
     "remoteConfigKeyPattern": "configValue\\(forKey:\\s*\"([^\"]+)\"\\)",
     "eventNamePattern": "return\\s+\"([a-z0-9]+(?:_[a-z0-9]+)+)\"",
     "logCallPattern": "logEvent\\(|\\.log\\(|track\\(",

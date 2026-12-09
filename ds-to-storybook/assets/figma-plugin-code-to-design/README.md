@@ -146,6 +146,6 @@ The importer avoids duplicate variables by:
 3. Falling back to `variable.name`.
 4. Creating a variable only when neither lookup finds one.
 
-The importer also reads and writes the legacy `cmCssToken` plugin data key so older files continue to deduplicate correctly. CSS token names only need to be valid CSS custom property names beginning with `--`; no project-specific prefix is required.
+The importer reads and writes the `storybookCssToken` plugin data key; variables without it are matched by their Figma variable name, so older files still deduplicate. CSS token names only need to be valid CSS custom property names beginning with `--`; no project-specific prefix is required.
 
 If an existing variable has the same token identity but a different Figma variable type, the import stops with an error. Alias tokens are written as Figma `VARIABLE_ALIAS` values, so `comp -> sys -> ref` chains are preserved instead of flattened to raw values.

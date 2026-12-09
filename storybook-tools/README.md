@@ -141,7 +141,7 @@ export function getTimelineExtras(): ReactNode {
 | `check:coverage-preview` | 工具 UI 源碼被改掉了契約功能 | 還原被改的 `src/storybook/component-coverage/` 檔案（從 template 重新同步），不要弱化檢查 |
 | `check:component-timeline` | timeline 資料過期，或資料裡的 id 已不在目錄 | 跑 `npm run build:component-timeline` 重建 |
 
-共同原則：**template 檔案是 vendored 的**，除了各工具「Permitted adaptations」列出的檔案外不要改；要修就往上游（cm-skills 的 template）修。
+共同原則：**template 檔案是 vendored 的**，除了各工具「Permitted adaptations」列出的檔案外不要改；要修就改這個 repo 的 `storybook-tools/template/`，再重新安裝。
 
 ---
 
@@ -176,7 +176,7 @@ agent 會讀 `outputs/storybook-tools/TEMPLATE_MANIFEST.json` 比對版本，只
 
 ## 7. 給安裝器維護者：template 結構與新增工具
 
-skill 本體在 cm-skills repo 的 `storybook-tools/`：
+skill 本體在這個 repo（harrychuang/cursor-skills）的 `storybook-tools/`：
 
 ```
 SKILL.md                        ← agent 的安裝／更新流程（人不需要照著做，交給 agent）
@@ -193,8 +193,6 @@ template/
 - 版本號描述整套 template；安裝端副本多一個 `installedTools` 陣列記錄裝了哪些工具。
 
 **要新增第三個工具時**：在 `tools` 加一個 entry、把檔案放進 `template/`（UI 放 `src/storybook/<tool-id>/`、腳本放 `scripts/`、story 入口放 `src/stories/tools/`）、在 `SKILL.md` 加上該工具的前置檢查／安裝段落／Verify 項目，並且讓工具頁 self-contained：文案內建、不依賴目標專案的共用模組、專案擴充一律走 adaptable 的 registry 檔（參考兩個既有 registry 的 accessor 模式）。改動任何 `template/skills/` 內容時要重算 manifest 的 `skillContentSha256`（CRLF 正規化成 LF 後做 SHA-256）。
-
-規格與歷史：`component-coverage-review` spec 在 cm-skills 的 `openspec/specs/`；`storybook-tools-installer` 與 `component-timeline-tool` 兩個 spec 目前在 change `generalize-to-storybook-tools-install` 目錄下（歸檔後會併入 `openspec/specs/`），改名與模組化的完整決策記錄在同一個 change 的 design.md。
 
 ---
 

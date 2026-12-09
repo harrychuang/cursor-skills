@@ -1,6 +1,6 @@
 # Agent Automation Orchestrate 導覽
 
-`agent-automation` 是 cm-skills 的**自動化入口**：其他 skill 描述「要做什麼工作」，這個 skill 負責把工作排程、執行、續跑，並留下可稽核的完成證明。核心設計是一條分界線——
+`agent-automation` 是這個 skills repo（harrychuang/cursor-skills）的**自動化入口**：其他 skill 描述「要做什麼工作」，這個 skill 負責把工作排程、執行、續跑，並留下可稽核的完成證明。核心設計是一條分界線——
 
 > **通用的事放 runner，專案的事放契約。**
 > 廠商 CLI 指令、argv、preflight、timeout 屬於 `runners`；任務指示、配套 skill、驗證指令、必要 artifacts 屬於目標 repo 自己的 `.agent-automation/config.json`（`tasks`）。credential 永遠不進契約。
@@ -66,7 +66,7 @@ scripts/
   check-agent-automation-skill.mjs ← 只給 skill 維護者：用 fake runner 與暫存 fixtures 自測
 ```
 
-**讀哪份？** 建契約 → `references/project-contract.md`；接新 CLI 或改 fallback 規則 → `references/runner-contract.md`；任何設計師面向的訪談或報告 → `references/designer-guide.md`（一字一句都以它為準）。使用情境與提示詞範例另見 repo 的 `docs/skills-usage.md`。
+**讀哪份？** 建契約 → `references/project-contract.md`；接新 CLI 或改 fallback 規則 → `references/runner-contract.md`；任何設計師面向的訪談或報告 → `references/designer-guide.md`（一字一句都以它為準）。
 
 ## 誰建立在它之上
 

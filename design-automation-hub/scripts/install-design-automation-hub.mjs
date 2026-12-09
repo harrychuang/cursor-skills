@@ -270,10 +270,10 @@ export function resolveSkillsSourceRoot(explicitRoot, { startRoot = installerRoo
     candidates = findSourceCandidates(startRoot);
   }
   if (candidates.length === 0) {
-    throw new InstallerError("missing-agent-automation-source", "Use a complete cm-skills checkout.");
+    throw new InstallerError("missing-agent-automation-source", "Use a complete cursor-skills checkout.");
   }
   if (candidates.length !== 1) {
-    throw new InstallerError("ambiguous-agent-automation-source", "More than one complete cm-skills source root was found.");
+    throw new InstallerError("ambiguous-agent-automation-source", "More than one complete cursor-skills source root was found.");
   }
   const root = candidates[0];
   const genericRoot = path.join(root, GENERIC_SKILL);

@@ -542,7 +542,6 @@ const PLUGIN_VERSION = "1.9.0 (2026-07-30)";
 
 const SUPPORTED_PAYLOAD_VERSIONS = [1, 2] as const;
 const DEFAULT_TOKEN_PLUGIN_DATA_KEY = "storybookCssToken";
-const LEGACY_CM_TOKEN_PLUGIN_DATA_KEY = "cmCssToken";
 const STORYBOOK_COMPONENT_PLUGIN_DATA_KEY = "storybookComponentKey";
 const COMPONENT_SET_GRID_GAP = 32;
 const COMPONENT_SET_GRID_MIN_CELL_WIDTH = 96;
@@ -1231,9 +1230,6 @@ function createImportContext(payload: FigmaExportPayload) {
 
     try {
       setVariablePluginData(variable, tokenPluginDataKey, spec.cssName);
-      if (tokenPluginDataKey !== LEGACY_CM_TOKEN_PLUGIN_DATA_KEY) {
-        setVariablePluginData(variable, LEGACY_CM_TOKEN_PLUGIN_DATA_KEY, spec.cssName);
-      }
     } catch (error) {
       warn(`Could not set plugin data for ${spec.cssName}: ${formatError(error)}`);
     }
@@ -3627,8 +3623,7 @@ async function findExistingVariable(
 
   const byPluginData = collectionVariables.find(
     (variable) =>
-      getVariablePluginData(variable, pluginDataKey) === spec.cssName ||
-      getVariablePluginData(variable, LEGACY_CM_TOKEN_PLUGIN_DATA_KEY) === spec.cssName,
+      getVariablePluginData(variable, pluginDataKey) === spec.cssName,
   );
   if (byPluginData) return byPluginData;
 
@@ -3642,8 +3637,7 @@ async function findVariableByCssToken(
   const variables = await figma.variables.getLocalVariablesAsync();
   const byPluginData = variables.find(
     (variable) =>
-      getVariablePluginData(variable, pluginDataKey) === cssName ||
-      getVariablePluginData(variable, LEGACY_CM_TOKEN_PLUGIN_DATA_KEY) === cssName,
+      getVariablePluginData(variable, pluginDataKey) === cssName,
   );
   if (byPluginData) return byPluginData;
 

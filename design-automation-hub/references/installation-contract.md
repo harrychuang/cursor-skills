@@ -112,13 +112,13 @@ NOT require a second project-named import.
 
 ## End-to-end first-install contract
 
-Run the first-install journey from a complete `cm-skills` checkout containing
+Run the first-install journey from a complete `cursor-skills` checkout containing
 both canonical skills:
 
 1. Resolve an absolute target repository and inspect its applicable
    instructions.
 2. Run installer `--dry-run --json` with explicit host mode, project identity,
-   and `--skills-source-root <absolute-cm-skills-root>`. The target tree MUST
+   and `--skills-source-root <absolute-cursor-skills-root>`. The target tree MUST
    remain byte-for-byte unchanged.
 3. If the real install reports `needs-agent-automation-bootstrap`, run the
    generic `inspect-project.mjs`, use `agent-automation` bootstrap

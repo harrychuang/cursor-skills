@@ -32,7 +32,7 @@ const HELP = `任務看板 worker daemon
 選填欄位：
   runners          本機可用的 runner id 陣列（預設 ["claude"]）
   machineLabel     看板上顯示的機器名稱（預設 hostname）
-  skillsRoot       cm-skills checkout 絕對路徑（預設由本檔案位置推導）
+  skillsRoot       cursor-skills checkout 絕對路徑（預設由本檔案位置推導）
 `;
 
 async function main() {

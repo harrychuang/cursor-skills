@@ -27,7 +27,7 @@ for (const expected of [
   "onReferenceImageSelect",
   "referenceImages",
   'event.key === "Escape"',
-  "cm-coverage__composition-slot-skip",
+  "component-coverage__composition-slot-skip",
   "已排除，點擊可重新覆核",
   "resolution.skipped",
 ]) {
@@ -40,8 +40,8 @@ for (const expected of [
   "尚未選取任何元件",
   "onDraftOverrideChange",
   "activeReferenceImageName",
-  "cm-coverage__report-open-state",
-  "cm-coverage__report-disclosure",
+  "component-coverage__report-open-state",
+  "component-coverage__report-disclosure",
   "aria-controls={detailId}",
   "findInspectorEvidenceRegion(",
   "selectedEvidenceRegion && request",
@@ -60,7 +60,7 @@ for (const expected of [
   "分析候選",
   "沒有符合的元件",
   "請先選擇處理方式",
-  "cm-coverage__picker-list",
+  "component-coverage__picker-list",
 ]) {
   requireText(report, expected, "Report view contract");
 }
@@ -77,18 +77,18 @@ for (const expected of [
 }
 
 for (const expected of [
-  ".cm-coverage__composition-canvas-mode",
-  ".cm-coverage__composition-reference-image",
-  ".cm-coverage__composition-inspector-empty",
-  ".cm-coverage__report-entry[data-expanded=\"true\"]",
-  ".cm-coverage__report-disclosure",
+  ".component-coverage__composition-canvas-mode",
+  ".component-coverage__composition-reference-image",
+  ".component-coverage__composition-inspector-empty",
+  ".component-coverage__report-entry[data-expanded=\"true\"]",
+  ".component-coverage__report-disclosure",
   "padding: 10px 10px 10px 8px;",
-  ".cm-coverage__crop--inspector",
-  ".cm-coverage__crop-unavailable",
-  ".cm-coverage__picker-list",
-  ".cm-coverage__picker-option",
-  ".cm-coverage__composition-slot-skip",
-  '.cm-coverage__composition-slot[data-skipped="true"] .cm-coverage__composition-slot-label',
+  ".component-coverage__crop--inspector",
+  ".component-coverage__crop-unavailable",
+  ".component-coverage__picker-list",
+  ".component-coverage__picker-option",
+  ".component-coverage__composition-slot-skip",
+  '.component-coverage__composition-slot[data-skipped="true"] .component-coverage__composition-slot-label',
 ]) {
   requireText(styles, expected, "Preview styles contract");
 }

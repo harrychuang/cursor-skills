@@ -199,7 +199,6 @@ function selectVariantGroup(groups, componentTitle) {
 var PLUGIN_VERSION = "1.9.0 (2026-07-30)";
 var SUPPORTED_PAYLOAD_VERSIONS = [1, 2];
 var DEFAULT_TOKEN_PLUGIN_DATA_KEY = "storybookCssToken";
-var LEGACY_CM_TOKEN_PLUGIN_DATA_KEY = "cmCssToken";
 var STORYBOOK_COMPONENT_PLUGIN_DATA_KEY = "storybookComponentKey";
 var COMPONENT_SET_GRID_GAP = 32;
 var COMPONENT_SET_GRID_MIN_CELL_WIDTH = 96;
@@ -875,9 +874,6 @@ function createImportContext(payload) {
         }
         try {
             setVariablePluginData(variable, tokenPluginDataKey, spec.cssName);
-            if (tokenPluginDataKey !== LEGACY_CM_TOKEN_PLUGIN_DATA_KEY) {
-                setVariablePluginData(variable, LEGACY_CM_TOKEN_PLUGIN_DATA_KEY, spec.cssName);
-            }
         }
         catch (error) {
             warn("Could not set plugin data for ".concat(spec.cssName, ": ").concat(formatError(error)));
@@ -3014,8 +3010,7 @@ function findExistingVariable(collection, spec, pluginDataKey) {
                     variables = _a.sent();
                     collectionVariables = variables.filter(function (variable) { return variable.variableCollectionId === collection.id; });
                     byPluginData = collectionVariables.find(function (variable) {
-                        return getVariablePluginData(variable, pluginDataKey) === spec.cssName ||
-                            getVariablePluginData(variable, LEGACY_CM_TOKEN_PLUGIN_DATA_KEY) === spec.cssName;
+                        return getVariablePluginData(variable, pluginDataKey) === spec.cssName;
                     });
                     if (byPluginData)
                         return [2 /*return*/, byPluginData];
@@ -3033,8 +3028,7 @@ function findVariableByCssToken(cssName, pluginDataKey) {
                 case 1:
                     variables = _a.sent();
                     byPluginData = variables.find(function (variable) {
-                        return getVariablePluginData(variable, pluginDataKey) === cssName ||
-                            getVariablePluginData(variable, LEGACY_CM_TOKEN_PLUGIN_DATA_KEY) === cssName;
+                        return getVariablePluginData(variable, pluginDataKey) === cssName;
                     });
                     if (byPluginData)
                         return [2 /*return*/, byPluginData];

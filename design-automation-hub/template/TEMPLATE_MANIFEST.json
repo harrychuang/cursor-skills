@@ -30,7 +30,7 @@
       "source": "figma/design-automation-hub/ui.html",
       "target": "figma/design-automation-hub/ui.html",
       "ownership": "managed",
-      "sha256": "61cac3b8392a2efe3986a4fdff56100d55b79c9557eb77a2a6692809ae19758a"
+      "sha256": "e4bb50e5a324465bb3212c4043d6f72d419fdcdabebc7ed05c8ff0129fd68aa8"
     },
     {
       "source": "gitignore.fragment",
@@ -174,7 +174,7 @@
       {
         "templatePath": "figma/design-automation-hub/ui.html",
         "productPath": "figma/design-automation-hub/ui.html",
-        "sha256": "61cac3b8392a2efe3986a4fdff56100d55b79c9557eb77a2a6692809ae19758a"
+        "sha256": "e4bb50e5a324465bb3212c4043d6f72d419fdcdabebc7ed05c8ff0129fd68aa8"
       }
     ]
   }

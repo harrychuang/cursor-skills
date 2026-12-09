@@ -57,7 +57,7 @@ The payload contract stays at version 2 with optional fidelity fields, so the tw
 | Old export addon | imports as before | imports with behavior identical to that importer |
 | Current export addon | imports; newer fidelity fields (background image fills on frames, radial gradients, blur effects, dashed/dotted borders, fixed-width height growth) are ignored and degrade visually | full fidelity |
 
-Data needs no migration: the importer keeps reading and writing the same plugin data keys (`storybookCssToken` plus the legacy `cmCssToken`), so variables in existing Figma files keep deduplicating, and previously downloaded `.sbfx.json` files stay importable.
+Data needs no migration: the importer keeps reading and writing the `storybookCssToken` plugin data key, and variables without it are matched by Figma variable name, so variables in existing Figma files keep deduplicating, and previously downloaded `.sbfx.json` files stay importable.
 
 API watchlist when upgrading a product repo from a pre-0.2.0 addon (standard README wiring is unaffected — these only matter when project code reached into addon internals):
 

@@ -42,7 +42,7 @@ review rather than guessing).
   "storyId": "components-button--primary",
   "generatedAt": "2026-08-27T10:00:00.000Z",
   "tokens": {
-    "--cm-comp-button-radius": "12"
+    "--ds-comp-button-radius": "12"
   },
   "nodes": {
     "button": {

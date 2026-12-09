@@ -92,6 +92,6 @@ Record the outcome where the assembly pass left its record:
 - Record confirmed `Semantics` answers that the handoff had left unknown, writing them back to the handoff's contract row.
 - List remaining open items — unresolved semantics, endpoints owned by another team, capabilities deferred to a later release — each with a named owner.
 - Before completion, re-run reachable artifact verification and compare the current docs/artifact digests to those consumed. Report changed/additional/missing files and affected seams or tests; do not finish affected work silently against a stale snapshot. Report inaccessible/legacy integrity separately from semantic review.
-- Record this skill only when actually used through project-scoped `--record-usage` with explicit names; verify the content hash, repo-relative paths, and preserved managed instruction blocks per cm-skills `docs/skills-usage.md`.
+- Record this skill only when it was actually used: copy it by explicit name from harrychuang/cursor-skills into the project-level skills folder, then verify the content hash, repo-relative paths, and preserved managed instruction blocks.
 
 The full integration is complete when every required in-scope seam has confirmed transport evidence, its real implementation and any mapper, a swapped injection point, passing contract tests, and settled `AC-P (integration)` criteria, with no UI/route/component/token behavior changed. Report useful partial results and named open seams honestly when that bar is not yet met.

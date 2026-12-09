@@ -1,6 +1,6 @@
 # Project profile：每個專案要填什麼、怎麼從原始碼確認
 
-回 [SKILL.md](../SKILL.md)。profile 是一份 JSON，放在專案 repo 內（例如 `docs/handoff/parity-profile.json`），用 `--profile` 傳給腳本；路徑相對於 `--workspace`（預設為執行時的工作目錄，通常是同時包含先端與次端 repo 的工作區根目錄）。範例：[assets/profile.example.json](../assets/profile.example.json)（ToastEnglish 的實際值，已在該專案以真實合併提交驗證）。腳本未收到 `--profile` 時會載入範例並在 stderr 提示，輸出的 `profile.bundledExample` 為 true；交接別的專案時一定要給自己的 profile。
+回 [SKILL.md](../SKILL.md)。profile 是一份 JSON，放在專案 repo 內（例如 `docs/handoff/parity-profile.json`），用 `--profile` 傳給腳本；路徑相對於 `--workspace`（預設為執行時的工作目錄，通常是同時包含先端與次端 repo 的工作區根目錄）。範例：[assets/profile.example.json](../assets/profile.example.json)（示範值；換成自己的專案前，每個值都要從原始碼確認）。腳本未收到 `--profile` 時會載入範例並在 stderr 提示，輸出的 `profile.bundledExample` 為 true；交接別的專案時一定要給自己的 profile。
 
 ## 欄位
 
@@ -27,7 +27,7 @@
 
 ## 常見錯誤
 
-- 假設字串存取是 L10n：ToastEnglish 實際是 `LocalizedString.<key>`（SwiftGen 產生在本地 package）。一定要 grep。
+- 假設字串存取是 L10n：有的專案實際是 `LocalizedString.<key>`（SwiftGen 產生在本地 package）。一定要 grep。
 - 把次端的預設語系資料夾當成缺翻譯：Android 常把主要語系放在 `values/`，`values-<lang>` 只放覆寫。用 `localePairs` 明寫配對。
 - mapping 的 `module`／`scope` 不是翻譯後台的平台標籤；後台狀態只能人工查。
 - 先端是 Android、次端是 iOS 時：`classify_diff.py --platform android` 可用，但字串、事件、config 的掃描樣式目前針對 Swift；先在 profile 補樣式或改成人工填寫，並在交接包第 5、7 章標明「腳本未執行」。

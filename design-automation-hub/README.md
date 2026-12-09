@@ -16,14 +16,14 @@
 
 ## 1. 前置需求
 
-- 一份**完整的 `cm-skills` checkout**，同時包含 `design-automation-hub/` 和 `agent-automation/`。安裝器不會下載或 vendor 任何依賴，一律從同一份 checkout（或明確的 `--skills-source-root`）解析。
+- 一份**完整的 `cursor-skills` checkout**（harrychuang/cursor-skills），同時包含 `design-automation-hub/` 和 `agent-automation/`。安裝器不會下載或 vendor 任何依賴，一律從同一份 checkout（或明確的 `--skills-source-root`）解析。
 - 目標 repo 要有**有效的 `.agent-automation/config.json`**。沒有的話安裝會回報 `needs-bootstrap`——先用 `agent-automation` 的 bootstrap 或 guide 模式建契約，再回來裝。
 - **明確的專案身分**：stable project id、顯示名稱、一個以上的 Figma file key。這三樣**永遠不會被推測**——不會從資料夾名、git remote、package 名或 Figma 檔名猜，缺了就會回報 `needs-profile` 並用白話問你。
 - Figma Desktop（最後的 Plugin 匯入是手動步驟）。
 
 ## 2. 安裝
 
-安裝由 AI agent（Claude Code / Cursor / Codex）執行。在 `cm-skills` checkout 對 agent 說：
+安裝由 AI agent（Claude Code / Cursor / Codex）執行。在 `cursor-skills` checkout 對 agent 說：
 
 ```text
 Use $design-automation-hub to install the Design Automation Hub into <absolute-project-root>.
@@ -117,7 +117,7 @@ node design-automation-hub/scripts/check-design-automation-hub.mjs \
 
 ## 7. 給安裝器維護者
 
-skill 本體在 cm-skills repo 的 `design-automation-hub/`：
+skill 本體在 cursor-skills repo（harrychuang/cursor-skills）的 `design-automation-hub/`：
 
 ```
 SKILL.md                               ← agent 的安裝／更新／驗收作業程序

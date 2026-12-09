@@ -72,7 +72,7 @@ node --test test/*.test.mjs   # worker 測試（零依賴）
    每個 project root 必須含 `.agent-automation/config.json`（用 `agent-automation`
    的 bootstrap/guide 建立）；無效的根會被排除並回報原因。
 
-3. 啟動：`node <cm-skills>/automation-task-board/worker/worker.mjs --config worker.config.json`。
+3. 啟動：`node <cursor-skills>/automation-task-board/worker/worker.mjs --config worker.config.json`。
    worker 只做 outbound 連線；領卡 → 心跳 → spawn run-task → 依 stateDir 的 run summary 回報。
    同一台機器同時最多執行一個任務。
 

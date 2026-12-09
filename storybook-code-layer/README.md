@@ -25,7 +25,7 @@
 請 AI 用 `$storybook-code-layer` 安裝是最簡單的方式；它會照下面的步驟做，並把需要你決定的事逐項問你。自己操作的話：
 
 ```sh
-cd <cm-skills>/storybook-code-layer
+cd <cursor-skills>/storybook-code-layer
 
 # 1. 產生專案綁定的草稿（唯讀，不寫任何檔）
 node scripts/derive_binding.mjs --project-root <storybook 根目錄>

@@ -62,7 +62,7 @@
       },
       "skillContentSha256": {
         "skills/component-coverage-analyze/SKILL.md": "7ab007e10e354d8544fd266e575de46734acc7ee577cb34b7b2616d23d74a210",
-        "skills/component-coverage-implement/SKILL.md": "97ff826ddc2131f0d601dad87b9ef105323a30049ef95f079626c231d2556a46"
+        "skills/component-coverage-implement/SKILL.md": "846ee348623de11ac68796833ea9a7cb72d6fe51d591689d04ea4c33fb9f97e1"
       },
       "checks": [
         "scripts/check-component-coverage-reports.mjs",

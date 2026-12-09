@@ -258,12 +258,12 @@ export function CopyTextButton({ label, text }: { label: string; text: string })
 
   if (!clipboardAvailable || fallbackOpen) {
     return (
-      <div className="cm-coverage__copy-fallback">
-        <span className="cm-coverage__copy-fallback-label">
+      <div className="component-coverage__copy-fallback">
+        <span className="component-coverage__copy-fallback-label">
           {label}（請手動選取複製）
         </span>
         <textarea
-          className="cm-coverage__copy-fallback-text"
+          className="component-coverage__copy-fallback-text"
           onFocus={(event) => event.currentTarget.select()}
           readOnly
           rows={Math.min(8, text.split("\n").length)}
@@ -275,7 +275,7 @@ export function CopyTextButton({ label, text }: { label: string; text: string })
 
   return (
     <button
-      className="cm-coverage__copy-button"
+      className="component-coverage__copy-button"
       onClick={() => void handleCopy()}
       type="button"
     >
@@ -376,23 +376,23 @@ function CoverageBar({ summary }: { summary: CoverageSummary }) {
   const reusablePercent = Math.round((summary.reusable / total) * 100);
 
   return (
-    <div className="cm-coverage__bar-wrap">
+    <div className="component-coverage__bar-wrap">
       <div
         aria-label={`覆蓋度：可用 ${summary.reusable}、需擴充 ${summary.extend}、缺少 ${summary.missing}`}
-        className="cm-coverage__bar"
+        className="component-coverage__bar"
         role="img"
       >
         {segments.map((segment) =>
           segment.count > 0 ? (
             <span
-              className={`cm-coverage__bar-segment cm-coverage__bar-segment--${segment.key}`}
+              className={`component-coverage__bar-segment component-coverage__bar-segment--${segment.key}`}
               key={segment.key}
               style={{ flexGrow: segment.count }}
             />
           ) : null,
         )}
       </div>
-      <span className="cm-coverage__bar-legend">
+      <span className="component-coverage__bar-legend">
         {segments.map((segment) => `${segment.label} ${segment.count}`).join("・")}
         ・可用率 {reusablePercent}%
       </span>
@@ -421,26 +421,26 @@ function SummaryStats({
   ] as const;
 
   return (
-    <div className="cm-coverage__stats">
+    <div className="component-coverage__stats">
       {tiles.map((tile) => (
         <button
           aria-label={`跳至「${sectionCopy[tile.key].heading}」`}
-          className="cm-coverage__stat cm-coverage__stat--link"
+          className="component-coverage__stat component-coverage__stat--link"
           key={tile.key}
           onClick={() => onNavigate(tile.key)}
           type="button"
         >
           <span
-            className={`cm-coverage__stat-value cm-coverage__stat-value--${tile.key}`}
+            className={`component-coverage__stat-value component-coverage__stat-value--${tile.key}`}
           >
             {tile.value}
           </span>
-          <span className="cm-coverage__stat-label">{tile.label}</span>
+          <span className="component-coverage__stat-label">{tile.label}</span>
         </button>
       ))}
-      <div className="cm-coverage__stat">
-        <span className="cm-coverage__stat-value">{reusablePercent}%</span>
-        <span className="cm-coverage__stat-label">可用率</span>
+      <div className="component-coverage__stat">
+        <span className="component-coverage__stat-value">{reusablePercent}%</span>
+        <span className="component-coverage__stat-label">可用率</span>
       </div>
     </div>
   );
@@ -467,24 +467,24 @@ function MatchCard({
   const expanded = preview.expandedPreview === previewKey;
 
   return (
-    <div className="cm-coverage__match">
-      <div className="cm-coverage__match-header">
-        <span className="cm-coverage__match-name">{matchDisplayName(match)}</span>
+    <div className="component-coverage__match">
+      <div className="component-coverage__match-header">
+        <span className="component-coverage__match-name">{matchDisplayName(match)}</span>
         {rank ? (
-          <span className={`cm-coverage__chip cm-coverage__chip--rank-${rank}`}>
+          <span className={`component-coverage__chip component-coverage__chip--rank-${rank}`}>
             {matchRankCopy[rank]}
           </span>
         ) : null}
-        <span className={`cm-coverage__chip cm-coverage__chip--fit-${match.fit}`}>
+        <span className={`component-coverage__chip component-coverage__chip--fit-${match.fit}`}>
           {fitCopy[match.fit]}
         </span>
-        <span className="cm-coverage__chip cm-coverage__chip--provenance">
+        <span className="component-coverage__chip component-coverage__chip--provenance">
           {provenanceCopy[match.provenance]}
         </span>
         {storyId ? (
           <button
             aria-expanded={expanded}
-            className="cm-coverage__preview-toggle"
+            className="component-coverage__preview-toggle"
             onClick={() => preview.onTogglePreview(previewKey)}
             type="button"
           >
@@ -506,19 +506,19 @@ function MatchCard({
           </button>
         ) : null}
       </div>
-      <p className="cm-coverage__match-reason">{match.reason}</p>
+      <p className="component-coverage__match-reason">{match.reason}</p>
       {storyId && expanded ? (
         <iframe
-          className="cm-coverage__preview-frame"
+          className="component-coverage__preview-frame"
           loading="lazy"
           src={`iframe.html?id=${storyId}&viewMode=story`}
           title={`${matchDisplayName(match)} story 預覽`}
         />
       ) : null}
-      <div className="cm-coverage__match-footer">
-        <code className="cm-coverage__code">{match.componentPath}</code>
+      <div className="component-coverage__match-footer">
+        <code className="component-coverage__code">{match.componentPath}</code>
         <a
-          className="cm-coverage__story-link"
+          className="component-coverage__story-link"
           href={`?path=${storyDocsPath(match.storyTitle)}`}
           onClick={(event) => {
             event.preventDefault();
@@ -647,7 +647,7 @@ function ComponentPicker({
   };
 
   return (
-    <div className="cm-coverage__picker">
+    <div className="component-coverage__picker">
       <input
         aria-activedescendant={activeOptionId}
         aria-autocomplete="list"
@@ -655,7 +655,7 @@ function ComponentPicker({
         aria-expanded={flatEntries.length > 0}
         aria-label="搜尋元件"
         autoComplete="off"
-        className="cm-coverage__picker-search"
+        className="component-coverage__picker-search"
         onChange={(event) => {
           setQuery(event.target.value);
           setActiveIndex(-1);
@@ -691,30 +691,30 @@ function ComponentPicker({
         value={query}
       />
       {flatEntries.length === 0 ? (
-        <p className="cm-coverage__picker-empty" role="status">
+        <p className="component-coverage__picker-empty" role="status">
           沒有符合的元件
         </p>
       ) : (
         <div
           aria-label="選擇現有元件"
-          className="cm-coverage__picker-list"
+          className="component-coverage__picker-list"
           id={listboxId}
           role="listbox"
         >
           {groups.map((group) => (
             <div
               aria-label={group.label}
-              className="cm-coverage__picker-group"
+              className="component-coverage__picker-group"
               key={group.key}
               role="group"
             >
-              <span className="cm-coverage__picker-group-label">
+              <span className="component-coverage__picker-group-label">
                 {group.label}
               </span>
               {group.entries.map((entry) => (
                 <button
                   aria-selected={entry.id === selectedId}
-                  className="cm-coverage__picker-option"
+                  className="component-coverage__picker-option"
                   data-active={activeEntry?.id === entry.id ? "true" : "false"}
                   id={optionDomId(entry.id)}
                   key={entry.id}
@@ -723,10 +723,10 @@ function ComponentPicker({
                   tabIndex={-1}
                   type="button"
                 >
-                  <span className="cm-coverage__picker-option-name">
+                  <span className="component-coverage__picker-option-name">
                     {entry.name}
                   </span>
-                  <span className="cm-coverage__picker-option-meta">
+                  <span className="component-coverage__picker-option-meta">
                     {entry.category}・{entry.id}
                   </span>
                 </button>
@@ -812,32 +812,32 @@ export function BlockReviewPanel({
   };
 
   return (
-    <div className="cm-coverage__review" data-reviewed={review ? "true" : "false"}>
-      <span className="cm-coverage__review-title">開發者覆核</span>
+    <div className="component-coverage__review" data-reviewed={review ? "true" : "false"}>
+      <span className="component-coverage__review-title">開發者覆核</span>
       {review && !showForm ? (
-        <div className="cm-coverage__review-summary">
+        <div className="component-coverage__review-summary">
           <span
-            className={`cm-coverage__chip cm-coverage__chip--review-${review.decision}`}
+            className={`component-coverage__chip component-coverage__chip--review-${review.decision}`}
           >
             {reviewDecisionCopy[review.decision]}
           </span>
           {review.decision === "use-existing" && review.overrideComponentId ? (
-            <span className="cm-coverage__review-override">
+            <span className="component-coverage__review-override">
               {componentDisplayName(review.overrideComponentId)}
-              <code className="cm-coverage__code">
+              <code className="component-coverage__code">
                 {review.overrideComponentId}
               </code>
             </span>
           ) : null}
           {review.note ? (
-            <span className="cm-coverage__review-note">{review.note}</span>
+            <span className="component-coverage__review-note">{review.note}</span>
           ) : null}
-          <span className="cm-coverage__review-meta">
+          <span className="component-coverage__review-meta">
             {formatTimestamp(review.reviewedAt)}
           </span>
           {editable ? (
             <button
-              className="cm-coverage__review-edit"
+              className="component-coverage__review-edit"
               onClick={() => setEditing(true)}
               type="button"
             >
@@ -847,17 +847,17 @@ export function BlockReviewPanel({
         </div>
       ) : null}
       {showForm ? (
-        <div className="cm-coverage__review-form">
+        <div className="component-coverage__review-form">
           <div
             aria-label={`${block.label} 覆核決策`}
-            className="cm-coverage__review-options"
+            className="component-coverage__review-options"
             role="group"
           >
             {allowedDecisions.map((option) => (
               <button
                 aria-pressed={decision === option}
-                className={`cm-coverage__review-option${
-                  decision === option ? " cm-coverage__review-option--active" : ""
+                className={`component-coverage__review-option${
+                  decision === option ? " component-coverage__review-option--active" : ""
                 }`}
                 key={option}
                 onClick={() => {
@@ -885,16 +885,16 @@ export function BlockReviewPanel({
               ) : null}
               <input
                 aria-label="覆核備註"
-                className="cm-coverage__review-input"
+                className="component-coverage__review-input"
                 maxLength={300}
                 onChange={(event) => setNote(event.target.value)}
                 placeholder="備註（選填）"
                 type="text"
                 value={note}
               />
-              <div className="cm-coverage__review-actions">
+              <div className="component-coverage__review-actions">
                 <button
-                  className="cm-coverage__review-save"
+                  className="component-coverage__review-save"
                   disabled={!canSave || saving}
                   onClick={() => void handleSave()}
                   type="button"
@@ -903,7 +903,7 @@ export function BlockReviewPanel({
                 </button>
                 {review || (decision === "use-existing" && overrideId !== "") ? (
                   <button
-                    className="cm-coverage__review-cancel"
+                    className="component-coverage__review-cancel"
                     onClick={() => {
                       setEditing(false);
                       setDecision(review?.decision ?? "");
@@ -924,16 +924,16 @@ export function BlockReviewPanel({
                 review?.decision === "use-existing" &&
                 review.overrideComponentId === overrideId
               ) ? (
-                <span className="cm-coverage__review-draft-hint">
+                <span className="component-coverage__review-draft-hint">
                   正在試用，尚未儲存
                 </span>
               ) : null}
               {error ? (
-                <span className="cm-coverage__review-error">{error}</span>
+                <span className="component-coverage__review-error">{error}</span>
               ) : null}
             </>
           ) : (
-            <span className="cm-coverage__review-form-hint">
+            <span className="component-coverage__review-form-hint">
               請先選擇處理方式
             </span>
           )}
@@ -989,24 +989,24 @@ function ReviewProgress({
 
   return (
     <div
-      className="cm-coverage__gate"
+      className="component-coverage__gate"
       data-status={confirmed ? "confirmed" : "draft"}
     >
-      <div className="cm-coverage__gate-status">
-        <span className="cm-coverage__gate-progress">
+      <div className="component-coverage__gate-status">
+        <span className="component-coverage__gate-progress">
           覆核進度 {reviewedCount}/{totalCount}
         </span>
         {confirmed ? (
-          <span className="cm-coverage__chip cm-coverage__chip--confirmed">
+          <span className="component-coverage__chip component-coverage__chip--confirmed">
             覆核已確認
           </span>
         ) : (
-          <span className="cm-coverage__gate-hint">{draftHint}</span>
+          <span className="component-coverage__gate-hint">{draftHint}</span>
         )}
         {editable ? (
           confirmed ? (
             <button
-              className="cm-coverage__gate-button"
+              className="component-coverage__gate-button"
               disabled={busy}
               onClick={() => void submit("draft")}
               type="button"
@@ -1015,7 +1015,7 @@ function ReviewProgress({
             </button>
           ) : (
             <button
-              className="cm-coverage__gate-button cm-coverage__gate-button--confirm"
+              className="component-coverage__gate-button component-coverage__gate-button--confirm"
               disabled={!confirmable || busy}
               onClick={() => void submit("confirmed")}
               type="button"
@@ -1026,20 +1026,20 @@ function ReviewProgress({
         ) : null}
       </div>
       {confirmed ? (
-        <div className="cm-coverage__handoff">
-          <span className="cm-coverage__handoff-title">開始實作</span>
-          <div className="cm-coverage__handoff-actions">
+        <div className="component-coverage__handoff">
+          <span className="component-coverage__handoff-title">開始實作</span>
+          <div className="component-coverage__handoff-actions">
             <CopyTextButton
               label="複製實作提示詞"
               text={buildImplementationPrompt(report.requestId)}
             />
           </div>
-          <span className="cm-coverage__handoff-hint">
+          <span className="component-coverage__handoff-hint">
             貼到 Cursor、Claude Code 或 Codex；agent 會使用 component-coverage-implement skill 執行。
           </span>
         </div>
       ) : null}
-      {error ? <span className="cm-coverage__review-error">{error}</span> : null}
+      {error ? <span className="component-coverage__review-error">{error}</span> : null}
     </div>
   );
 }
@@ -1065,17 +1065,17 @@ function BlockCard({
     block.matches.length >= 2 ? findPrimaryMatchIndex(block.matches) : -1;
 
   return (
-    <article className="cm-coverage__block">
-      <header className="cm-coverage__block-header">
-        <div className="cm-coverage__block-title-row">
-          <h4 className="cm-coverage__block-label">{block.label}</h4>
+    <article className="component-coverage__block">
+      <header className="component-coverage__block-header">
+        <div className="component-coverage__block-title-row">
+          <h4 className="component-coverage__block-label">{block.label}</h4>
           {unreviewed ? (
-            <span className="cm-coverage__chip cm-coverage__chip--needs-review">
+            <span className="component-coverage__chip component-coverage__chip--needs-review">
               待覆核
             </span>
           ) : null}
         </div>
-        <p className="cm-coverage__block-evidence">辨識依據：{block.evidence}</p>
+        <p className="component-coverage__block-evidence">辨識依據：{block.evidence}</p>
       </header>
       {block.evidenceRegion ? (
         <CroppedEvidence
@@ -1100,15 +1100,15 @@ function BlockCard({
         />
       ))}
       {block.gap.status !== "none" ? (
-        <div className={`cm-coverage__gap cm-coverage__gap--${block.gap.status}`}>
-          <span className="cm-coverage__gap-title">
+        <div className={`component-coverage__gap component-coverage__gap--${block.gap.status}`}>
+          <span className="component-coverage__gap-title">
             {block.gap.status === "missing" ? "建議新建" : "建議擴充"}：
             {block.gap.suggestedName}
           </span>
-          <span className="cm-coverage__gap-meta">
+          <span className="component-coverage__gap-meta">
             分類 {block.gap.suggestedCategory}・角色 {block.gap.suggestedRole}
           </span>
-          <p className="cm-coverage__gap-rationale">{block.gap.rationale}</p>
+          <p className="component-coverage__gap-rationale">{block.gap.rationale}</p>
         </div>
       ) : null}
       <BlockReviewPanel
@@ -1142,7 +1142,7 @@ function Lightbox({ onClose, src }: { onClose: () => void; src: string }) {
   return (
     <div
       aria-modal="true"
-      className="cm-coverage__lightbox"
+      className="component-coverage__lightbox"
       data-component-coverage-lightbox=""
       onClick={(event) => {
         if (event.target === event.currentTarget) {
@@ -1153,13 +1153,13 @@ function Lightbox({ onClose, src }: { onClose: () => void; src: string }) {
     >
       <button
         aria-label="關閉放大檢視"
-        className="cm-coverage__lightbox-close"
+        className="component-coverage__lightbox-close"
         onClick={onClose}
         type="button"
       >
         ×
       </button>
-      <img alt="放大檢視" className="cm-coverage__lightbox-image" src={src} />
+      <img alt="放大檢視" className="component-coverage__lightbox-image" src={src} />
     </div>
   );
 }
@@ -1259,21 +1259,21 @@ function CroppedEvidence({
 
   return (
     <figure
-      className={`cm-coverage__crop${
-        variant === "inspector" ? " cm-coverage__crop--inspector" : ""
+      className={`component-coverage__crop${
+        variant === "inspector" ? " component-coverage__crop--inspector" : ""
       }`}
     >
-      <figcaption className="cm-coverage__crop-label">{label}</figcaption>
+      <figcaption className="component-coverage__crop-label">{label}</figcaption>
       {currentCrop.status === "ready" ? (
         <button
-          className="cm-coverage__crop-button"
+          className="component-coverage__crop-button"
           onClick={() => onOpen(currentCrop.src)}
           type="button"
         >
-          <img alt={alt} className="cm-coverage__crop-image" src={currentCrop.src} />
+          <img alt={alt} className="component-coverage__crop-image" src={currentCrop.src} />
         </button>
       ) : unavailableText ? (
-        <p className="cm-coverage__crop-unavailable" role="status">
+        <p className="component-coverage__crop-unavailable" role="status">
           {unavailableText}
         </p>
       ) : null}
@@ -1296,15 +1296,15 @@ function SourceImages({
   }
 
   return (
-    <div className="cm-coverage__source">
-      <span className="cm-coverage__source-label">來源圖片</span>
-      <div className="cm-coverage__source-strip">
+    <div className="component-coverage__source">
+      <span className="component-coverage__source-label">來源圖片</span>
+      <div className="component-coverage__source-strip">
         {visibleImages.map((name) => {
           const url = `${componentCoverageStaticBase}/requests/${request.id}/${name}`;
 
           return (
             <button
-              className="cm-coverage__source-thumb"
+              className="component-coverage__source-thumb"
               key={name}
               onClick={() => onOpen(url)}
               title={`檢視 ${name}`}
@@ -1312,7 +1312,7 @@ function SourceImages({
             >
               <img
                 alt={name}
-                className="cm-coverage__source-image"
+                className="component-coverage__source-image"
                 onError={() =>
                   setFailedNames((current) => [...current, name])
                 }
@@ -1447,7 +1447,7 @@ function ReportDetail({
 
       if (
         activeElement instanceof HTMLElement &&
-        activeElement.matches(".cm-coverage__composition-slot-select")
+        activeElement.matches(".component-coverage__composition-slot-select")
       ) {
         activeElement.blur();
       }
@@ -1596,8 +1596,8 @@ function ReportDetail({
   )}`;
 
   return (
-    <div className="cm-coverage__report-detail">
-      <p className="cm-coverage__report-source">{report.sourceSummary}</p>
+    <div className="component-coverage__report-detail">
+      <p className="component-coverage__report-source">{report.sourceSummary}</p>
       <SummaryStats onNavigate={scrollToSection} summary={report.summary} />
       <ReviewProgress
         editable={isDevMode}
@@ -1606,12 +1606,12 @@ function ReportDetail({
       />
       {compositionIssues && compositionIssues.length > 0 ? (
         <div
-          className="cm-coverage__composition-notice cm-coverage__composition-notice--warning"
+          className="component-coverage__composition-notice component-coverage__composition-notice--warning"
           id={compositionNoticeId}
           role="status"
         >
           <strong>組裝預覽格式有誤，已保留分析明細與覆核功能。</strong>
-          <ul className="cm-coverage__composition-notice-list">
+          <ul className="component-coverage__composition-notice-list">
             {compositionIssues.slice(0, 3).map((issue) => (
               <li key={`${issue.path}-${issue.message}`}>
                 <code>{issue.path}</code>：{issue.message}
@@ -1621,19 +1621,19 @@ function ReportDetail({
         </div>
       ) : !report.composition ? (
         <div
-          className="cm-coverage__composition-notice"
+          className="component-coverage__composition-notice"
           id={compositionNoticeId}
           role="status"
         >
           此報告未包含組裝預覽，已顯示分析明細；既有報告不需要遷移。
         </div>
       ) : null}
-      <div aria-label="報告檢視模式" className="cm-coverage__mode-tabs" role="tablist">
+      <div aria-label="報告檢視模式" className="component-coverage__mode-tabs" role="tablist">
         <button
           aria-controls={`${compositionNoticeId}-preview-panel`}
           aria-describedby={!report.composition ? compositionNoticeId : undefined}
           aria-selected={activeMode === "preview"}
-          className="cm-coverage__mode-tab"
+          className="component-coverage__mode-tab"
           disabled={!report.composition}
           onClick={() => setActiveMode("preview")}
           onKeyDown={(event) => handleModeTabKeyDown(event, "preview")}
@@ -1650,7 +1650,7 @@ function ReportDetail({
         <button
           aria-controls={`${compositionNoticeId}-analysis-panel`}
           aria-selected={activeMode === "analysis"}
-          className="cm-coverage__mode-tab"
+          className="component-coverage__mode-tab"
           onClick={() => setActiveMode("analysis")}
           onKeyDown={(event) => handleModeTabKeyDown(event, "analysis")}
           id={`${compositionNoticeId}-analysis-tab`}
@@ -1667,7 +1667,7 @@ function ReportDetail({
       {activeMode === "preview" && report.composition ? (
         <div
           aria-labelledby={`${compositionNoticeId}-preview-tab`}
-          className="cm-coverage__composition-workspace"
+          className="component-coverage__composition-workspace"
           id={`${compositionNoticeId}-preview-panel`}
           ref={compositionWorkspaceRef}
           role="tabpanel"
@@ -1698,25 +1698,25 @@ function ReportDetail({
           />
           <aside
             aria-label={selectedBlock ? "已選區塊覆核" : "未選取區塊"}
-            className="cm-coverage__composition-inspector"
+            className="component-coverage__composition-inspector"
           >
             {selectedBlock ? (
               <>
-                <header className="cm-coverage__composition-inspector-header">
-                  <span className="cm-coverage__composition-inspector-kicker">
+                <header className="component-coverage__composition-inspector-header">
+                  <span className="component-coverage__composition-inspector-kicker">
                     已選區塊
                   </span>
-                  <h3 className="cm-coverage__composition-inspector-title">
+                  <h3 className="component-coverage__composition-inspector-title">
                     {selectedBlock.label}
                   </h3>
                   <span
-                    className="cm-coverage__composition-inspector-classification"
+                    className="component-coverage__composition-inspector-classification"
                     data-section={classifyCoverageBlock(selectedBlock)}
                   >
                     {sectionCopy[classifyCoverageBlock(selectedBlock)].heading}
                   </span>
                 </header>
-                <p className="cm-coverage__composition-inspector-evidence">
+                <p className="component-coverage__composition-inspector-evidence">
                   辨識依據：{selectedBlock.evidence}
                 </p>
                 {selectedEvidenceRegion && request ? (
@@ -1731,26 +1731,26 @@ function ReportDetail({
                     variant="inspector"
                   />
                 ) : (
-                  <figure className="cm-coverage__crop cm-coverage__crop--inspector">
-                    <figcaption className="cm-coverage__crop-label">
+                  <figure className="component-coverage__crop component-coverage__crop--inspector">
+                    <figcaption className="component-coverage__crop-label">
                       {inspectorEvidenceCopy.label}
                     </figcaption>
-                    <p className="cm-coverage__crop-unavailable" role="status">
+                    <p className="component-coverage__crop-unavailable" role="status">
                       {inspectorEvidenceCopy.unavailable}
                     </p>
                   </figure>
                 )}
                 {selectedResolution?.kind === "component" ? (
-                  <div className="cm-coverage__composition-inspector-component">
-                    <span className="cm-coverage__composition-inspector-kicker">
+                  <div className="component-coverage__composition-inspector-component">
+                    <span className="component-coverage__composition-inspector-kicker">
                       目前元件
                     </span>
                     <strong>{selectedResolution.componentName}</strong>
-                    <code className="cm-coverage__code">
+                    <code className="component-coverage__code">
                       {selectedResolution.componentPath}
                     </code>
                     <a
-                      className="cm-coverage__story-link"
+                      className="component-coverage__story-link"
                       href={storyManagerUrl(
                         selectedResolution.storyTitle,
                         selectedStoryId,
@@ -1763,7 +1763,7 @@ function ReportDetail({
                   </div>
                 ) : null}
                 {selectedBlock.gap.status !== "none" ? (
-                  <div className="cm-coverage__composition-inspector-gap">
+                  <div className="component-coverage__composition-inspector-gap">
                     <strong>{selectedBlock.gap.suggestedName}</strong>
                     <span>
                       分類 {selectedBlock.gap.suggestedCategory}・角色{" "}
@@ -1790,7 +1790,7 @@ function ReportDetail({
                   }
                 />
                 {!reviewEditable && !selectedBlock.review ? (
-                  <p className="cm-coverage__composition-inspector-readonly">
+                  <p className="component-coverage__composition-inspector-readonly">
                     {isDevMode
                       ? "報告已確認；先還原為草稿才可編輯覆核。"
                       : "唯讀預覽；此區塊尚無已儲存的覆核結果。"}
@@ -1799,14 +1799,14 @@ function ReportDetail({
               </>
             ) : (
               <div
-                className="cm-coverage__composition-inspector-empty"
+                className="component-coverage__composition-inspector-empty"
                 role="status"
               >
-                <span className="cm-coverage__composition-inspector-kicker">
+                <span className="component-coverage__composition-inspector-kicker">
                   元件 Inspector
                 </span>
                 <strong>尚未選取任何元件</strong>
-                <p className="cm-coverage__composition-inspector-readonly">
+                <p className="component-coverage__composition-inspector-readonly">
                   點擊左側預覽中的元件，以查看辨識依據與覆核選項。
                 </p>
               </div>
@@ -1824,34 +1824,34 @@ function ReportDetail({
       {activeMode === "analysis" ? (
         <div
           aria-labelledby={`${compositionNoticeId}-analysis-tab`}
-          className="cm-coverage__analysis-panel"
+          className="component-coverage__analysis-panel"
           id={`${compositionNoticeId}-analysis-panel`}
           role="tabpanel"
         >
           {request ? <SourceImages onOpen={onOpenImage} request={request} /> : null}
           {sectionOrder.map((section) => (
             <section
-              className="cm-coverage__section"
+              className="component-coverage__section"
               key={section}
               ref={(element) => {
                 sectionRefs.current[section] = element;
               }}
             >
-              <header className="cm-coverage__section-header">
+              <header className="component-coverage__section-header">
                 <h3
-                  className={`cm-coverage__section-heading cm-coverage__section-heading--${section}`}
+                  className={`component-coverage__section-heading component-coverage__section-heading--${section}`}
                 >
                   {sectionCopy[section].heading}
-                  <span className="cm-coverage__section-count">
+                  <span className="component-coverage__section-count">
                     {sections[section].length}
                   </span>
-                  <span className="cm-coverage__section-hint">
+                  <span className="component-coverage__section-hint">
                     {sectionCopy[section].hint}
                   </span>
                 </h3>
               </header>
               {sections[section].length === 0 ? (
-                <p className="cm-coverage__section-empty">此分類沒有項目。</p>
+                <p className="component-coverage__section-empty">此分類沒有項目。</p>
               ) : (
                 sections[section].map((block) => (
                   <BlockCard
@@ -1876,7 +1876,7 @@ function ReportDetail({
           role="tabpanel"
         />
       )}
-      <p className="cm-coverage__report-analyzer">
+      <p className="component-coverage__report-analyzer">
         分析引擎 {report.analyzer.engine}・比對元件目錄 {report.analyzer.catalogEntryCount} 筆
       </p>
     </div>
@@ -1927,11 +1927,11 @@ function DeleteReportControl({
   };
 
   return (
-    <span className="cm-coverage__delete">
-      {error ? <span className="cm-coverage__delete-error">{error}</span> : null}
+    <span className="component-coverage__delete">
+      {error ? <span className="component-coverage__delete-error">{error}</span> : null}
       <button
         aria-label={confirming ? `確認刪除 ${label}` : `刪除 ${label}`}
-        className={`cm-coverage__delete-button${confirming ? " cm-coverage__delete-button--confirm" : ""}`}
+        className={`component-coverage__delete-button${confirming ? " component-coverage__delete-button--confirm" : ""}`}
         disabled={deleting}
         onClick={(event) => {
           event.stopPropagation();
@@ -1975,13 +1975,13 @@ function AnalyzeGuidance({
   text: string;
 }) {
   return (
-    <div className="cm-coverage__guidance">
-      <span className="cm-coverage__guidance-text">{text}</span>
+    <div className="component-coverage__guidance">
+      <span className="component-coverage__guidance-text">{text}</span>
       <CopyTextButton
         label={analysisGuidanceCopy.copyLabel}
         text={buildAnalysisPrompt(requestId)}
       />
-      {note ? <span className="cm-coverage__guidance-note">{note}</span> : null}
+      {note ? <span className="component-coverage__guidance-note">{note}</span> : null}
     </div>
   );
 }
@@ -2001,9 +2001,9 @@ function PipelineRowView({
 }) {
   if (row.kind === "invalid-request") {
     return (
-      <div className="cm-coverage__report-item cm-coverage__report-item--invalid">
-        <span className="cm-coverage__report-title">{row.id}</span>
-        <p className="cm-coverage__report-error">{row.error}</p>
+      <div className="component-coverage__report-item component-coverage__report-item--invalid">
+        <span className="component-coverage__report-title">{row.id}</span>
+        <p className="component-coverage__report-error">{row.error}</p>
         {isDevMode ? (
           <DeleteReportControl
             label={row.id}
@@ -2017,9 +2017,9 @@ function PipelineRowView({
 
   if (row.kind === "invalid-report") {
     return (
-      <div className="cm-coverage__report-item cm-coverage__report-item--invalid">
-        <span className="cm-coverage__report-title">{row.fileName}</span>
-        <p className="cm-coverage__report-error">
+      <div className="component-coverage__report-item component-coverage__report-item--invalid">
+        <span className="component-coverage__report-title">{row.fileName}</span>
+        <p className="component-coverage__report-error">
           格式錯誤（{row.error}），請跑 npm run check:coverage-reports。
         </p>
         {isDevMode ? (
@@ -2058,13 +2058,13 @@ function PipelineRowView({
 
   const rowBody = (
     <>
-      <span className="cm-coverage__report-title">{title}</span>
-      <span className="cm-coverage__report-meta">{metaParts.join("・")}</span>
-      <span className={`cm-coverage__chip cm-coverage__chip--stage-${stage}`}>
+      <span className="component-coverage__report-title">{title}</span>
+      <span className="component-coverage__report-meta">{metaParts.join("・")}</span>
+      <span className={`component-coverage__chip component-coverage__chip--stage-${stage}`}>
         {stageCopy[stage]}
       </span>
       {report || isDevMode ? (
-        <span className="cm-coverage__report-counts">
+        <span className="component-coverage__report-counts">
           {report ? <CoverageBar summary={report.summary} /> : null}
           {isDevMode ? (
             <DeleteReportControl
@@ -2080,7 +2080,7 @@ function PipelineRowView({
 
   if (!expandable) {
     return (
-      <div className="cm-coverage__report-item cm-coverage__report-item--static">
+      <div className="component-coverage__report-item component-coverage__report-item--static">
         {rowBody}
         {stage === "pending" ? (
           <AnalyzeGuidance
@@ -2103,7 +2103,7 @@ function PipelineRowView({
     <div
       aria-controls={detailId}
       aria-expanded={selected}
-      className={`cm-coverage__report-item${selected ? " cm-coverage__report-item--selected" : ""}`}
+      className={`component-coverage__report-item${selected ? " component-coverage__report-item--selected" : ""}`}
       onClick={() => onSelect(reportFileName ?? "")}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
@@ -2116,11 +2116,11 @@ function PipelineRowView({
     >
       {rowBody}
       {selected ? (
-        <span className="cm-coverage__chip cm-coverage__report-open-state">
+        <span className="component-coverage__chip component-coverage__report-open-state">
           目前開啟
         </span>
       ) : null}
-      <span aria-hidden="true" className="cm-coverage__report-disclosure">
+      <span aria-hidden="true" className="component-coverage__report-disclosure">
         <svg fill="none" viewBox="0 0 16 16">
           <path
             d="m4 6 4 4 4-4"
@@ -2167,7 +2167,7 @@ export function ReportView({
   };
 
   return (
-    <div className="cm-coverage__report-list">
+    <div className="component-coverage__report-list">
       {rows.map((row) => {
         const report =
           row.kind === "request" || row.kind === "orphan-report"
@@ -2184,7 +2184,7 @@ export function ReportView({
 
         return (
           <div
-            className="cm-coverage__report-entry"
+            className="component-coverage__report-entry"
             data-expanded={expanded ? "true" : "false"}
             key={row.key}
           >
@@ -2198,7 +2198,7 @@ export function ReportView({
             {report && reportFileName && expanded ? (
               <div
                 aria-label={`${report.requestId} 報告內容`}
-                className="cm-coverage__report-detail-shell"
+                className="component-coverage__report-detail-shell"
                 id={reportDetailDomId(reportFileName)}
                 role="region"
               >

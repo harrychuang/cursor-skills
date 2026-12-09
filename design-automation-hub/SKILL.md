@@ -13,7 +13,7 @@ Install the versioned Design Automation Hub distribution from this skill into on
 - Require an absolute project root and an explicit host mode.
 - Never target `/`, the current user's home directory, a missing directory, or a path reached through a symlink escape.
 - Never infer the project id, project name, or Figma file keys from a folder, Git remote, package, Figma file name, or node name.
-- Never download or vendor `agent-automation`. Resolve it from the same complete `cm-skills` checkout or an explicit `--skills-source-root`.
+- Never download or vendor `agent-automation`. Resolve it from the same complete `cursor-skills` checkout or an explicit `--skills-source-root`.
 - Use dry-run before a first install or any update. Do not automate Figma Desktop.
 
 ## Inspect or preview
@@ -40,18 +40,18 @@ Do not request tokens or access codes.
 
 ## First install from a complete checkout
 
-Use one complete `cm-skills` checkout containing both
+Use one complete `cursor-skills` checkout containing both
 `design-automation-hub/` and `agent-automation/`. From that
 checkout:
 
 1. Resolve the absolute target repository and read its instructions.
 2. Run the zero-write preview with explicit project identity and
-   `--skills-source-root <absolute-cm-skills-root>`.
+   `--skills-source-root <absolute-cursor-skills-root>`.
 
    ```bash
    node design-automation-hub/scripts/install-design-automation-hub.mjs \
      --project-root <absolute-project-root> \
-     --skills-source-root <absolute-cm-skills-root> \
+     --skills-source-root <absolute-cursor-skills-root> \
      --host-mode standalone \
      --project-id <stable-id> \
      --project-name <display-name> \

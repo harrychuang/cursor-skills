@@ -224,26 +224,26 @@ export function IntakeForm({ isDevMode, onSubmitted }: IntakeFormProps) {
   return (
     <section className="cca-panel" onPaste={handlePaste}>
       <h2 className="cca-panel-heading">新增分析請求</h2>
-      <div className="cm-coverage__form">
-        <div className="cm-coverage__form-columns">
-          <div className="cm-coverage__form-column">
-            <label className="cm-coverage__field">
-              <span className="cm-coverage__field-label">請求標題</span>
+      <div className="component-coverage__form">
+        <div className="component-coverage__form-columns">
+          <div className="component-coverage__form-column">
+            <label className="component-coverage__field">
+              <span className="component-coverage__field-label">請求標題</span>
               <input
-                className="cm-coverage__input"
+                className="component-coverage__input"
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder="例如：損益月曆畫面"
                 type="text"
                 value={title}
               />
             </label>
-            <div className="cm-coverage__field">
-              <span className="cm-coverage__field-label">
+            <div className="component-coverage__field">
+              <span className="component-coverage__field-label">
                 UI 圖片（可多張，單張上限 5MB）
               </span>
               <div
                 aria-label="上傳圖片：點擊選擇檔案、拖曳檔案到此，或直接貼上剪貼簿圖片"
-                className={`cm-coverage__dropzone${dragActive ? " cm-coverage__dropzone--active" : ""}`}
+                className={`component-coverage__dropzone${dragActive ? " component-coverage__dropzone--active" : ""}`}
                 onClick={() => fileInputRef.current?.click()}
                 onDragLeave={() => setDragActive(false)}
                 onDragOver={(event) => {
@@ -262,7 +262,7 @@ export function IntakeForm({ isDevMode, onSubmitted }: IntakeFormProps) {
               >
                 <svg
                   aria-hidden="true"
-                  className="cm-coverage__dropzone-icon"
+                  className="component-coverage__dropzone-icon"
                   fill="none"
                   height="20"
                   stroke="currentColor"
@@ -276,13 +276,13 @@ export function IntakeForm({ isDevMode, onSubmitted }: IntakeFormProps) {
                   <circle cx="8.5" cy="10" r="1.5" />
                   <path d="m21 15-4.35-4.35a1 1 0 0 0-1.42 0L7 19" />
                 </svg>
-                <span className="cm-coverage__dropzone-title">
+                <span className="component-coverage__dropzone-title">
                   拖曳、貼上（Cmd/Ctrl+V）或點擊上傳圖片
                 </span>
               </div>
               <input
                 accept="image/*"
-                className="cm-coverage__file-input"
+                className="component-coverage__file-input"
                 multiple
                 onChange={(event) => {
                   void acceptFiles(Array.from(event.target.files ?? []), "pick");
@@ -297,23 +297,23 @@ export function IntakeForm({ isDevMode, onSubmitted }: IntakeFormProps) {
             </div>
 
             {images.length > 0 ? (
-              <ul className="cm-coverage__thumb-grid">
+              <ul className="component-coverage__thumb-grid">
                 {images.map((image) => (
-                  <li className="cm-coverage__thumb" key={image.key}>
+                  <li className="component-coverage__thumb" key={image.key}>
                     <img
                       alt={image.name}
-                      className="cm-coverage__thumb-image"
+                      className="component-coverage__thumb-image"
                       src={image.dataUrl}
                     />
-                    <span className="cm-coverage__thumb-name" title={image.name}>
+                    <span className="component-coverage__thumb-name" title={image.name}>
                       {image.name}
                     </span>
-                    <span className="cm-coverage__thumb-size">
+                    <span className="component-coverage__thumb-size">
                       {(image.size / 1024).toFixed(0)} KB
                     </span>
                     <button
                       aria-label={`移除 ${image.name}`}
-                      className="cm-coverage__thumb-remove"
+                      className="component-coverage__thumb-remove"
                       onClick={() => removeImage(image.key)}
                       type="button"
                     >
@@ -325,11 +325,11 @@ export function IntakeForm({ isDevMode, onSubmitted }: IntakeFormProps) {
             ) : null}
           </div>
 
-          <div className="cm-coverage__form-column cm-coverage__form-column--fill">
-            <label className="cm-coverage__field cm-coverage__field--fill">
-              <span className="cm-coverage__field-label">產品功能文字（PRD）</span>
+          <div className="component-coverage__form-column component-coverage__form-column--fill">
+            <label className="component-coverage__field component-coverage__field--fill">
+              <span className="component-coverage__field-label">產品功能文字（PRD）</span>
               <textarea
-                className="cm-coverage__textarea"
+                className="component-coverage__textarea"
                 onChange={(event) => setPrdText(event.target.value)}
                 placeholder="貼上功能描述、使用者故事或 PRD 段落…"
                 rows={4}
@@ -340,18 +340,18 @@ export function IntakeForm({ isDevMode, onSubmitted }: IntakeFormProps) {
         </div>
 
         {formError ? (
-          <p className="cm-coverage__form-error" role="alert">
+          <p className="component-coverage__form-error" role="alert">
             {formError}
           </p>
         ) : null}
         {formNotice ? (
-          <p className="cm-coverage__form-notice" role="status">
+          <p className="component-coverage__form-notice" role="status">
             {formNotice}
           </p>
         ) : null}
         {submitted ? (
-          <div className="cm-coverage__form-success" role="status">
-            <span className="cm-coverage__form-success-text">
+          <div className="component-coverage__form-success" role="status">
+            <span className="component-coverage__form-success-text">
               已送出「{submitted.title}」。{submittedAnalysisNextStep}
             </span>
             <CopyTextButton
@@ -360,10 +360,10 @@ export function IntakeForm({ isDevMode, onSubmitted }: IntakeFormProps) {
             />
           </div>
         ) : null}
-        <div className="cm-coverage__form-actions">
+        <div className="component-coverage__form-actions">
           {isDevMode ? (
             <button
-              className="cm-coverage__submit-button"
+              className="component-coverage__submit-button"
               disabled={submitting}
               onClick={() => void handleSubmit()}
               type="button"
@@ -372,7 +372,7 @@ export function IntakeForm({ isDevMode, onSubmitted }: IntakeFormProps) {
             </button>
           ) : (
             <button
-              className="cm-coverage__submit-button"
+              className="component-coverage__submit-button"
               onClick={handleDownload}
               type="button"
             >

@@ -51,7 +51,7 @@ function makePayload(overrides = {}) {
     storyId: "components-button--primary",
     storyName: "Primary",
     tokens: [
-      { cssName: "--cm-comp-button-radius", figmaName: "comp/button/radius", value: 8 },
+      { cssName: "--ds-comp-button-radius", figmaName: "comp/button/radius", value: 8 },
     ],
     version: 2,
     ...overrides,
@@ -86,7 +86,7 @@ function makeFacts(mutate) {
       },
     },
     storyId: "components-button--primary",
-    tokens: { "--cm-comp-button-radius": "8" },
+    tokens: { "--ds-comp-button-radius": "8" },
   };
   if (mutate) mutate(facts);
   return facts;
@@ -176,11 +176,11 @@ function makeFacts(mutate) {
     base: makePayload(),
     ours: makePayload(),
     theirs: makeFacts((facts) => {
-      facts.tokens["--cm-comp-button-radius"] = "12";
+      facts.tokens["--ds-comp-button-radius"] = "12";
     }),
   });
   assert.equal(report.diffs[0].category, "token", "token value change categorizes as token");
-  assert.equal(report.diffs[0].path, "tokens/--cm-comp-button-radius");
+  assert.equal(report.diffs[0].path, "tokens/--ds-comp-button-radius");
 }
 
 // structural: node addition categorizes as structural.

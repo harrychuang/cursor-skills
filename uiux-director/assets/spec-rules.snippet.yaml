@@ -1,0 +1,17 @@
+# uiux-director rules for change proposals.
+# Merge into <spec folder>/config.yaml by the steps in uiux-director/references/spec-changes.md (Adding The Rules).
+# Keep every entry double-quoted: one unquoted entry containing a colon and a space makes the spec tool drop all rules without an error.
+rules:
+  proposal:
+    # uiux-director:START
+    - "Experience impact. When this change adds, removes, or moves a screen, a navigation item, or a feature's entry, read product-design/EXPERIENCE_MAP.md and product-design/DESIGN_DIRECTION.md first and add an 'Experience impact' part to the proposal. For each affected feature give its tier (core, secondary, or occasional), where its entry goes, and the counted steps of each affected core task before and after. Say whether any core task goes past its depth limit or the top-level navigation past its item limit, and when one does, name the option the product manager chose. For any other change write the single line 'Experience impact: none' and skip the other uiux-director rules."
+    - "When this change would alter an entry marked confirmed in product-design/, name the entry and state that the product manager's answer is recorded in product-design/DECISION_LOG.md before the change is applied."
+    # uiux-director:END
+  design:
+    # uiux-director:START
+    - "For a change with an experience impact, refer to the product-design/ entries the design relies on by file and heading instead of copying them, and say how each core-task screen carries the signature elements recorded in product-design/DESIGN_DIRECTION.md."
+    # uiux-director:END
+  tasks:
+    # uiux-director:START
+    - "When the proposal's experience impact is not 'none', end the task list with these three tasks. First, render the changed screens, recount the steps of each affected core task in the built product, and run the craft checklist of the uiux-director skill; when the skill is not among the skills the session can use or the screens cannot be rendered, the task says which check was skipped. Second, update product-design/EXPERIENCE_MAP.md with what was measured (the Feature Registry, where a planned row becomes active or removed, Screens And States, and the current steps of each affected core task). Third, append a product-design/DECISION_LOG.md entry that names this change."
+    # uiux-director:END

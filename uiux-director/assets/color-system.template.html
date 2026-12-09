@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>色彩系統</title>
+<!--
+uiux-director › color system page template.
+Write it to the target project as product-design/color-system.html after discover confirms a direction, and again whenever the colors change.
+
+How to fill:
+- Run: node <skill>/scripts/color-check.mjs palette --primary <hex> [--secondary/--tertiary/--neutral/--error <hex>] [--extra name=<hex> ...] --json
+  with the key colors and extension colors recorded in DESIGN_DIRECTION.md. Every hex value, tone, ratio, and color-vision result on this page comes from that output. Never type a number by hand.
+- Generate the whole page each time; do not edit it by hand. Follow uiux-director/references/color-system.md › The Color System Page.
+- Write every visible text in the document language recorded in DECISION_LOG.md and set <html lang> to match. Role names, token names, and hex values stay as they are. This template's text is Traditional Chinese.
+- Key colors: each with its source or audience reason from DESIGN_DIRECTION.md, and the script's verdict on whether it works as an action color. When it does not, say that it is kept for brand moments and primary is used for actions.
+- Tonal palettes: one row per palette in the output, tones 0–100. Role table: the roles the product uses, with the meaning written in DESIGN_DIRECTION.md › System Color Roles and Extension Roles.
+- Contrast: every pair from themes.light.contrast and themes.dark.contrast, with the result. A failing pair stays on the page, marked, until the colors change.
+- Color vision: every entry in cvd. A pair that is not clear says which non-color cue the product uses.
+- Preview: the .preview--light and .preview--dark blocks hold the role values from themes.light.roles and themes.dark.roles; the preview markup uses only var(--md-sys-color-*). Replace the sample screen with the product's core-task screen when it differs.
+- Leave out the dark column, the dark contrast table, and the dark preview when DESIGN_DIRECTION.md records no dark theme.
+- No external resources. The values below are a sample for a shopping cart (primary #1f3a68, sale #c62828, in-stock #1b7a3a), produced by the script. Replace all of them.
+-->
+<style>
+  :root {
+    color-scheme: light;
+    --page-bg: #f4f4f1;
+    --page-surface: #ffffff;
+    --page-sunken: #ecebe6;
+    --page-text: #1d1d1b;
+    --page-muted: #5b5b56;
+    --page-line: #deded8;
+    --page-notice-bg: #fff4d6;
+    --page-notice-text: #5a4300;
+    --page-font: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+    --tag-pass-bg: #dff0e2;
+    --tag-pass-text: #1f5c2e;
+    --tag-weak-bg: #fbecd0;
+    --tag-weak-text: #6d4700;
+    --tag-fail-bg: #fbe3df;
+    --tag-fail-text: #8c1d13;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--page-bg);
+    color: var(--page-text);
+    font-family: var(--page-font);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .page { max-width: 1120px; margin: 0 auto; padding: 32px 32px 56px; }
+  h1, h2, h3 { line-height: 1.35; }
+  h2 { margin: 40px 0 8px; font-size: 20px; }
+  p { margin: 0 0 8px; }
+  code { font-size: 13px; overflow-wrap: anywhere; }
+  .section-note { margin: 0 0 16px; color: var(--page-muted); font-size: 14px; max-width: 760px; }
+
+  .page-header .eyebrow { margin: 0 0 4px; color: var(--page-muted); font-size: 13px; }
+  .page-header h1 { margin: 0 0 12px; font-size: 26px; }
+  .meta { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 12px; font-size: 14px; }
+  .meta dt { color: var(--page-muted); }
+  .meta dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .notice { display: inline-block; padding: 6px 12px; border-radius: 6px; background: var(--page-notice-bg); color: var(--page-notice-text); font-size: 14px; }
+
+  .panel { padding: 20px; border-radius: 12px; background: var(--page-surface); }
+  .panel + .panel { margin-top: 16px; }
+
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+  .tag--pass { background: var(--tag-pass-bg); color: var(--tag-pass-text); }
+  .tag--weak { background: var(--tag-weak-bg); color: var(--tag-weak-text); }
+  .tag--fail { background: var(--tag-fail-bg); color: var(--tag-fail-text); }
+
+  /* Key colors */
+  .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+  .keys > .panel + .panel { margin-top: 0; }
+  .key { display: grid; grid-template-columns: 72px 1fr; gap: 16px; align-items: start; }
+  .key-swatch { width: 72px; height: 72px; border-radius: 12px; }
+  .key-swatch--pair { display: flex; overflow: hidden; }
+  .key-swatch--pair span { flex: 1; }
+  .key h3 { margin: 0 0 4px; font-size: 16px; }
+  .key p { font-size: 14px; }
+  .key .muted { color: var(--page-muted); }
+
+  /* Tonal palettes */
+  .palette + .palette { margin-top: 14px; }
+  .palette-name { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+  .palette-meta { margin-left: 8px; color: var(--page-muted); font-weight: 400; font-size: 13px; }
+  .tones { display: grid; grid-template-columns: repeat(13, minmax(56px, 1fr)); margin: 0; padding: 0; list-style: none; border-radius: 8px; overflow: hidden; }
+  .tones-wrap { overflow-x: auto; }
+  .tone { display: flex; flex-direction: column; justify-content: space-between; min-height: 64px; padding: 6px; }
+  .tone-num { font-size: 13px; font-weight: 600; }
+  .tone-hex { font-size: 12px; font-variant-numeric: tabular-nums; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border-radius: 12px; background: var(--page-surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 9px 14px; text-align: left; vertical-align: middle; }
+  th { color: var(--page-muted); font-weight: 600; white-space: nowrap; }
+  tbody tr td { border-top: 1px solid var(--page-line); }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .role-swatch { display: inline-block; width: 18px; height: 18px; margin-right: 8px; border-radius: 4px; vertical-align: -4px; box-shadow: inset 0 0 0 1px var(--page-line); }
+  .sample { display: inline-block; padding: 2px 10px; border-radius: 6px; font-weight: 600; white-space: nowrap; }
+  .theme-tables { display: grid; gap: 16px; }
+
+  /* Color vision */
+  .cvd-row + .cvd-row { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--page-line); }
+  .cvd-title { font-weight: 600; }
+  .cvd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .cvd-cell { padding: 10px; border-radius: 8px; background: var(--page-bg); }
+  .cvd-label { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+  .cvd-pair { display: flex; height: 40px; border-radius: 6px; overflow: hidden; }
+  .cvd-pair span { flex: 1; }
+  .cvd-delta { margin: 6px 0 4px; font-size: 13px; color: var(--page-muted); }
+  .cue { margin-top: 12px; font-size: 14px; }
+
+  /* Preview: uses only var(--md-sys-color-*) */
+  .previews { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+  .preview--light {
+    --md-sys-color-primary: #485d8f;
+    --md-sys-color-on-primary: #ffffff;
+    --md-sys-color-primary-container: #dae2ff;
+    --md-sys-color-on-primary-container: #001b3d;
+    --md-sys-color-secondary: #565e78;
+    --md-sys-color-on-secondary: #ffffff;
+    --md-sys-color-secondary-container: #dae2ff;
+    --md-sys-color-on-secondary-container: #111b31;
+    --md-sys-color-tertiary: #7d516b;
+    --md-sys-color-on-tertiary: #ffffff;
+    --md-sys-color-tertiary-container: #ffd8ed;
+    --md-sys-color-on-tertiary-container: #330c26;
+    --md-sys-color-error: #b4271f;
+    --md-sys-color-on-error: #ffffff;
+    --md-sys-color-error-container: #ffdad3;
+    --md-sys-color-on-error-container: #380c00;
+    --md-sys-color-surface: #f8f9ff;
+    --md-sys-color-on-surface: #191b23;
+    --md-sys-color-surface-variant: #dee2f1;
+    --md-sys-color-on-surface-variant: #434653;
+    --md-sys-color-surface-dim: #d7dae5;
+    --md-sys-color-surface-bright: #f8f9ff;
+    --md-sys-color-surface-container-lowest: #ffffff;
+    --md-sys-color-surface-container-low: #f1f3ff;
+    --md-sys-color-surface-container: #ebedf9;
+    --md-sys-color-surface-container-high: #e5e8f3;
+    --md-sys-color-surface-container-highest: #dfe2ed;
+    --md-sys-color-outline: #737784;
+    --md-sys-color-outline-variant: #c3c6d5;
+    --md-sys-color-inverse-surface: #2e3039;
+    --md-sys-color-inverse-on-surface: #eef0fc;
+    --md-sys-color-inverse-primary: #b3c5fe;
+    --md-sys-color-scrim: #000000;
+    --md-sys-color-shadow: #000000;
+    --md-sys-color-sale: #ba1920;
+    --md-sys-color-on-sale: #ffffff;
+    --md-sys-color-sale-container: #ffdad4;
+    --md-sys-color-on-sale-container: #3b0a00;
+    --md-sys-color-in-stock: #026d2f;
+    --md-sys-color-on-in-stock: #ffffff;
+    --md-sys-color-in-stock-container: #9df6ac;
+    --md-sys-color-on-in-stock-container: #002105;
+  }
+  .preview--dark {
+    --md-sys-color-primary: #b3c5fe;
+    --md-sys-color-on-primary: #10305c;
+    --md-sys-color-primary-container: #2e4675;
+    --md-sys-color-on-primary-container: #dae2ff;
+    --md-sys-color-secondary: #bec6e3;
+    --md-sys-color-on-secondary: #273047;
+    --md-sys-color-secondary-container: #3e465f;
+    --md-sys-color-on-secondary-container: #dae2ff;
+    --md-sys-color-tertiary: #ebb8d5;
+    --md-sys-color-on-tertiary: #4b223b;
+    --md-sys-color-tertiary-container: #643953;
+    --md-sys-color-on-tertiary-container: #ffd8ed;
+    --md-sys-color-error: #ffb4a5;
+    --md-sys-color-on-error: #690000;
+    --md-sys-color-error-container: #93000b;
+    --md-sys-color-on-error-container: #ffdad3;
+    --md-sys-color-surface: #11131b;
+    --md-sys-color-on-surface: #dfe2ed;
+    --md-sys-color-surface-variant: #434653;
+    --md-sys-color-on-surface-variant: #c3c6d5;
+    --md-sys-color-surface-dim: #11131b;
+    --md-sys-color-surface-bright: #373942;
+    --md-sys-color-surface-container-lowest: #0b0e17;
+    --md-sys-color-surface-container-low: #191b23;
+    --md-sys-color-surface-container: #1d1f27;
+    --md-sys-color-surface-container-high: #272a32;
+    --md-sys-color-surface-container-highest: #32343d;
+    --md-sys-color-outline: #8d909e;
+    --md-sys-color-outline-variant: #434653;
+    --md-sys-color-inverse-surface: #dfe2ed;
+    --md-sys-color-inverse-on-surface: #2e3039;
+    --md-sys-color-inverse-primary: #485d8f;
+    --md-sys-color-scrim: #000000;
+    --md-sys-color-shadow: #000000;
+    --md-sys-color-sale: #ffb4a8;
+    --md-sys-color-on-sale: #690007;
+    --md-sys-color-sale-container: #930012;
+    --md-sys-color-on-sale-container: #ffdad4;
+    --md-sys-color-in-stock: #81da92;
+    --md-sys-color-on-in-stock: #003915;
+    --md-sys-color-in-stock-container: #005321;
+    --md-sys-color-on-in-stock-container: #9df6ac;
+  }
+  .preview-label { margin: 0 0 6px; color: var(--page-muted); font-size: 13px; font-weight: 600; }
+  .demo {
+    max-width: 380px;
+    padding: 16px;
+    border-radius: 16px;
+    background: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    font-variant-numeric: tabular-nums;
+  }
+  .demo-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .demo-title { margin: 0; font-size: 20px; font-weight: 600; }
+  .demo-link { color: var(--md-sys-color-primary); font-weight: 600; font-size: 14px; }
+  .demo-chips { display: flex; gap: 8px; margin-bottom: 12px; }
+  .demo-chip { padding: 4px 12px; border-radius: 8px; font-size: 13px; background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface-variant); }
+  .demo-chip--on { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); font-weight: 600; }
+  .demo-list { margin: 0 0 12px; padding: 4px 12px; list-style: none; border-radius: 12px; background: var(--md-sys-color-surface-container); }
+  .demo-row { display: grid; grid-template-columns: 1fr auto; padding: 8px 0; font-size: 14px; }
+  .demo-row + .demo-row { border-top: 1px solid var(--md-sys-color-outline-variant); }
+  .demo-name { font-weight: 600; }
+  .demo-sub { color: var(--md-sys-color-on-surface-variant); font-size: 13px; }
+  .demo-price { text-align: right; font-weight: 600; }
+  .demo-sale { color: var(--md-sys-color-sale); text-align: right; font-size: 13px; }
+  .demo-instock { color: var(--md-sys-color-in-stock); text-align: right; font-size: 13px; }
+  .demo-error { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); font-size: 13px; }
+  .demo-input { margin-bottom: 12px; padding: 8px 12px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--md-sys-color-outline); color: var(--md-sys-color-on-surface-variant); font-size: 14px; }
+  .demo-actions { display: flex; gap: 8px; }
+  .demo-button { flex: 1; padding: 10px 12px; border: 0; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+  .demo-button--tonal { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+
+  @media (max-width: 599px) {
+    .page { padding: 20px 16px 40px; }
+    .panel { padding: 16px; }
+    .meta { grid-template-columns: 1fr; gap: 0; }
+    .meta dd { margin-bottom: 8px; }
+    table { min-width: 560px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="page-header">
+    <p class="eyebrow">產品名稱 · 色彩系統</p>
+    <h1>色彩系統</h1>
+    <dl class="meta">
+      <dt>依據</dt><dd>DESIGN_DIRECTION.md（2026-12-02 確認的「一眼對帳」方向）</dd>
+      <dt>色階來源</dt><dd>uiux-director color-check.mjs（以 CIELAB LCh 近似 HCT：tone 精確，色相與彩度可能和 Material Theme Builder 略有差異）</dd>
+      <dt>深色模式</dt><dd>有規劃</dd>
+      <dt>產生日期</dt><dd>2026-12-02</dd>
+    </dl>
+    <p class="notice">範例內容：顏色與用途都是示意，請換成實際的設計方向。</p>
+  </header>
+
+  <section aria-labelledby="keys-title">
+    <h2 id="keys-title">主色從哪裡來</h2>
+    <div class="keys">
+      <div class="panel key">
+        <span class="key-swatch" style="background: #1f3a68"></span>
+        <div>
+          <h3>primary 主色 <code>#1f3a68</code></h3>
+          <p>來源：＜品牌規範或受眾理由，取自 DESIGN_DIRECTION.md＞</p>
+          <p class="muted">tone 24.7 · 彩度 30.7 · 色相 282.2°</p>
+          <p>白字放在上面 11.27:1；放在淺色底上 10.73:1。可以直接當操作色。</p>
+        </div>
+      </div>
+      <div class="panel key">
+        <span class="key-swatch key-swatch--pair"><span style="background: #c62828"></span><span style="background: #1b7a3a"></span></span>
+        <div>
+          <h3>特價與庫存色 <code>#c62828</code> ／ <code>#1b7a3a</code></h3>
+          <p>來源：台灣購物網站慣例用紅色標特價（紅色在這裡代表優惠，不是錯誤），綠色標有貨；用延伸角色 sale、in-stock，不挪用 error。</p>
+          <p>紅綠在色盲下分不出來，所以特價一定寫出「特價」並畫掉原價，有貨一定寫出「有貨」。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="palettes-title">
+    <h2 id="palettes-title">色階</h2>
+    <p class="section-note">每個顏色從黑（0）到白（100）的明度階。tone 就是人眼感受到的亮度，兩個顏色差 40 左右約 3:1、差 50 左右約 4.5:1，實際數字看下方的對比表。</p>
+    <div class="panel tones-wrap">
+      <div class="palette">
+        <p class="palette-name">primary（主色）<span class="palette-meta">色相 282.2° · 彩度 30.7 · 來源 #1f3a68</span></p>
+        <ol class="tones">
+          <li class="tone" style="background: #000000; color: #ffffff"><span class="tone-num">0</span><span class="tone-hex">#000000</span></li>
+          <li class="tone" style="background: #001b3d; color: #ffffff"><span class="tone-num">10</span><span class="tone-hex">#001b3d</span></li>
+          <li class="tone" style="background: #10305c; color: #ffffff"><span class="tone-num">20</span><span class="tone-hex">#10305c</span></li>
+          <li class="tone" style="background: #2e4675; color: #ffffff"><span class="tone-num">30</span><span class="tone-hex">#2e4675</span></li>
+          <li class="tone" style="background: #485d8f; color: #ffffff"><span class="tone-num">40</span><span class="tone-hex">#485d8f</span></li>
+          <li class="tone" style="background: #6276aa; color: #ffffff"><span class="tone-num">50</span><span class="tone-hex">#6276aa</span></li>
+          <li class="tone" style="background: #7c8fc5; color: #1d1d1b"><span class="tone-num">60</span><span class="tone-hex">#7c8fc5</span></li>
+          <li class="tone" style="background: #97aae1; color: #1d1d1b"><span class="tone-num">70</span><span class="tone-hex">#97aae1</span></li>
+          <li class="tone" style="background: #b3c5fe; color: #1d1d1b"><span class="tone-num">80</span><span class="tone-hex">#b3c5fe</span></li>
+          <li class="tone" style="background: #dae2ff; color: #1d1d1b"><span class="tone-num">90</span><span class="tone-hex">#dae2ff</span></li>
+          <li class="tone" style="background: #edf0ff; color: #1d1d1b"><span class="tone-num">95</span><span class="tone-hex">#edf0ff</span></li>
+          <li class="tone" style="background: #fbfcff; color: #1d1d1b"><span class="tone-num">99</span><span class="tone-hex">#fbfcff</span></li>
+          <li class="tone" style="background: #ffffff; color: #1d1d1b"><span class="tone-num">100</span><span class="tone-hex">#ffffff</span></li>
+        </ol>
+      </div>
+      <div class="palette">
+        <p class="palette-name">secondary（次要色）<span class="palette-meta">色相 282.2° · 彩度 16</span></p>
+        <ol class="tones">
+          <li class="tone" style="background: #000000; color: #ffffff"><span class="tone-num">0</span><span class="tone-hex">#000000</span></li>
+          <li class="tone" style="background: #111b31; color: #ffffff"><span class="tone-num">10</span><span class="tone-hex">#111b31</span></li>
+          <li class="tone" style="background: #273047; color: #ffffff"><span class="tone-num">20</span><span class="tone-hex">#273047</span></li>
+          <li class="tone" style="background: #3e465f; color: #ffffff"><span class="tone-num">30</span><span class="tone-hex">#3e465f</span></li>
+          <li class="tone" style="background: #565e78; color: #ffffff"><span class="tone-num">40</span><span class="tone-hex">#565e78</span></li>
+          <li class="tone" style="background: #6f7691; color: #ffffff"><span class="tone-num">50</span><span class="tone-hex">#6f7691</span></li>
+          <li class="tone" style="background: #8890ac; color: #1d1d1b"><span class="tone-num">60</span><span class="tone-hex">#8890ac</span></li>
+          <li class="tone" style="background: #a3aac7; color: #1d1d1b"><span class="tone-num">70</span><span class="tone-hex">#a3aac7</span></li>
+          <li class="tone" style="background: #bec6e3; color: #1d1d1b"><span class="tone-num">80</span><span class="tone-hex">#bec6e3</span></li>
+          <li class="tone" style="background: #dae2ff; color: #1d1d1b"><span class="tone-num">90</span><span class="tone-hex">#dae2ff</span></li>
+          <li class="tone" style="background: #edf0ff; color: #1d1d1b"><span class="tone-num">95</span><span class="tone-hex">#edf0ff</span></li>
+          <li class="tone" style="background: #fbfcff; color: #1d1d1b"><span class="tone-num">99</span><span class="tone-hex">#fbfcff</span></li>
+          <li class="tone" style="background: #ffffff; color: #1d1d1b"><span class="tone-num">100</span><span class="tone-hex">#ffffff</span></li>
+        </ol>
+      </div>
+      <div class="palette">
+        <p class="palette-name">tertiary（第三色）<span class="palette-meta">色相 342.2° · 彩度 24</span></p>
+        <ol class="tones">
+          <li class="tone" style="background: #000000; color: #ffffff"><span class="tone-num">0</span><span class="tone-hex">#000000</span></li>
+          <li class="tone" style="background: #330c26; color: #ffffff"><span class="tone-num">10</span><span class="tone-hex">#330c26</span></li>
+          <li class="tone" style="background: #4b223b; color: #ffffff"><span class="tone-num">20</span><span class="tone-hex">#4b223b</span></li>
+          <li class="tone" style="background: #643953; color: #ffffff"><span class="tone-num">30</span><span class="tone-hex">#643953</span></li>
+          <li class="tone" style="background: #7d516b; color: #ffffff"><span class="tone-num">40</span><span class="tone-hex">#7d516b</span></li>
+          <li class="tone" style="background: #976984; color: #ffffff"><span class="tone-num">50</span><span class="tone-hex">#976984</span></li>
+          <li class="tone" style="background: #b3839e; color: #1d1d1b"><span class="tone-num">60</span><span class="tone-hex">#b3839e</span></li>
+          <li class="tone" style="background: #ce9db9; color: #1d1d1b"><span class="tone-num">70</span><span class="tone-hex">#ce9db9</span></li>
+          <li class="tone" style="background: #ebb8d5; color: #1d1d1b"><span class="tone-num">80</span><span class="tone-hex">#ebb8d5</span></li>
+          <li class="tone" style="background: #ffd8ed; color: #1d1d1b"><span class="tone-num">90</span><span class="tone-hex">#ffd8ed</span></li>
+          <li class="tone" style="background: #ffebf6; color: #1d1d1b"><span class="tone-num">95</span><span class="tone-hex">#ffebf6</span></li>
+          <li class="tone" style="background: #fffbfd; color: #1d1d1b"><span class="tone-num">99</span><span class="tone-hex">#fffbfd</span></li>
+          <li class="tone" style="background: #ffffff; color: #1d1d1b"><span class="tone-num">100</span><span class="tone-hex">#ffffff</span></li>
+        </ol>
+      </div>
+      <div class="palette">
+        <p class="palette-name">neutral（中性色）<span class="palette-meta">色相 282.2° · 彩度 6</span></p>
+        <ol class="tones">
+          <li class="tone" style="background: #000000; color: #ffffff"><span class="tone-num">0</span><span class="tone-hex">#000000</span></li>
+          <li class="tone" style="background: #191b23; color: #ffffff"><span class="tone-num">10</span><span class="tone-hex">#191b23</span></li>
+          <li class="tone" style="background: #2e3039; color: #ffffff"><span class="tone-num">20</span><span class="tone-hex">#2e3039</span></li>
+          <li class="tone" style="background: #444650; color: #ffffff"><span class="tone-num">30</span><span class="tone-hex">#444650</span></li>
+          <li class="tone" style="background: #5c5e68; color: #ffffff"><span class="tone-num">40</span><span class="tone-hex">#5c5e68</span></li>
+          <li class="tone" style="background: #747781; color: #ffffff"><span class="tone-num">50</span><span class="tone-hex">#747781</span></li>
+          <li class="tone" style="background: #8e909b; color: #1d1d1b"><span class="tone-num">60</span><span class="tone-hex">#8e909b</span></li>
+          <li class="tone" style="background: #a8abb6; color: #1d1d1b"><span class="tone-num">70</span><span class="tone-hex">#a8abb6</span></li>
+          <li class="tone" style="background: #c4c6d1; color: #1d1d1b"><span class="tone-num">80</span><span class="tone-hex">#c4c6d1</span></li>
+          <li class="tone" style="background: #dfe2ed; color: #1d1d1b"><span class="tone-num">90</span><span class="tone-hex">#dfe2ed</span></li>
+          <li class="tone" style="background: #eef0fc; color: #1d1d1b"><span class="tone-num">95</span><span class="tone-hex">#eef0fc</span></li>
+          <li class="tone" style="background: #fbfcff; color: #1d1d1b"><span class="tone-num">99</span><span class="tone-hex">#fbfcff</span></li>
+          <li class="tone" style="background: #ffffff; color: #1d1d1b"><span class="tone-num">100</span><span class="tone-hex">#ffffff</span></li>
+        </ol>
+      </div>
+      <div class="palette">
+        <p class="palette-name">neutral variant（中性變體）<span class="palette-meta">色相 282.2° · 彩度 8</span></p>
+        <ol class="tones">
+          <li class="tone" style="background: #000000; color: #ffffff"><span class="tone-num">0</span><span class="tone-hex">#000000</span></li>
+          <li class="tone" style="background: #181b26; color: #ffffff"><span class="tone-num">10</span><span class="tone-hex">#181b26</span></li>
+          <li class="tone" style="background: #2d303c; color: #ffffff"><span class="tone-num">20</span><span class="tone-hex">#2d303c</span></li>
+          <li class="tone" style="background: #434653; color: #ffffff"><span class="tone-num">30</span><span class="tone-hex">#434653</span></li>
+          <li class="tone" style="background: #5b5e6b; color: #ffffff"><span class="tone-num">40</span><span class="tone-hex">#5b5e6b</span></li>
+          <li class="tone" style="background: #737784; color: #ffffff"><span class="tone-num">50</span><span class="tone-hex">#737784</span></li>
+          <li class="tone" style="background: #8d909e; color: #1d1d1b"><span class="tone-num">60</span><span class="tone-hex">#8d909e</span></li>
+          <li class="tone" style="background: #a7abb9; color: #1d1d1b"><span class="tone-num">70</span><span class="tone-hex">#a7abb9</span></li>
+          <li class="tone" style="background: #c3c6d5; color: #1d1d1b"><span class="tone-num">80</span><span class="tone-hex">#c3c6d5</span></li>
+          <li class="tone" style="background: #dee2f1; color: #1d1d1b"><span class="tone-num">90</span><span class="tone-hex">#dee2f1</span></li>
+          <li class="tone" style="background: #edf0ff; color: #1d1d1b"><span class="tone-num">95</span><span class="tone-hex">#edf0ff</span></li>
+          <li class="tone" style="background: #fbfcff; color: #1d1d1b"><span class="tone-num">99</span><span class="tone-hex">#fbfcff</span></li>
+          <li class="tone" style="background: #ffffff; color: #1d1d1b"><span class="tone-num">100</span><span class="tone-hex">#ffffff</span></li>
+        </ol>
+      </div>
+      <div class="palette">
+        <p class="palette-name">error（錯誤）<span class="palette-meta">色相 36.4° · 彩度 68.2 · 來源 #b3261e</span></p>
+        <ol class="tones">
+          <li class="tone" style="background: #000000; color: #ffffff"><span class="tone-num">0</span><span class="tone-hex">#000000</span></li>
+          <li class="tone" style="background: #380c00; color: #ffffff"><span class="tone-num">10</span><span class="tone-hex">#380c00</span></li>
+          <li class="tone" style="background: #690000; color: #ffffff"><span class="tone-num">20</span><span class="tone-hex">#690000</span></li>
+          <li class="tone" style="background: #93000b; color: #ffffff"><span class="tone-num">30</span><span class="tone-hex">#93000b</span></li>
+          <li class="tone" style="background: #b4271f; color: #ffffff"><span class="tone-num">40</span><span class="tone-hex">#b4271f</span></li>
+          <li class="tone" style="background: #d34535; color: #ffffff"><span class="tone-num">50</span><span class="tone-hex">#d34535</span></li>
+          <li class="tone" style="background: #f3614d; color: #1d1d1b"><span class="tone-num">60</span><span class="tone-hex">#f3614d</span></li>
+          <li class="tone" style="background: #ff8a75; color: #1d1d1b"><span class="tone-num">70</span><span class="tone-hex">#ff8a75</span></li>
+          <li class="tone" style="background: #ffb4a5; color: #1d1d1b"><span class="tone-num">80</span><span class="tone-hex">#ffb4a5</span></li>
+          <li class="tone" style="background: #ffdad3; color: #1d1d1b"><span class="tone-num">90</span><span class="tone-hex">#ffdad3</span></li>
+          <li class="tone" style="background: #ffede9; color: #1d1d1b"><span class="tone-num">95</span><span class="tone-hex">#ffede9</span></li>
+          <li class="tone" style="background: #fffbfb; color: #1d1d1b"><span class="tone-num">99</span><span class="tone-hex">#fffbfb</span></li>
+          <li class="tone" style="background: #ffffff; color: #1d1d1b"><span class="tone-num">100</span><span class="tone-hex">#ffffff</span></li>
+        </ol>
+      </div>
+      <div class="palette">
+        <p class="palette-name">sale（特價，延伸色）<span class="palette-meta">色相 33.8° · 彩度 72.5 · 來源 #c62828</span></p>
+        <ol class="tones">
+          <li class="tone" style="background: #000000; color: #ffffff"><span class="tone-num">0</span><span class="tone-hex">#000000</span></li>
+          <li class="tone" style="background: #3b0a00; color: #ffffff"><span class="tone-num">10</span><span class="tone-hex">#3b0a00</span></li>
+          <li class="tone" style="background: #690007; color: #ffffff"><span class="tone-num">20</span><span class="tone-hex">#690007</span></li>
+          <li class="tone" style="background: #930012; color: #ffffff"><span class="tone-num">30</span><span class="tone-hex">#930012</span></li>
+          <li class="tone" style="background: #ba1920; color: #ffffff"><span class="tone-num">40</span><span class="tone-hex">#ba1920</span></li>
+          <li class="tone" style="background: #da3c36; color: #ffffff"><span class="tone-num">50</span><span class="tone-hex">#da3c36</span></li>
+          <li class="tone" style="background: #fa5a4d; color: #1d1d1b"><span class="tone-num">60</span><span class="tone-hex">#fa5a4d</span></li>
+          <li class="tone" style="background: #ff8a7a; color: #1d1d1b"><span class="tone-num">70</span><span class="tone-hex">#ff8a7a</span></li>
+          <li class="tone" style="background: #ffb4a8; color: #1d1d1b"><span class="tone-num">80</span><span class="tone-hex">#ffb4a8</span></li>
+          <li class="tone" style="background: #ffdad4; color: #1d1d1b"><span class="tone-num">90</span><span class="tone-hex">#ffdad4</span></li>
+          <li class="tone" style="background: #ffedea; color: #1d1d1b"><span class="tone-num">95</span><span class="tone-hex">#ffedea</span></li>
+          <li class="tone" style="background: #fffbfb; color: #1d1d1b"><span class="tone-num">99</span><span class="tone-hex">#fffbfb</span></li>
+          <li class="tone" style="background: #ffffff; color: #1d1d1b"><span class="tone-num">100</span><span class="tone-hex">#ffffff</span></li>
+        </ol>
+      </div>
+      <div class="palette">
+        <p class="palette-name">in-stock（有貨，延伸色）<span class="palette-meta">色相 146.7° · 彩度 49.9 · 來源 #1b7a3a</span></p>
+        <ol class="tones">
+          <li class="tone" style="background: #000000; color: #ffffff"><span class="tone-num">0</span><span class="tone-hex">#000000</span></li>
+          <li class="tone" style="background: #002105; color: #ffffff"><span class="tone-num">10</span><span class="tone-hex">#002105</span></li>
+          <li class="tone" style="background: #003915; color: #ffffff"><span class="tone-num">20</span><span class="tone-hex">#003915</span></li>
+          <li class="tone" style="background: #005321; color: #ffffff"><span class="tone-num">30</span><span class="tone-hex">#005321</span></li>
+          <li class="tone" style="background: #026d2f; color: #ffffff"><span class="tone-num">40</span><span class="tone-hex">#026d2f</span></li>
+          <li class="tone" style="background: #2c8746; color: #ffffff"><span class="tone-num">50</span><span class="tone-hex">#2c8746</span></li>
+          <li class="tone" style="background: #4aa25e; color: #1d1d1b"><span class="tone-num">60</span><span class="tone-hex">#4aa25e</span></li>
+          <li class="tone" style="background: #65be78; color: #1d1d1b"><span class="tone-num">70</span><span class="tone-hex">#65be78</span></li>
+          <li class="tone" style="background: #81da92; color: #1d1d1b"><span class="tone-num">80</span><span class="tone-hex">#81da92</span></li>
+          <li class="tone" style="background: #9df6ac; color: #1d1d1b"><span class="tone-num">90</span><span class="tone-hex">#9df6ac</span></li>
+          <li class="tone" style="background: #c4ffcc; color: #1d1d1b"><span class="tone-num">95</span><span class="tone-hex">#c4ffcc</span></li>
+          <li class="tone" style="background: #f4fff5; color: #1d1d1b"><span class="tone-num">99</span><span class="tone-hex">#f4fff5</span></li>
+          <li class="tone" style="background: #ffffff; color: #1d1d1b"><span class="tone-num">100</span><span class="tone-hex">#ffffff</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="roles-title">
+    <h2 id="roles-title">每個顏色用在哪裡</h2>
+    <p class="section-note">畫面只用這些角色，不直接寫色碼。深色模式不是把顏色反過來，而是取同一個色階裡較深或較淺的 tone。</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>角色</th><th>淺色</th><th>深色</th><th>用途</th></tr></thead>
+        <tbody>
+          <tr><td><code>primary</code></td><td><span class="role-swatch" style="background: #485d8f"></span><code>#485d8f</code></td><td><span class="role-swatch" style="background: #b3c5fe"></span><code>#b3c5fe</code></td><td>主要操作與目前所在的導覽項目</td></tr>
+          <tr><td><code>on-primary</code></td><td><span class="role-swatch" style="background: #ffffff"></span><code>#ffffff</code></td><td><span class="role-swatch" style="background: #10305c"></span><code>#10305c</code></td><td>主色上的文字與圖示</td></tr>
+          <tr><td><code>primary-container</code></td><td><span class="role-swatch" style="background: #dae2ff"></span><code>#dae2ff</code></td><td><span class="role-swatch" style="background: #2e4675"></span><code>#2e4675</code></td><td>選取或強調的狀態</td></tr>
+          <tr><td><code>on-primary-container</code></td><td><span class="role-swatch" style="background: #001b3d"></span><code>#001b3d</code></td><td><span class="role-swatch" style="background: #dae2ff"></span><code>#dae2ff</code></td><td>容器上的文字</td></tr>
+          <tr><td><code>secondary-container</code></td><td><span class="role-swatch" style="background: #dae2ff"></span><code>#dae2ff</code></td><td><span class="role-swatch" style="background: #3e465f"></span><code>#3e465f</code></td><td>篩選、切換這類輔助控制的選取狀態</td></tr>
+          <tr><td><code>on-secondary-container</code></td><td><span class="role-swatch" style="background: #111b31"></span><code>#111b31</code></td><td><span class="role-swatch" style="background: #dae2ff"></span><code>#dae2ff</code></td><td>輔助容器上的文字</td></tr>
+          <tr><td><code>surface</code></td><td><span class="role-swatch" style="background: #f8f9ff"></span><code>#f8f9ff</code></td><td><span class="role-swatch" style="background: #11131b"></span><code>#11131b</code></td><td>頁面底色</td></tr>
+          <tr><td><code>surface-container</code></td><td><span class="role-swatch" style="background: #ebedf9"></span><code>#ebedf9</code></td><td><span class="role-swatch" style="background: #1d1f27"></span><code>#1d1f27</code></td><td>區塊與卡片的底色</td></tr>
+          <tr><td><code>surface-container-highest</code></td><td><span class="role-swatch" style="background: #dfe2ed"></span><code>#dfe2ed</code></td><td><span class="role-swatch" style="background: #32343d"></span><code>#32343d</code></td><td>最上層的區塊底色</td></tr>
+          <tr><td><code>on-surface</code></td><td><span class="role-swatch" style="background: #191b23"></span><code>#191b23</code></td><td><span class="role-swatch" style="background: #dfe2ed"></span><code>#dfe2ed</code></td><td>主要文字</td></tr>
+          <tr><td><code>on-surface-variant</code></td><td><span class="role-swatch" style="background: #434653"></span><code>#434653</code></td><td><span class="role-swatch" style="background: #c3c6d5"></span><code>#c3c6d5</code></td><td>次要文字</td></tr>
+          <tr><td><code>outline</code></td><td><span class="role-swatch" style="background: #737784"></span><code>#737784</code></td><td><span class="role-swatch" style="background: #8d909e"></span><code>#8d909e</code></td><td>輸入框邊線</td></tr>
+          <tr><td><code>outline-variant</code></td><td><span class="role-swatch" style="background: #c3c6d5"></span><code>#c3c6d5</code></td><td><span class="role-swatch" style="background: #434653"></span><code>#434653</code></td><td>分隔線（裝飾，不要求對比）</td></tr>
+          <tr><td><code>error</code></td><td><span class="role-swatch" style="background: #b4271f"></span><code>#b4271f</code></td><td><span class="role-swatch" style="background: #ffb4a5"></span><code>#ffb4a5</code></td><td>錯誤</td></tr>
+          <tr><td><code>error-container</code></td><td><span class="role-swatch" style="background: #ffdad3"></span><code>#ffdad3</code></td><td><span class="role-swatch" style="background: #93000b"></span><code>#93000b</code></td><td>錯誤訊息底色</td></tr>
+          <tr><td><code>sale</code></td><td><span class="role-swatch" style="background: #ba1920"></span><code>#ba1920</code></td><td><span class="role-swatch" style="background: #ffb4a8"></span><code>#ffb4a8</code></td><td>特價（台灣購物慣例：紅）</td></tr>
+          <tr><td><code>in-stock</code></td><td><span class="role-swatch" style="background: #026d2f"></span><code>#026d2f</code></td><td><span class="role-swatch" style="background: #81da92"></span><code>#81da92</code></td><td>有貨（綠）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="contrast-title">
+    <h2 id="contrast-title">看不看得清楚</h2>
+    <p class="section-note">WCAG 2.x AA：一般文字至少 4.5:1，大字與輸入框邊線、有意義的圖示至少 3:1。數字由 color-check.mjs 計算。</p>
+    <div class="theme-tables">
+      <div>
+        <h3>淺色</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>樣本</th><th>文字</th><th>底色</th><th>對比</th><th>門檻</th><th>結果</th></tr></thead>
+            <tbody>
+          <tr><td><span class="sample" style="background: #485d8f; color: #ffffff">Aa 文字</span></td><td><code>on-primary</code></td><td><code>primary</code></td><td class="num">6.49:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #dae2ff; color: #001b3d">Aa 文字</span></td><td><code>on-primary-container</code></td><td><code>primary-container</code></td><td class="num">13.32:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #565e78; color: #ffffff">Aa 文字</span></td><td><code>on-secondary</code></td><td><code>secondary</code></td><td class="num">6.43:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #dae2ff; color: #111b31">Aa 文字</span></td><td><code>on-secondary-container</code></td><td><code>secondary-container</code></td><td class="num">13.31:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #7d516b; color: #ffffff">Aa 文字</span></td><td><code>on-tertiary</code></td><td><code>tertiary</code></td><td class="num">6.44:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #ffd8ed; color: #330c26">Aa 文字</span></td><td><code>on-tertiary-container</code></td><td><code>tertiary-container</code></td><td class="num">13.34:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #b4271f; color: #ffffff">Aa 文字</span></td><td><code>on-error</code></td><td><code>error</code></td><td class="num">6.46:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #ffdad3; color: #380c00">Aa 文字</span></td><td><code>on-error-container</code></td><td><code>error-container</code></td><td class="num">13.29:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #ba1920; color: #ffffff">Aa 文字</span></td><td><code>on-sale</code></td><td><code>sale</code></td><td class="num">6.47:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #ffdad4; color: #3b0a00">Aa 文字</span></td><td><code>on-sale-container</code></td><td><code>sale-container</code></td><td class="num">13.2:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #026d2f; color: #ffffff">Aa 文字</span></td><td><code>on-in-stock</code></td><td><code>in-stock</code></td><td class="num">6.5:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #9df6ac; color: #002105">Aa 文字</span></td><td><code>on-in-stock-container</code></td><td><code>in-stock-container</code></td><td class="num">13.29:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #f8f9ff; color: #191b23">Aa 文字</span></td><td><code>on-surface</code></td><td><code>surface</code></td><td class="num">16.35:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #ffffff; color: #191b23">Aa 文字</span></td><td><code>on-surface</code></td><td><code>surface-container-lowest</code></td><td class="num">17.18:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #f1f3ff; color: #191b23">Aa 文字</span></td><td><code>on-surface</code></td><td><code>surface-container-low</code></td><td class="num">15.55:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #ebedf9; color: #191b23">Aa 文字</span></td><td><code>on-surface</code></td><td><code>surface-container</code></td><td class="num">14.74:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #e5e8f3; color: #191b23">Aa 文字</span></td><td><code>on-surface</code></td><td><code>surface-container-high</code></td><td class="num">14.05:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #dfe2ed; color: #191b23">Aa 文字</span></td><td><code>on-surface</code></td><td><code>surface-container-highest</code></td><td class="num">13.28:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #f8f9ff; color: #434653">Aa 文字</span></td><td><code>on-surface-variant</code></td><td><code>surface</code></td><td class="num">8.92:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #dfe2ed; color: #434653">Aa 文字</span></td><td><code>on-surface-variant</code></td><td><code>surface-container-highest</code></td><td class="num">7.25:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #2e3039; color: #eef0fc">Aa 文字</span></td><td><code>inverse-on-surface</code></td><td><code>inverse-surface</code></td><td class="num">11.58:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #f8f9ff; color: #485d8f">Aa 文字</span></td><td><code>primary</code></td><td><code>surface</code></td><td class="num">6.17:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #f8f9ff; color: #ba1920">Aa 文字</span></td><td><code>sale</code></td><td><code>surface</code></td><td class="num">6.15:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #f8f9ff; color: #026d2f">Aa 文字</span></td><td><code>in-stock</code></td><td><code>surface</code></td><td class="num">6.19:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #f8f9ff; color: #737784">Aa 文字</span></td><td><code>outline</code></td><td><code>surface</code></td><td class="num">4.25:1</td><td>3:1 非文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3>深色</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>樣本</th><th>文字</th><th>底色</th><th>對比</th><th>門檻</th><th>結果</th></tr></thead>
+            <tbody>
+          <tr><td><span class="sample" style="background: #b3c5fe; color: #10305c">Aa 文字</span></td><td><code>on-primary</code></td><td><code>primary</code></td><td class="num">7.71:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #2e4675; color: #dae2ff">Aa 文字</span></td><td><code>on-primary-container</code></td><td><code>primary-container</code></td><td class="num">7.25:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #bec6e3; color: #273047">Aa 文字</span></td><td><code>on-secondary</code></td><td><code>secondary</code></td><td class="num">7.74:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #3e465f; color: #dae2ff">Aa 文字</span></td><td><code>on-secondary-container</code></td><td><code>secondary-container</code></td><td class="num">7.26:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #ebb8d5; color: #4b223b">Aa 文字</span></td><td><code>on-tertiary</code></td><td><code>tertiary</code></td><td class="num">7.76:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #643953; color: #ffd8ed">Aa 文字</span></td><td><code>on-tertiary-container</code></td><td><code>tertiary-container</code></td><td class="num">7.24:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #ffb4a5; color: #690000">Aa 文字</span></td><td><code>on-error</code></td><td><code>error</code></td><td class="num">7.7:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #93000b; color: #ffdad3">Aa 文字</span></td><td><code>on-error-container</code></td><td><code>error-container</code></td><td class="num">7.22:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #ffb4a8; color: #690007">Aa 文字</span></td><td><code>on-sale</code></td><td><code>sale</code></td><td class="num">7.7:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #930012; color: #ffdad4">Aa 文字</span></td><td><code>on-sale-container</code></td><td><code>sale-container</code></td><td class="num">7.22:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #81da92; color: #003915">Aa 文字</span></td><td><code>on-in-stock</code></td><td><code>in-stock</code></td><td class="num">7.75:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #005321; color: #9df6ac">Aa 文字</span></td><td><code>on-in-stock-container</code></td><td><code>in-stock-container</code></td><td class="num">7.18:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #11131b; color: #dfe2ed">Aa 文字</span></td><td><code>on-surface</code></td><td><code>surface</code></td><td class="num">14.34:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #0b0e17; color: #dfe2ed">Aa 文字</span></td><td><code>on-surface</code></td><td><code>surface-container-lowest</code></td><td class="num">14.91:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #191b23; color: #dfe2ed">Aa 文字</span></td><td><code>on-surface</code></td><td><code>surface-container-low</code></td><td class="num">13.28:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #1d1f27; color: #dfe2ed">Aa 文字</span></td><td><code>on-surface</code></td><td><code>surface-container</code></td><td class="num">12.71:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #272a32; color: #dfe2ed">Aa 文字</span></td><td><code>on-surface</code></td><td><code>surface-container-high</code></td><td class="num">11.1:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #32343d; color: #dfe2ed">Aa 文字</span></td><td><code>on-surface</code></td><td><code>surface-container-highest</code></td><td class="num">9.59:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #11131b; color: #c3c6d5">Aa 文字</span></td><td><code>on-surface-variant</code></td><td><code>surface</code></td><td class="num">10.91:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #32343d; color: #c3c6d5">Aa 文字</span></td><td><code>on-surface-variant</code></td><td><code>surface-container-highest</code></td><td class="num">7.29:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #dfe2ed; color: #2e3039">Aa 文字</span></td><td><code>inverse-on-surface</code></td><td><code>inverse-surface</code></td><td class="num">10.16:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #11131b; color: #b3c5fe">Aa 文字</span></td><td><code>primary</code></td><td><code>surface</code></td><td class="num">10.89:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #11131b; color: #ffb4a8">Aa 文字</span></td><td><code>sale</code></td><td><code>surface</code></td><td class="num">10.9:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #11131b; color: #81da92">Aa 文字</span></td><td><code>in-stock</code></td><td><code>surface</code></td><td class="num">10.93:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #11131b; color: #8d909e">Aa 文字</span></td><td><code>outline</code></td><td><code>surface</code></td><td class="num">5.84:1</td><td>3:1 非文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="cvd-title">
+    <h2 id="cvd-title">色盲的人看得出差別嗎</h2>
+    <p class="section-note">模擬紅色盲、綠色盲、藍色盲看到的樣子，比較兩個顏色的色差（CIEDE2000）：20 以上分得出來，10 到 20 勉強，10 以下分不出來。這是常用的經驗值。</p>
+    <div class="panel">
+      <div class="cvd-row">
+        <p class="cvd-title">淺色：sale ／ in-stock　<span class="tag tag--fail">分不出來</span></p>
+        <div class="cvd-grid">
+          <div class="cvd-cell"><p class="cvd-label">一般視覺</p><div class="cvd-pair"><span style="background: #ba1920"></span><span style="background: #026d2f"></span></div><p class="cvd-delta">色差 64.2</p><span class="tag tag--pass">分得出來</span></div>
+          <div class="cvd-cell"><p class="cvd-label">紅色盲</p><div class="cvd-pair"><span style="background: #51481e"></span><span style="background: #6e6229"></span></div><p class="cvd-delta">色差 9.7</p><span class="tag tag--fail">分不出來</span></div>
+          <div class="cvd-cell"><p class="cvd-label">綠色盲</p><div class="cvd-pair"><span style="background: #776a17"></span><span style="background: #635b34"></span></div><p class="cvd-delta">色差 10</p><span class="tag tag--weak">勉強</span></div>
+          <div class="cvd-cell"><p class="cvd-label">藍色盲</p><div class="cvd-pair"><span style="background: #cd001f"></span><span style="background: #006b5f"></span></div><p class="cvd-delta">色差 57.5</p><span class="tag tag--pass">分得出來</span></div>
+        </div>
+      </div>
+      <div class="cvd-row">
+        <p class="cvd-title">深色：sale ／ in-stock　<span class="tag tag--fail">分不出來</span></p>
+        <div class="cvd-grid">
+          <div class="cvd-cell"><p class="cvd-label">一般視覺</p><div class="cvd-pair"><span style="background: #ffb4a8"></span><span style="background: #81da92"></span></div><p class="cvd-delta">色差 48.5</p><span class="tag tag--pass">分得出來</span></div>
+          <div class="cvd-cell"><p class="cvd-label">紅色盲</p><div class="cvd-pair"><span style="background: #c4bea7"></span><span style="background: #dccc8d"></span></div><p class="cvd-delta">色差 11</p><span class="tag tag--weak">勉強</span></div>
+          <div class="cvd-cell"><p class="cvd-label">綠色盲</p><div class="cvd-pair"><span style="background: #d6cca7"></span><span style="background: #cec396"></span></div><p class="cvd-delta">色差 3.2</p><span class="tag tag--fail">分不出來</span></div>
+          <div class="cvd-cell"><p class="cvd-label">藍色盲</p><div class="cvd-pair"><span style="background: #ffaab1"></span><span style="background: #73d7c7"></span></div><p class="cvd-delta">色差 50</p><span class="tag tag--pass">分得出來</span></div>
+        </div>
+      </div>
+      <p class="cue">非顏色線索：特價寫出「特價」並畫掉原價，有貨寫出「有貨」，不只靠紅綠。</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="preview-title">
+    <h2 id="preview-title">實際看起來</h2>
+    <p class="section-note">同一個畫面，只換角色的值。範例資料僅供比較。</p>
+    <div class="previews">
+      <div class="preview--light">
+        <p class="preview-label">淺色</p>
+        <!-- preview:start -->
+        <div class="demo">
+          <div class="demo-bar"><p class="demo-title">購物車</p><span class="demo-link">編輯</span></div>
+          <div class="demo-chips"><span class="demo-chip demo-chip--on">全部</span><span class="demo-chip">廚房</span><span class="demo-chip">餐桌</span></div>
+          <ul class="demo-list">
+            <li class="demo-row"><span><span class="demo-name">亞麻餐墊</span> <span class="demo-sub">2 入</span></span><span class="demo-price">420</span><span class="demo-sub">餐桌</span><span class="demo-sale">特價（原價 <s>560</s>）</span></li>
+            <li class="demo-row"><span><span class="demo-name">手沖濾杯</span> <span class="demo-sub">陶瓷</span></span><span class="demo-price">680</span><span class="demo-sub">廚房</span><span class="demo-instock">有貨</span></li>
+          </ul>
+          <p class="demo-error">庫存暫時無法更新，稍後會自動重試。</p>
+          <div class="demo-input">搜尋商品名稱</div>
+          <div class="demo-actions"><button class="demo-button" type="button">去結帳</button><button class="demo-button demo-button--tonal" type="button">繼續購物</button></div>
+        </div>
+        <!-- preview:end -->
+      </div>
+      <div class="preview--dark">
+        <p class="preview-label">深色</p>
+        <!-- preview:start -->
+        <div class="demo">
+          <div class="demo-bar"><p class="demo-title">購物車</p><span class="demo-link">編輯</span></div>
+          <div class="demo-chips"><span class="demo-chip demo-chip--on">全部</span><span class="demo-chip">廚房</span><span class="demo-chip">餐桌</span></div>
+          <ul class="demo-list">
+            <li class="demo-row"><span><span class="demo-name">亞麻餐墊</span> <span class="demo-sub">2 入</span></span><span class="demo-price">420</span><span class="demo-sub">餐桌</span><span class="demo-sale">特價（原價 <s>560</s>）</span></li>
+            <li class="demo-row"><span><span class="demo-name">手沖濾杯</span> <span class="demo-sub">陶瓷</span></span><span class="demo-price">680</span><span class="demo-sub">廚房</span><span class="demo-instock">有貨</span></li>
+          </ul>
+          <p class="demo-error">庫存暫時無法更新，稍後會自動重試。</p>
+          <div class="demo-input">搜尋商品名稱</div>
+          <div class="demo-actions"><button class="demo-button" type="button">去結帳</button><button class="demo-button demo-button--tonal" type="button">繼續購物</button></div>
+        </div>
+        <!-- preview:end -->
+      </div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>

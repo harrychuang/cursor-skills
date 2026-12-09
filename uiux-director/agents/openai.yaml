@@ -1,0 +1,7 @@
+interface:
+  display_name: "UI/UX 設計總監"
+  short_description: "產品團隊的設計總監，PM、設計師、工程師都能用：會依角色調整說法、只讓負責的人定案、為新加入的人寫交接，也能直接回答設計問題。幫 PM 釐清 TA 與產品目的、把 PM 喜歡的參考畫面拆成量得出來的做法、定出有設計概念、設計原則、字體計畫與識別點的方向（包含畫面與元件怎麼動）、做完畫面自己檢查視覺工藝與動效、健檢體驗（可讓 AI 扮演 persona 實際操作），並在方向還能改的時候把團隊的設計師帶進來做決定。做畫面、加頁面、加功能時不用點名也會照設計方向做"
+  default_prompt: "使用 $uiux-director 協助這個產品。先判斷要用哪個模式（discover、build、review、fix、feature-change、designer-check、handoff），並把決定寫進 product-design/："
+
+policy:
+  allow_implicit_invocation: true

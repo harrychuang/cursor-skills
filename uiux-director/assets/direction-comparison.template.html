@@ -1,0 +1,1234 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>設計方向比較</title>
+<!--
+uiux-director › direction comparison page template.
+Copy to the target project as product-design/direction-comparison.html and fill it in.
+
+How to fill:
+- Write every visible text in the document language recorded in DECISION_LOG.md; set <html lang> to match. This template's text is Traditional Chinese.
+- Show two or three candidates. Delete the third <section class="candidate"> when there are two.
+- After the candidates, list the product's drafted design principles: three to five, in priority order, each with its name, what it chooses and what it gives up, its reason, and where it shows in the demos (references/design-principles.md). They are the same for every candidate. The demos stay first on the page; keep the line in the page header that links down to the principles. Once the PM has answered about them, bring the wording in line with what was recorded and replace （草稿） in the heading with the date; leave （草稿） while they are unconfirmed.
+- Each candidate's header shows its name, a stance tag (穩健 for the steadier option, 大膽 for the bolder one; at least one of each), a one-sentence design concept, and one or two signature elements (references/visual-craft.md › Concept And Signature).
+- Each candidate is one CSS block (.candidate--a, .candidate--b, .candidate--c) holding its --md-sys-* values and the --md-comp-* slots that alias them, including the motion duration and easing tokens it uses.
+- Every demo shows the same content and the same primary action. Each demo has its own markup between its "demo:start" and "demo:end" comments and chooses its own composition: what leads, how the content is grouped, how the key figure is shown. At least one candidate differs from the others in composition, and candidates never differ in hue alone.
+- Demo markup and demo CSS use only var(--md-sys-*) and var(--md-comp-*) for color, type, spacing, shape, and motion: no hex values, no --md-ref-*, no literal durations or easing curves (a 0s step for visibility is structure), and no px values except the demo's width and 1px hairlines. Relative units for structure (em, %, fr), font weights, and calc() over tokens are fine.
+- Each demo plays one change that belongs to the core task when the viewer presses its primary action, in that candidate's own motion (references/motion-design.md): entering and leaving have separate --md-comp-* slots, and leaving is never longer than entering. The three examples open the same "add" panel as an inline panel, a bottom sheet, and a full-screen step. Replace them with the change that matters in this product, and list each candidate's motion character under 動效.
+- Nothing moves until the viewer presses something: no entrance animation, no autoplay, no loop. Every transition names the properties it animates, never the "all" keyword, and uses transform, opacity, or, for an expanding panel, grid-template-rows. With reduce-motion on, the change happens at once. A layer above the screen is separated by a surface tone, not by a translucent scrim.
+- The script at the end of the page does two things: it switches a demo between closed and open, and it writes under each candidate which typeface this computer is showing (references/typeface-plan.md › Showing The Typeface Before It Is Chosen). Keep every duration and curve in the CSS tokens, and add no other script. The sentences the script writes are visible text: translate them with the rest of the page.
+- Keep the two "去掉顏色看" / "恢復顏色" links. Opening the page with #no-color at the end of the address shows the candidates in greyscale; they must still be told apart. Look at that view before showing the page to the PM.
+- Replace the example demos with the PM's own core-task screen (existing product), or with the core-task screen drafted from PRODUCT_BRIEF.md using realistic, uneven domain content (0-to-1). Label sample data as sample data.
+- Every candidate lists at least two real reference products from the research, each with its source URL, what to borrow, and what not to borrow. Link to sources; embed third-party images only when the PM supplied them.
+- No external resources: no font service, no CDN scripts or styles. A typeface shows for real only when the computer that opens the page has it installed, or when its files are in product-design/fonts/ and an @font-face rule in this page loads them by relative path (fonts/<file>). Never add a font file without asking the PM, with its size and license in the question.
+- In each of the two font stacks, put the intended faces first (a Latin or figure face when there is one, then the Chinese face) and the fallbacks for each platform after them; always name the Chinese fallbacks, because the generic family at the end does not choose them. Each candidate's 字型 row names the intended faces with the reason, each name spelled as in the stack and inside <span data-face> (one face for both roles), <span data-face="brand">, or <span data-face="plain">; system-ui and other generic families are named in words, not marked. The 這台電腦顯示 row under it is written by the page when it is opened: it says whether this computer has each marked face and which face stands in when it does not, so leave its text as it is. When a candidate is about a kind of typeface and that row reports a stand-in of another kind, fix the stack before showing the page.
+- Do not use the M3 baseline primary color or the M3 default typeface unless the direction records evidence or the PM's choice (see references/md3-token-method.md).
+- Long names: the list and grouped examples truncate them with an ellipsis; the large-type example wraps them, so enlarged text is never cut off.
+- The three examples below show one shopping cart three ways: list-led, grouped, and summary-led. Replace all of them, values and markup.
+- After the PM chooses, fill the dated line marked "chosen" in the page header and remove the comment marks around it (references/design-direction.md › Let the PM choose, step 5).
+-->
+<style>
+  :root {
+    color-scheme: light;
+    --page-bg: #f4f4f1;
+    --page-surface: #ffffff;
+    --page-text: #1d1d1b;
+    --page-muted: #5b5b56;
+    --page-line: #deded8;
+    --page-notice-bg: #fff4d6;
+    --page-notice-text: #5a4300;
+    --page-font: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--page-bg);
+    color: var(--page-text);
+    font-family: var(--page-font);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .page { max-width: 1440px; margin: 0 auto; padding: 32px 32px 48px; }
+
+  .page-header { max-width: 760px; margin-bottom: 24px; }
+  .page-header .eyebrow { margin: 0 0 4px; color: var(--page-muted); font-size: 13px; }
+  .page-header h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.3; }
+  .page-header p { margin: 0 0 8px; }
+
+  .notice {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: var(--page-notice-bg);
+    color: var(--page-notice-text);
+    font-size: 14px;
+  }
+
+  .principles { margin-top: 24px; padding: 20px; border-radius: 12px; background: var(--page-surface); }
+  .principles h2 { margin: 0 0 4px; font-size: 18px; line-height: 1.35; }
+  .principles-lead { max-width: 760px; margin: 0 0 16px; color: var(--page-muted); font-size: 14px; }
+  .principle-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 20px 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: principle;
+  }
+  .principle-list li { min-width: 0; counter-increment: principle; }
+  .principle-list h3 { margin: 0 0 4px; font-size: 16px; line-height: 1.4; }
+  .principle-list h3::before { content: counter(principle); margin-right: 8px; color: var(--page-muted); font-weight: 400; }
+  .principle-list p { margin: 0 0 8px; }
+  .principle-list dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; font-size: 14px; }
+  .principle-list dt { color: var(--page-muted); }
+  .principle-list dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+  .candidates {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 24px;
+    align-items: start;
+  }
+
+  .candidate {
+    background: var(--page-surface);
+    border-radius: 12px;
+    padding: 20px;
+    min-width: 0;
+  }
+
+  .candidate-head .label { margin: 0; color: var(--page-muted); font-size: 13px; }
+  .candidate-head h2 { margin: 2px 0 4px; font-size: 20px; line-height: 1.35; }
+  .candidate-head .concept { margin: 0 0 8px; }
+  .candidate-head .signature { margin: 0 0 16px; font-size: 14px; }
+  .candidate-head .signature span { color: var(--page-muted); margin-right: 8px; }
+
+  .stance { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 4px; font-size: 12px; line-height: 20px; }
+  .stance--steady { background: var(--page-bg); color: var(--page-text); }
+  .stance--bold { background: var(--page-text); color: var(--page-surface); }
+
+  .frame-label { margin: 0 0 8px; color: var(--page-muted); font-size: 13px; }
+
+  .demo-frame { margin-bottom: 20px; }
+  .demo-mat { padding: 12px; border-radius: 8px; background: var(--page-bg); }
+
+  .color-toggle a, .to-principles a { color: var(--page-text); font-weight: 600; }
+  .page:target .color-toggle--off,
+  .page:not(:target) .color-toggle--on { display: none; }
+  .page:target .candidates { filter: grayscale(1); }
+
+  .facts { margin: 0 0 16px; }
+  .facts h3, .refs h3 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    color: var(--page-muted);
+    font-weight: 600;
+  }
+  .facts dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 4px 12px;
+    margin: 0;
+    font-size: 14px;
+  }
+  .facts dt { color: var(--page-muted); }
+  .facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .facts dd[data-typeface-substitute] { font-weight: 600; }
+
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
+  .swatches li { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  .swatch { width: 20px; height: 20px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--page-line); }
+
+  .refs ul { margin: 0; padding: 0; list-style: none; }
+  .refs li { padding: 10px 0; border-top: 1px solid var(--page-line); font-size: 14px; }
+  .refs li:first-child { border-top: 0; padding-top: 0; }
+  .refs a { color: var(--page-text); font-weight: 600; }
+  .refs p { margin: 2px 0 0; color: var(--page-muted); }
+
+  .how-to-choose { max-width: 760px; margin-top: 32px; }
+  .how-to-choose h2 { font-size: 18px; margin: 0 0 8px; }
+  .how-to-choose p { margin: 0 0 8px; }
+
+  .chosen { margin: 8px 0 0; font-weight: 600; }
+
+  @media (max-width: 599px) {
+    .page { padding: 20px 16px 32px; }
+    .candidate, .principles { padding: 16px; }
+    .demo-mat { padding: 8px; }
+  }
+
+  @media (max-width: 399px) {
+    .page { padding: 16px 12px 32px; }
+    .candidate, .principles { padding: 12px; }
+    .demo-mat { padding: 4px; }
+  }
+
+  /* ---------- Shared M3 scales (the same for every candidate) ---------- */
+  .candidate {
+    --md-sys-spacing-gap-stack-2xs: 4px;
+    --md-sys-spacing-gap-stack-xs: 8px;
+    --md-sys-spacing-gap-stack-sm: 12px;
+    --md-sys-spacing-gap-stack-md: 16px;
+    --md-sys-spacing-gap-stack-xl: 24px;
+    --md-sys-spacing-gap-stack-2xl: 32px;
+    --md-sys-spacing-inset-vertical-2xs: 4px;
+    --md-sys-spacing-inset-vertical-xs: 8px;
+    --md-sys-spacing-inset-vertical-sm: 12px;
+    --md-sys-spacing-inset-vertical-md: 16px;
+    --md-sys-spacing-inset-vertical-lg: 20px;
+    --md-sys-spacing-inset-horizontal-sm: 12px;
+    --md-sys-spacing-inset-horizontal-md: 16px;
+    --md-sys-shape-corner-extra-small: 4px;
+    --md-sys-shape-corner-small: 8px;
+    --md-sys-shape-corner-medium: 12px;
+    --md-sys-shape-corner-large: 16px;
+    --md-sys-shape-corner-full: 999px;
+    --md-sys-state-hover-state-layer-opacity: 8%;
+    --md-sys-state-pressed-state-layer-opacity: 10%;
+  }
+
+  /* ---------- Candidate A (list-led, compact, sharp): example values, replace ---------- */
+  .candidate--a {
+    --md-sys-color-primary: #1f3a68;
+    --md-sys-color-on-primary: #ffffff;
+    --md-sys-color-surface: #fbfbfc;
+    --md-sys-color-surface-container: #eef0f4;
+    --md-sys-color-on-surface: #191c21;
+    --md-sys-color-on-surface-variant: #4a4f58;
+    --md-sys-color-outline-variant: #d3d6dd;
+    --md-sys-color-sale: #c62828;
+    --md-sys-color-in-stock: #1b7a3a;
+    --md-sys-typescale-plain-font: system-ui, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    --md-sys-typescale-brand-font: system-ui, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    --md-sys-typescale-title-medium-size: 16px;
+    --md-sys-typescale-title-medium-line-height: 24px;
+    --md-sys-typescale-body-medium-size: 14px;
+    --md-sys-typescale-body-medium-line-height: 20px;
+    --md-sys-typescale-label-medium-size: 12px;
+    --md-sys-typescale-label-medium-line-height: 16px;
+    --md-sys-typescale-label-large-size: 14px;
+    --md-sys-typescale-label-large-line-height: 20px;
+    --md-sys-motion-duration-short2: 100ms;
+    --md-sys-motion-duration-short3: 150ms;
+    --md-sys-motion-duration-short4: 200ms;
+    --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+    --md-sys-motion-easing-standard-accelerate: cubic-bezier(0.3, 0, 1, 1);
+
+    --md-comp-screen-shape: var(--md-sys-shape-corner-extra-small);
+    --md-comp-screen-padding-vertical: var(--md-sys-spacing-inset-vertical-sm);
+    --md-comp-screen-padding-horizontal: var(--md-sys-spacing-inset-horizontal-md);
+    --md-comp-section-gap: var(--md-sys-spacing-gap-stack-md);
+    --md-comp-screen-title-size: var(--md-sys-typescale-title-medium-size);
+    --md-comp-screen-title-line-height: var(--md-sys-typescale-title-medium-line-height);
+    --md-comp-body-text-size: var(--md-sys-typescale-body-medium-size);
+    --md-comp-body-text-line-height: var(--md-sys-typescale-body-medium-line-height);
+    --md-comp-supporting-text-size: var(--md-sys-typescale-label-medium-size);
+    --md-comp-supporting-text-line-height: var(--md-sys-typescale-label-medium-line-height);
+    --md-comp-button-label-size: var(--md-sys-typescale-label-large-size);
+    --md-comp-button-label-line-height: var(--md-sys-typescale-label-large-line-height);
+    --md-comp-list-item-padding-vertical: var(--md-sys-spacing-inset-vertical-2xs);
+    --md-comp-list-item-gap: var(--md-sys-spacing-gap-stack-xs);
+    --md-comp-filled-button-shape: var(--md-sys-shape-corner-extra-small);
+    --md-comp-filled-button-padding-vertical: var(--md-sys-spacing-inset-vertical-xs);
+    --md-comp-field-shape: var(--md-sys-shape-corner-extra-small);
+    --md-comp-press-duration: var(--md-sys-motion-duration-short2);
+    --md-comp-press-easing: var(--md-sys-motion-easing-standard);
+    --md-comp-add-panel-enter-duration: var(--md-sys-motion-duration-short4);
+    --md-comp-add-panel-enter-easing: var(--md-sys-motion-easing-standard);
+    --md-comp-add-panel-exit-duration: var(--md-sys-motion-duration-short3);
+    --md-comp-add-panel-exit-easing: var(--md-sys-motion-easing-standard-accelerate);
+  }
+
+  /* ---------- Candidate B (grouped, regular, round): example values, replace ---------- */
+  .candidate--b {
+    --md-sys-color-primary: #24525a;
+    --md-sys-color-on-primary: #ffffff;
+    --md-sys-color-surface: #fcfcfa;
+    --md-sys-color-surface-container: #eff1ee;
+    --md-sys-color-surface-container-highest: #e1e5e0;
+    --md-sys-color-on-surface: #1b1d1b;
+    --md-sys-color-on-surface-variant: #4c514e;
+    --md-sys-color-outline-variant: #d5d9d5;
+    --md-sys-color-sale: #c3261f;
+    --md-sys-color-in-stock: #237a43;
+    --md-sys-typescale-plain-font: system-ui, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    --md-sys-typescale-brand-font: system-ui, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    --md-sys-typescale-headline-large-size: 32px;
+    --md-sys-typescale-headline-large-line-height: 40px;
+    --md-sys-typescale-title-large-size: 22px;
+    --md-sys-typescale-title-large-line-height: 28px;
+    --md-sys-typescale-body-large-size: 16px;
+    --md-sys-typescale-body-large-line-height: 24px;
+    --md-sys-typescale-label-medium-size: 12px;
+    --md-sys-typescale-label-medium-line-height: 16px;
+    --md-sys-motion-duration-short2: 100ms;
+    --md-sys-motion-duration-short4: 200ms;
+    --md-sys-motion-duration-medium2: 300ms;
+    --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+    --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+    --md-sys-motion-easing-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+
+    --md-comp-screen-shape: var(--md-sys-shape-corner-large);
+    --md-comp-screen-padding-vertical: var(--md-sys-spacing-inset-vertical-lg);
+    --md-comp-screen-padding-horizontal: var(--md-sys-spacing-inset-horizontal-md);
+    --md-comp-section-gap: var(--md-sys-spacing-gap-stack-xl);
+    --md-comp-screen-title-size: var(--md-sys-typescale-title-large-size);
+    --md-comp-screen-title-line-height: var(--md-sys-typescale-title-large-line-height);
+    --md-comp-body-text-size: var(--md-sys-typescale-body-large-size);
+    --md-comp-body-text-line-height: var(--md-sys-typescale-body-large-line-height);
+    --md-comp-supporting-text-size: var(--md-sys-typescale-label-medium-size);
+    --md-comp-supporting-text-line-height: var(--md-sys-typescale-label-medium-line-height);
+    --md-comp-button-label-size: var(--md-sys-typescale-body-large-size);
+    --md-comp-button-label-line-height: var(--md-sys-typescale-body-large-line-height);
+    --md-comp-total-size: var(--md-sys-typescale-headline-large-size);
+    --md-comp-total-line-height: var(--md-sys-typescale-headline-large-line-height);
+    --md-comp-group-shape: var(--md-sys-shape-corner-medium);
+    --md-comp-group-gap: var(--md-sys-spacing-gap-stack-sm);
+    --md-comp-group-padding-vertical: var(--md-sys-spacing-inset-vertical-sm);
+    --md-comp-group-padding-horizontal: var(--md-sys-spacing-inset-horizontal-sm);
+    --md-comp-group-head-size: var(--md-sys-typescale-body-large-size);
+    --md-comp-group-head-line-height: var(--md-sys-typescale-body-large-line-height);
+    --md-comp-list-item-padding-vertical: var(--md-sys-spacing-inset-vertical-xs);
+    --md-comp-list-item-gap: var(--md-sys-spacing-gap-stack-xs);
+    --md-comp-filled-button-shape: var(--md-sys-shape-corner-full);
+    --md-comp-filled-button-padding-vertical: var(--md-sys-spacing-inset-vertical-sm);
+    --md-comp-field-shape: var(--md-sys-shape-corner-full);
+    --md-comp-add-panel-shape: var(--md-sys-shape-corner-large);
+    --md-comp-add-panel-container-color: var(--md-sys-color-surface-container-highest);
+    --md-comp-press-duration: var(--md-sys-motion-duration-short2);
+    --md-comp-press-easing: var(--md-sys-motion-easing-emphasized);
+    --md-comp-add-panel-enter-duration: var(--md-sys-motion-duration-medium2);
+    --md-comp-add-panel-enter-easing: var(--md-sys-motion-easing-emphasized-decelerate);
+    --md-comp-add-panel-exit-duration: var(--md-sys-motion-duration-short4);
+    --md-comp-add-panel-exit-easing: var(--md-sys-motion-easing-emphasized-accelerate);
+  }
+
+  /* ---------- Candidate C (summary-led, spacious, serif lead): example values, replace ---------- */
+  .candidate--c {
+    --md-sys-color-primary: #7a3e1d;
+    --md-sys-color-on-primary: #ffffff;
+    --md-sys-color-surface: #fdfbf8;
+    --md-sys-color-surface-container: #f3eee8;
+    --md-sys-color-on-surface: #201b17;
+    --md-sys-color-on-surface-variant: #52463e;
+    --md-sys-color-outline-variant: #ddd3ca;
+    --md-sys-color-sale: #b3261e;
+    --md-sys-color-in-stock: #1e6b39;
+    --md-sys-typescale-plain-font: system-ui, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    --md-sys-typescale-brand-font: "Songti TC", "PMingLiU", "Noto Serif TC", serif;
+    --md-sys-typescale-display-small-size: 44px;
+    --md-sys-typescale-display-small-line-height: 52px;
+    --md-sys-typescale-title-large-size: 22px;
+    --md-sys-typescale-title-large-line-height: 28px;
+    --md-sys-typescale-body-large-plus-size: 18px;
+    --md-sys-typescale-body-large-plus-line-height: 30px;
+    --md-sys-typescale-label-large-plus-size: 15px;
+    --md-sys-typescale-label-large-plus-line-height: 22px;
+    --md-sys-motion-duration-short4: 200ms;
+    --md-sys-motion-duration-medium2: 300ms;
+    --md-sys-motion-duration-long1: 450ms;
+    --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+    --md-sys-motion-easing-standard-decelerate: cubic-bezier(0, 0, 0, 1);
+    --md-sys-motion-easing-standard-accelerate: cubic-bezier(0.3, 0, 1, 1);
+
+    --md-comp-screen-shape: var(--md-sys-shape-corner-medium);
+    --md-comp-screen-padding-vertical: var(--md-sys-spacing-inset-vertical-lg);
+    --md-comp-screen-padding-horizontal: var(--md-sys-spacing-inset-horizontal-md);
+    --md-comp-section-gap: var(--md-sys-spacing-gap-stack-2xl);
+    --md-comp-screen-title-size: var(--md-sys-typescale-title-large-size);
+    --md-comp-screen-title-line-height: var(--md-sys-typescale-title-large-line-height);
+    --md-comp-body-text-size: var(--md-sys-typescale-body-large-plus-size);
+    --md-comp-body-text-line-height: var(--md-sys-typescale-body-large-plus-line-height);
+    --md-comp-supporting-text-size: var(--md-sys-typescale-label-large-plus-size);
+    --md-comp-supporting-text-line-height: var(--md-sys-typescale-label-large-plus-line-height);
+    --md-comp-button-label-size: var(--md-sys-typescale-body-large-plus-size);
+    --md-comp-button-label-line-height: var(--md-sys-typescale-body-large-plus-line-height);
+    --md-comp-lead-figure-size: var(--md-sys-typescale-display-small-size);
+    --md-comp-lead-figure-line-height: var(--md-sys-typescale-display-small-line-height);
+    --md-comp-statement-shape: var(--md-sys-shape-corner-small);
+    --md-comp-statement-gap: var(--md-sys-spacing-gap-stack-2xs);
+    --md-comp-statement-padding-vertical: var(--md-sys-spacing-inset-vertical-lg);
+    --md-comp-statement-padding-horizontal: var(--md-sys-spacing-inset-horizontal-md);
+    --md-comp-list-item-padding-vertical: var(--md-sys-spacing-inset-vertical-sm);
+    --md-comp-list-item-gap: var(--md-sys-spacing-gap-stack-sm);
+    --md-comp-filled-button-shape: var(--md-sys-shape-corner-small);
+    --md-comp-filled-button-padding-vertical: var(--md-sys-spacing-inset-vertical-md);
+    --md-comp-field-shape: var(--md-sys-shape-corner-small);
+    --md-comp-add-panel-container-color: var(--md-sys-color-surface);
+    --md-comp-add-panel-travel: var(--md-sys-spacing-gap-stack-md);
+    --md-comp-add-panel-cover-duration: var(--md-sys-motion-duration-short4);
+    --md-comp-press-duration: var(--md-sys-motion-duration-short4);
+    --md-comp-press-easing: var(--md-sys-motion-easing-standard);
+    --md-comp-add-panel-enter-duration: var(--md-sys-motion-duration-long1);
+    --md-comp-add-panel-enter-easing: var(--md-sys-motion-easing-standard-decelerate);
+    --md-comp-add-panel-exit-duration: var(--md-sys-motion-duration-medium2);
+    --md-comp-add-panel-exit-easing: var(--md-sys-motion-easing-standard-accelerate);
+  }
+
+  /* ---------- Demo: uses only var(--md-sys-*) and var(--md-comp-*) ---------- */
+  .swatch--primary { background: var(--md-sys-color-primary); }
+  .swatch--surface-container { background: var(--md-sys-color-surface-container); }
+  .swatch--on-surface { background: var(--md-sys-color-on-surface); }
+  .swatch--sale { background: var(--md-sys-color-sale); }
+  .swatch--in-stock { background: var(--md-sys-color-in-stock); }
+
+  /* Pieces every composition shares */
+  .demo {
+    max-width: 360px;
+    background: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    font-family: var(--md-sys-typescale-plain-font);
+    font-size: var(--md-comp-body-text-size);
+    line-height: var(--md-comp-body-text-line-height);
+    border-radius: var(--md-comp-screen-shape);
+    padding: var(--md-comp-screen-padding-vertical) var(--md-comp-screen-padding-horizontal);
+    display: flex;
+    flex-direction: column;
+    gap: var(--md-comp-section-gap);
+    font-variant-numeric: tabular-nums;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .demo-bar { display: flex; align-items: baseline; justify-content: space-between; gap: var(--md-comp-list-item-gap); }
+  .demo-title {
+    margin: 0;
+    font-family: var(--md-sys-typescale-brand-font);
+    font-size: var(--md-comp-screen-title-size);
+    line-height: var(--md-comp-screen-title-line-height);
+    font-weight: 600;
+  }
+  .demo-text-button {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--md-sys-color-primary);
+    font: inherit;
+    font-size: var(--md-comp-button-label-size);
+    line-height: var(--md-comp-button-label-line-height);
+    font-weight: 600;
+  }
+  .demo-supporting {
+    margin: 0;
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: var(--md-comp-supporting-text-size);
+    line-height: var(--md-comp-supporting-text-line-height);
+  }
+  .demo-sale { color: var(--md-sys-color-sale); }
+  .demo-instock { color: var(--md-sys-color-in-stock); }
+  .demo-flat { color: var(--md-sys-color-on-surface-variant); }
+  .demo-filled-button {
+    border: 0;
+    border-radius: var(--md-comp-filled-button-shape);
+    padding: var(--md-comp-filled-button-padding-vertical) var(--md-comp-screen-padding-horizontal);
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    font: inherit;
+    font-size: var(--md-comp-button-label-size);
+    line-height: var(--md-comp-button-label-line-height);
+    font-weight: 600;
+  }
+  .demo-filled-button--inline { align-self: flex-start; }
+
+  /* Composition: list-led. One line per item, columns aligned. */
+  .demo-inline-summary { display: flex; align-items: baseline; justify-content: space-between; gap: var(--md-comp-list-item-gap); margin: 0; }
+  .demo-inline-total { font-weight: 600; }
+  .demo-table { width: 100%; border-collapse: collapse; }
+  .demo-table th,
+  .demo-table td {
+    padding: var(--md-comp-list-item-padding-vertical) 0 var(--md-comp-list-item-padding-vertical) var(--md-comp-list-item-gap);
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+    text-align: right;
+    white-space: nowrap;
+    font-weight: 400;
+  }
+  .demo-table th:first-child { padding-left: 0; text-align: left; }
+  .demo-table thead th {
+    border-top: 0;
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: var(--md-comp-supporting-text-size);
+    line-height: var(--md-comp-supporting-text-line-height);
+  }
+  .demo-table tbody th { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .demo-table .demo-price { font-weight: 600; }
+
+  /* Composition: grouped. The user's categories, each with a subtotal. */
+  .demo-summary { display: flex; flex-direction: column; }
+  .demo-total {
+    margin: 0;
+    font-family: var(--md-sys-typescale-brand-font);
+    font-size: var(--md-comp-total-size);
+    line-height: var(--md-comp-total-line-height);
+    font-weight: 600;
+  }
+  .demo-groups { display: flex; flex-direction: column; gap: var(--md-comp-group-gap); }
+  .demo-group {
+    background: var(--md-sys-color-surface-container);
+    border-radius: var(--md-comp-group-shape);
+    padding: var(--md-comp-group-padding-vertical) var(--md-comp-group-padding-horizontal);
+  }
+  .demo-group-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--md-comp-list-item-gap);
+    margin: 0;
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: var(--md-comp-group-head-size);
+    line-height: var(--md-comp-group-head-line-height);
+    font-weight: 400;
+  }
+  .demo-group-subtotal { color: var(--md-sys-color-on-surface); font-weight: 600; }
+  .demo-list { margin: 0; padding: 0; list-style: none; }
+  .demo-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--md-comp-list-item-gap);
+    padding-top: var(--md-comp-list-item-padding-vertical);
+  }
+  .demo-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .demo-price { text-align: right; font-weight: 600; }
+  .demo-change {
+    text-align: right;
+    font-size: var(--md-comp-supporting-text-size);
+    line-height: var(--md-comp-supporting-text-line-height);
+  }
+
+  /* Composition: summary-led. One figure and one plain sentence first. */
+  .demo-statement {
+    display: flex;
+    flex-direction: column;
+    gap: var(--md-comp-statement-gap);
+    background: var(--md-sys-color-surface-container);
+    border-radius: var(--md-comp-statement-shape);
+    padding: var(--md-comp-statement-padding-vertical) var(--md-comp-statement-padding-horizontal);
+  }
+  .demo-lead {
+    margin: 0;
+    font-family: var(--md-sys-typescale-brand-font);
+    font-size: var(--md-comp-lead-figure-size);
+    line-height: var(--md-comp-lead-figure-line-height);
+    font-weight: 600;
+  }
+  .demo-lead-unit { font-size: 0.6em; margin-right: 0.2em; }
+  .demo-unit { color: var(--md-sys-color-on-surface-variant); font-weight: 400; }
+  .demo-sentence { margin: 0; text-wrap: balance; }
+  .demo-big-list { margin: 0; padding: 0; list-style: none; }
+  .demo-big-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--md-comp-list-item-gap);
+    padding: var(--md-comp-list-item-padding-vertical) 0;
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+  }
+  .demo-big-row:first-child { border-top: 0; padding-top: 0; }
+  .demo-big-name { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+  .demo-big-change { text-align: right; white-space: nowrap; font-weight: 600; }
+  .demo-big-row .demo-supporting:last-child { text-align: right; }
+
+  /* ---------- Motion: every duration and curve is one of the candidate's motion tokens ---------- */
+  /* Feedback: a press is answered by a tone change (the state layer, mixed into an opaque color). */
+  .demo-filled-button,
+  .demo-text-button { cursor: pointer; }
+  .demo-filled-button { transition: background-color var(--md-comp-press-duration) var(--md-comp-press-easing); }
+  .demo-text-button { transition: color var(--md-comp-press-duration) var(--md-comp-press-easing); }
+  @media (hover: hover) {
+    .demo-filled-button:hover {
+      background-color: color-mix(in srgb, var(--md-sys-color-primary), var(--md-sys-color-on-primary) var(--md-sys-state-hover-state-layer-opacity));
+    }
+  }
+  .demo-filled-button:active {
+    background-color: color-mix(in srgb, var(--md-sys-color-primary), var(--md-sys-color-on-primary) var(--md-sys-state-pressed-state-layer-opacity));
+  }
+  .demo-text-button:active { color: var(--md-sys-color-on-surface); }
+
+  /* The add panel's content, shared by every composition. */
+  .demo-action { display: flex; flex-direction: column; }
+  .demo-add-body { display: flex; flex-direction: column; gap: var(--md-comp-list-item-gap); }
+  .demo-add-title { margin: 0; font-weight: 600; }
+  .demo-field-row { display: flex; align-items: center; gap: var(--md-comp-list-item-gap); }
+  .demo-input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    border: 1px solid var(--md-sys-color-on-surface-variant);
+    border-radius: var(--md-comp-field-shape);
+    padding: var(--md-comp-list-item-padding-vertical) var(--md-comp-screen-padding-horizontal);
+    background: var(--md-sys-color-surface);
+    color: inherit;
+    font: inherit;
+  }
+  .demo-input::placeholder { color: var(--md-sys-color-on-surface-variant); opacity: 1; }
+  .demo-suggest { margin: 0; padding: 0; list-style: none; }
+  .demo-suggest-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--md-comp-list-item-gap);
+    padding: var(--md-comp-list-item-padding-vertical) 0;
+  }
+
+  /* Continuity, three ways. Leaving has its own, shorter duration; the panel stays visible until it has left. */
+  /* Inline: the panel opens in place under its button and the screen grows with it. */
+  .demo-add--inline {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows var(--md-comp-add-panel-exit-duration) var(--md-comp-add-panel-exit-easing),
+      visibility 0s var(--md-comp-add-panel-exit-duration);
+  }
+  .demo-add-clip { min-height: 0; overflow: hidden; }
+  .demo-add--inline .demo-add-body { padding-top: var(--md-comp-list-item-gap); }
+  .demo[data-open] .demo-add--inline {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition: grid-template-rows var(--md-comp-add-panel-enter-duration) var(--md-comp-add-panel-enter-easing);
+  }
+
+  /* Sheet: the panel rises from the bottom edge of the screen and returns to it. */
+  .demo-add--sheet {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: var(--md-comp-screen-padding-vertical) var(--md-comp-screen-padding-horizontal);
+    background: var(--md-comp-add-panel-container-color);
+    border-radius: var(--md-comp-add-panel-shape) var(--md-comp-add-panel-shape) 0 0;
+    visibility: hidden;
+    transform: translateY(100%);
+    transition:
+      transform var(--md-comp-add-panel-exit-duration) var(--md-comp-add-panel-exit-easing),
+      visibility 0s var(--md-comp-add-panel-exit-duration);
+  }
+  .demo[data-open] .demo-add--sheet {
+    visibility: visible;
+    transform: none;
+    transition: transform var(--md-comp-add-panel-enter-duration) var(--md-comp-add-panel-enter-easing);
+  }
+
+  /* Step: the whole screen changes to one task. The old screen fades out first (the cover), then the new
+     content fades in with a short rise, so the two never show through each other. Leaving runs the other way. */
+  .demo-add--step {
+    position: absolute;
+    inset: 0;
+    padding: var(--md-comp-screen-padding-vertical) var(--md-comp-screen-padding-horizontal);
+    background: var(--md-comp-add-panel-container-color);
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity var(--md-comp-add-panel-cover-duration) var(--md-comp-add-panel-enter-easing) calc(var(--md-comp-add-panel-exit-duration) - var(--md-comp-add-panel-cover-duration)),
+      visibility 0s var(--md-comp-add-panel-exit-duration);
+  }
+  .demo-add--step .demo-add-body {
+    opacity: 0;
+    transform: translateY(var(--md-comp-add-panel-travel));
+    transition:
+      opacity calc(var(--md-comp-add-panel-exit-duration) - var(--md-comp-add-panel-cover-duration)) var(--md-comp-add-panel-exit-easing),
+      transform calc(var(--md-comp-add-panel-exit-duration) - var(--md-comp-add-panel-cover-duration)) var(--md-comp-add-panel-exit-easing);
+  }
+  .demo[data-open] .demo-add--step {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity var(--md-comp-add-panel-cover-duration) var(--md-comp-add-panel-exit-easing);
+  }
+  .demo[data-open] .demo-add--step .demo-add-body {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity calc(var(--md-comp-add-panel-enter-duration) - var(--md-comp-add-panel-cover-duration)) var(--md-comp-add-panel-enter-easing) var(--md-comp-add-panel-cover-duration),
+      transform calc(var(--md-comp-add-panel-enter-duration) - var(--md-comp-add-panel-cover-duration)) var(--md-comp-add-panel-enter-easing) var(--md-comp-add-panel-cover-duration);
+  }
+
+  /* Reduce-motion: no travel and no growing; the panel is there or it is not. Press feedback stays. */
+  @media (prefers-reduced-motion: reduce) {
+    .demo-add,
+    .demo[data-open] .demo-add,
+    .demo-add--step .demo-add-body,
+    .demo[data-open] .demo-add--step .demo-add-body { transition: none; }
+    .demo-add--sheet,
+    .demo-add--step .demo-add-body { transform: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page" id="no-color">
+  <header class="page-header">
+    <p class="eyebrow">產品名稱 · 設計方向</p>
+    <h1>選一個設計方向</h1>
+    <p>主要使用者：＜一句話描述，來自 PRODUCT_BRIEF.md＞。核心任務：＜最重要的任務＞。</p>
+    <p>每個方向放的是同一份內容、同一個主要操作，但誰當主角、怎麼分組、數字怎麼呈現各不相同。</p>
+    <p>按一下每個示範畫面裡的「使用優惠券」，看這個方向的畫面怎麼動；按「取消」收起來。</p>
+    <p class="to-principles">示範畫面下面有<a href="#principles">這個產品的設計原則（草稿）</a>：每個方向都照它做，選方向時請一起看。</p>
+    <p class="color-toggle color-toggle--off"><a href="#no-color">去掉顏色看</a>：還分得出每個方向，代表差別不只在配色。</p>
+    <p class="color-toggle color-toggle--on">現在是去掉顏色的樣子，每個方向應該還分得出來。<a href="#">恢復顏色</a></p>
+    <p class="notice">這是方向示意，不是最終畫面。範例資料僅供比較。</p>
+    <!-- chosen: <p class="chosen">＜YYYY-MM-DD＞ 選定：＜方向名稱；混搭時寫出每一部分取自哪個方向＞</p> -->
+  </header>
+
+  <main class="candidates">
+
+    <section class="candidate candidate--a" aria-labelledby="candidate-a-name">
+      <header class="candidate-head">
+        <p class="label">方向 A<span class="stance stance--steady">穩健</span></p>
+        <h2 id="candidate-a-name">一眼對帳</h2>
+        <p class="concept">像收銀機印出的明細：一屏排最多項，常回購的熟客眼睛只要直直往下掃。</p>
+        <p class="signature"><span>識別點</span>規格小字跟在品名後、金額加粗的單行明細列，數字欄等寬對齊成直線</p>
+      </header>
+
+      <div class="demo-frame">
+        <p class="frame-label">示範畫面 · 清單為主</p>
+        <div class="demo-mat">
+        <!-- demo:start -->
+        <div class="demo">
+          <div class="demo-bar">
+            <h3 class="demo-title">購物車</h3>
+            <button class="demo-text-button" type="button">編輯</button>
+          </div>
+          <p class="demo-inline-summary">
+            <span class="demo-supporting">小計（範例資料）</span>
+            <span class="demo-inline-total"><span class="demo-unit">NT$</span>3,170</span>
+          </p>
+          <table class="demo-table">
+            <thead>
+              <tr><th scope="col">商品 規格</th><th scope="col">數量</th><th scope="col">金額</th><th scope="col">狀態</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">手沖濾杯 <span class="demo-supporting">陶瓷</span></th>
+                <td>×1</td>
+                <td class="demo-price">680</td>
+                <td class="demo-instock">有貨</td>
+              </tr>
+              <tr>
+                <th scope="row">亞麻餐墊 <span class="demo-supporting">2 入</span></th>
+                <td>×1</td>
+                <td class="demo-price">420</td>
+                <td class="demo-sale">特價 −140</td>
+              </tr>
+              <tr>
+                <th scope="row">北歐風手工陶瓷馬克杯禮盒 <span class="demo-supporting">附木質杯墊兩入</span></th>
+                <td>×2</td>
+                <td class="demo-price">1,180</td>
+                <td class="demo-instock">有貨</td>
+              </tr>
+              <tr>
+                <th scope="row">不鏽鋼保溫瓶 <span class="demo-supporting">500ml</span></th>
+                <td>×1</td>
+                <td class="demo-price">890</td>
+                <td class="demo-flat">預購</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="demo-action">
+            <button class="demo-filled-button demo-filled-button--inline" type="button" data-demo-toggle aria-expanded="false" aria-controls="add-panel-a">使用優惠券</button>
+            <div class="demo-add demo-add--inline" id="add-panel-a">
+              <div class="demo-add-clip">
+                <div class="demo-add-body">
+                  <div class="demo-field-row">
+                    <input class="demo-input" type="text" placeholder="輸入優惠碼" aria-label="優惠碼">
+                    <button class="demo-text-button" type="button" data-demo-toggle>取消</button>
+                  </div>
+                  <ul class="demo-suggest" aria-label="可用的優惠券（範例資料）">
+                    <li class="demo-suggest-row"><span><span class="demo-supporting">NEW85</span> 新會員 85 折</span><button class="demo-text-button" type="button" data-demo-toggle>套用</button></li>
+                    <li class="demo-suggest-row"><span><span class="demo-supporting">SHIP0</span> 滿 3,500 免運</span><button class="demo-text-button" type="button" data-demo-toggle>套用</button></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- demo:end -->
+        </div>
+      </div>
+
+      <div class="facts">
+        <h3>構圖與密度</h3>
+        <dl>
+          <dt>構圖</dt><dd>清單為主：小計只佔一行，清單就是畫面</dd>
+          <dt>密度等級</dt><dd>緊湊（M3 density −2）</dd>
+          <dt>相關元素間距</dt><dd>4–8px（gap-stack-2xs～xs）</dd>
+          <dt>區塊間距</dt><dd>16px（md）</dd>
+          <dt>內文</dt><dd>body-medium 14/20</dd>
+          <dt>首屏可見</dt><dd>15 項以上（手機 375 寬）</dd>
+          <dt>版面邊距</dt><dd>16px（compact 視窗）</dd>
+        </dl>
+      </div>
+
+      <div class="facts">
+        <h3>配色、字與形狀</h3>
+        <ul class="swatches">
+          <li><span class="swatch swatch--primary"></span>primary #1F3A68</li>
+          <li><span class="swatch swatch--surface-container"></span>surface-container</li>
+          <li><span class="swatch swatch--on-surface"></span>on-surface</li>
+          <li><span class="swatch swatch--sale"></span>sale</li>
+          <li><span class="swatch swatch--in-stock"></span>in-stock</li>
+        </ul>
+        <dl>
+          <dt>主色來源</dt><dd>＜品牌規範或受眾理由＞</dd>
+          <dt>字型</dt><dd>brand／plain：中文用 <span data-face>PingFang TC</span>（系統黑體），英文與數字用各平台的系統字（iPhone 和 Mac 是 SF Pro），數字等寬。＜理由：品牌證據、平台或受眾＞</dd>
+          <dt>這台電腦顯示</dt><dd data-typeface-shown>（頁面沒有辦法判斷這台電腦顯示的字體）</dd>
+          <dt>字的性格</dt><dd>內文與數字同一級 14px，不放大任何數字，靠字重與欄位對齊分層</dd>
+          <dt>形狀的性格</dt><dd>方正：畫面與按鈕 corner-extra-small</dd>
+        </dl>
+      </div>
+
+      <div class="facts">
+        <h3>動效</h3>
+        <dl>
+          <dt>節奏</dt><dd>快：按下 100ms、展開 200ms、收合 150ms</dd>
+          <dt>曲線</dt><dd>standard，不回彈</dd>
+          <dt>移動</dt><dd>在按鈕下方原地展開，不滑動</dd>
+          <dt>不會動</dt><dd>數量改變時數字不滾動、不閃爍</dd>
+          <dt>減少動態時</dt><dd>直接出現</dd>
+        </dl>
+      </div>
+
+      <div class="refs">
+        <h3>參考產品</h3>
+        <ul>
+          <li>
+            <a href="#replace-with-source-url">＜參考產品 1＞</a>
+            <p>借：＜具體借鏡的做法＞</p>
+            <p>不借：＜要避開的地方＞</p>
+          </li>
+          <li>
+            <a href="#replace-with-source-url">＜參考產品 2＞</a>
+            <p>借：＜具體借鏡的做法＞</p>
+            <p>不借：＜要避開的地方＞</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="candidate candidate--b" aria-labelledby="candidate-b-name">
+      <header class="candidate-head">
+        <p class="label">方向 B<span class="stance stance--steady">穩健</span></p>
+        <h2 id="candidate-b-name">分類整理</h2>
+        <p class="concept">像賣場的分區購物籃：每週補一次貨的家庭採買者，先看每一類花了多少，再看單項。</p>
+        <p class="signature"><span>識別點</span>依類別分組的色塊，每組標題右邊帶小計</p>
+      </header>
+
+      <div class="demo-frame">
+        <p class="frame-label">示範畫面 · 依類別分組</p>
+        <div class="demo-mat">
+        <!-- demo:start -->
+        <div class="demo">
+          <div class="demo-bar">
+            <h3 class="demo-title">購物車</h3>
+            <button class="demo-text-button" type="button">編輯</button>
+          </div>
+          <div class="demo-summary">
+            <p class="demo-supporting">小計（範例資料）</p>
+            <p class="demo-total"><span class="demo-lead-unit">NT$</span>3,170</p>
+          </div>
+          <div class="demo-groups">
+            <section class="demo-group">
+              <h4 class="demo-group-head">廚房 · 3 件 <span class="demo-group-subtotal">NT$2,750</span></h4>
+              <ul class="demo-list">
+                <li class="demo-row">
+                  <span class="demo-name">手沖濾杯</span>
+                  <span class="demo-price">680</span>
+                  <span class="demo-supporting">陶瓷 · ×1</span>
+                  <span class="demo-change demo-instock">有貨</span>
+                </li>
+                <li class="demo-row">
+                  <span class="demo-name">北歐風手工陶瓷馬克杯禮盒（附木質杯墊兩入）</span>
+                  <span class="demo-price">1,180</span>
+                  <span class="demo-supporting">×2</span>
+                  <span class="demo-change demo-instock">有貨</span>
+                </li>
+                <li class="demo-row">
+                  <span class="demo-name">不鏽鋼保溫瓶</span>
+                  <span class="demo-price">890</span>
+                  <span class="demo-supporting">500ml · ×1</span>
+                  <span class="demo-change demo-flat">預購（12/20 出貨）</span>
+                </li>
+              </ul>
+            </section>
+            <section class="demo-group">
+              <h4 class="demo-group-head">餐桌 · 1 件 <span class="demo-group-subtotal">NT$420</span></h4>
+              <ul class="demo-list">
+                <li class="demo-row">
+                  <span class="demo-name">亞麻餐墊</span>
+                  <span class="demo-price">420</span>
+                  <span class="demo-supporting">2 入 · ×1</span>
+                  <span class="demo-change demo-sale">特價（原價 560）</span>
+                </li>
+              </ul>
+            </section>
+          </div>
+          <button class="demo-filled-button demo-filled-button--inline" type="button" data-demo-toggle aria-expanded="false" aria-controls="add-panel-b">使用優惠券</button>
+          <div class="demo-add demo-add--sheet" id="add-panel-b">
+            <div class="demo-add-body">
+              <div class="demo-bar">
+                <p class="demo-add-title">使用優惠券</p>
+                <button class="demo-text-button" type="button" data-demo-toggle>取消</button>
+              </div>
+              <input class="demo-input" type="text" placeholder="輸入優惠碼" aria-label="優惠碼">
+              <ul class="demo-suggest" aria-label="可用的優惠券（範例資料）">
+                <li class="demo-suggest-row"><span>新會員 85 折 <span class="demo-supporting">NEW85</span></span><button class="demo-text-button" type="button" data-demo-toggle>套用</button></li>
+                <li class="demo-suggest-row"><span>滿 3,500 免運 <span class="demo-supporting">SHIP0</span></span><button class="demo-text-button" type="button" data-demo-toggle>套用</button></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <!-- demo:end -->
+        </div>
+      </div>
+
+      <div class="facts">
+        <h3>構圖與密度</h3>
+        <dl>
+          <dt>構圖</dt><dd>依類別分組：小計在上，每組一個色塊加小計</dd>
+          <dt>密度等級</dt><dd>標準（M3 density 0）</dd>
+          <dt>相關元素間距</dt><dd>8–12px（gap-stack-xs～sm）</dd>
+          <dt>區塊間距</dt><dd>24px（xl）</dd>
+          <dt>內文</dt><dd>body-large 16/24</dd>
+          <dt>首屏可見</dt><dd>8–10 項（手機 375 寬）</dd>
+          <dt>版面邊距</dt><dd>16px（compact 視窗）</dd>
+        </dl>
+      </div>
+
+      <div class="facts">
+        <h3>配色、字與形狀</h3>
+        <ul class="swatches">
+          <li><span class="swatch swatch--primary"></span>primary #24525A</li>
+          <li><span class="swatch swatch--surface-container"></span>surface-container</li>
+          <li><span class="swatch swatch--on-surface"></span>on-surface</li>
+          <li><span class="swatch swatch--sale"></span>sale</li>
+          <li><span class="swatch swatch--in-stock"></span>in-stock</li>
+        </ul>
+        <dl>
+          <dt>主色來源</dt><dd>＜品牌規範或受眾理由＞</dd>
+          <dt>字型</dt><dd>brand／plain：中文用 <span data-face>PingFang TC</span>（系統黑體），英文與數字用各平台的系統字（iPhone 和 Mac 是 SF Pro），數字等寬。＜理由：品牌證據、平台或受眾＞</dd>
+          <dt>這台電腦顯示</dt><dd data-typeface-shown>（頁面沒有辦法判斷這台電腦顯示的字體）</dd>
+          <dt>字的性格</dt><dd>小計 32px，是內文 16px 的 2 倍</dd>
+          <dt>形狀的性格</dt><dd>圓潤：按鈕 corner-full、分組 corner-medium、畫面 corner-large</dd>
+        </dl>
+      </div>
+
+      <div class="facts">
+        <h3>動效</h3>
+        <dl>
+          <dt>節奏</dt><dd>中：按下 100ms、面板滑入 300ms、滑出 200ms</dd>
+          <dt>曲線</dt><dd>emphasized：進來時慢慢停下，離開時加速</dd>
+          <dt>移動</dt><dd>面板從畫面底部滑上來，原路回去</dd>
+          <dt>不會動</dt><dd>分組與小計不做進場動畫</dd>
+          <dt>減少動態時</dt><dd>直接出現</dd>
+        </dl>
+      </div>
+
+      <div class="refs">
+        <h3>參考產品</h3>
+        <ul>
+          <li>
+            <a href="#replace-with-source-url">＜參考產品 1＞</a>
+            <p>借：＜具體借鏡的做法＞</p>
+            <p>不借：＜要避開的地方＞</p>
+          </li>
+          <li>
+            <a href="#replace-with-source-url">＜參考產品 2＞</a>
+            <p>借：＜具體借鏡的做法＞</p>
+            <p>不借：＜要避開的地方＞</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="candidate candidate--c" aria-labelledby="candidate-c-name">
+      <header class="candidate-head">
+        <p class="label">方向 C<span class="stance stance--bold">大膽</span></p>
+        <h2 id="candidate-c-name">送禮安心</h2>
+        <p class="concept">像禮品店結帳單最上面那一行：一年只買幾次禮物的顧客，打開先看到還差多少免運，細節慢慢看。</p>
+        <p class="signature"><span>識別點</span>一個明體大數字，配一句白話結論</p>
+      </header>
+
+      <div class="demo-frame">
+        <p class="frame-label">示範畫面 · 一個大數字帶頭</p>
+        <div class="demo-mat">
+        <!-- demo:start -->
+        <div class="demo">
+          <div class="demo-bar">
+            <h3 class="demo-title">購物車</h3>
+            <button class="demo-text-button" type="button">編輯</button>
+          </div>
+          <div class="demo-statement">
+            <p class="demo-supporting">離免運還差（範例資料）</p>
+            <p class="demo-lead"><span class="demo-lead-unit">NT$</span>330</p>
+            <p class="demo-sentence">4 件商品小計 NT$3,170，1 件特價、1 件預購。</p>
+          </div>
+          <ul class="demo-big-list">
+            <li class="demo-big-row">
+              <span class="demo-big-name">手沖濾杯</span>
+              <span class="demo-big-change demo-instock">有貨</span>
+              <span class="demo-supporting">陶瓷 · ×1</span>
+              <span class="demo-supporting">NT$680</span>
+            </li>
+            <li class="demo-big-row">
+              <span class="demo-big-name">亞麻餐墊</span>
+              <span class="demo-big-change demo-sale">特價</span>
+              <span class="demo-supporting">2 入 · ×1 · 原價 560</span>
+              <span class="demo-supporting">NT$420</span>
+            </li>
+            <li class="demo-big-row">
+              <span class="demo-big-name">北歐風手工陶瓷馬克杯禮盒（附木質杯墊兩入）</span>
+              <span class="demo-big-change demo-instock">有貨</span>
+              <span class="demo-supporting">×2</span>
+              <span class="demo-supporting">NT$1,180</span>
+            </li>
+            <li class="demo-big-row">
+              <span class="demo-big-name">不鏽鋼保溫瓶</span>
+              <span class="demo-big-change demo-flat">預購</span>
+              <span class="demo-supporting">500ml · ×1 · 12/20 出貨</span>
+              <span class="demo-supporting">NT$890</span>
+            </li>
+          </ul>
+          <button class="demo-filled-button demo-filled-button--inline" type="button" data-demo-toggle aria-expanded="false" aria-controls="add-panel-c">使用優惠券</button>
+          <div class="demo-add demo-add--step" id="add-panel-c">
+            <div class="demo-add-body">
+              <div class="demo-bar">
+                <h3 class="demo-title">使用優惠券</h3>
+                <button class="demo-text-button" type="button" data-demo-toggle>取消</button>
+              </div>
+              <input class="demo-input" type="text" placeholder="輸入優惠碼" aria-label="優惠碼">
+              <p class="demo-supporting">可用的優惠券（範例資料）</p>
+              <ul class="demo-suggest">
+                <li class="demo-suggest-row"><span>新會員 85 折 <span class="demo-supporting">NEW85</span></span><button class="demo-text-button" type="button" data-demo-toggle>套用</button></li>
+                <li class="demo-suggest-row"><span>滿 3,500 免運 <span class="demo-supporting">SHIP0</span></span><button class="demo-text-button" type="button" data-demo-toggle>套用</button></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <!-- demo:end -->
+        </div>
+      </div>
+
+      <div class="facts">
+        <h3>構圖與密度</h3>
+        <dl>
+          <dt>構圖</dt><dd>一個大數字帶頭：先回答還差多少免運，再列每一件</dd>
+          <dt>密度等級</dt><dd>寬鬆（M3 density 0）</dd>
+          <dt>相關元素間距</dt><dd>12px（gap-stack-sm）</dd>
+          <dt>區塊間距</dt><dd>32px（2xl）</dd>
+          <dt>內文</dt><dd>body-large-plus 18/30</dd>
+          <dt>首屏可見</dt><dd>大數字加 4–5 件（手機 375 寬）</dd>
+          <dt>版面邊距</dt><dd>16px（compact 視窗）</dd>
+        </dl>
+      </div>
+
+      <div class="facts">
+        <h3>配色、字與形狀</h3>
+        <ul class="swatches">
+          <li><span class="swatch swatch--primary"></span>primary #7A3E1D</li>
+          <li><span class="swatch swatch--surface-container"></span>surface-container</li>
+          <li><span class="swatch swatch--on-surface"></span>on-surface</li>
+          <li><span class="swatch swatch--sale"></span>sale</li>
+          <li><span class="swatch swatch--in-stock"></span>in-stock</li>
+        </ul>
+        <dl>
+          <dt>主色來源</dt><dd>＜品牌規範或受眾理由＞</dd>
+          <dt>字型</dt><dd>brand：<span data-face="brand">Songti TC</span>（明體，標題與大數字）／plain：中文用 <span data-face="plain">PingFang TC</span>（系統黑體），英文與數字用各平台的系統字。＜理由：品牌證據、平台或受眾＞</dd>
+          <dt>這台電腦顯示</dt><dd data-typeface-shown>（頁面沒有辦法判斷這台電腦顯示的字體）</dd>
+          <dt>字的性格</dt><dd>免運差額 44px，是內文 18px 的 2.4 倍，用明體</dd>
+          <dt>形狀的性格</dt><dd>微圓：按鈕與摘要區 corner-small、畫面 corner-medium</dd>
+        </dl>
+      </div>
+
+      <div class="facts">
+        <h3>動效</h3>
+        <dl>
+          <dt>節奏</dt><dd>慢：按下 200ms、換到優惠券步驟 450ms、回來 300ms</dd>
+          <dt>曲線</dt><dd>standard：進來時慢慢停下，不回彈</dd>
+          <dt>移動</dt><dd>原本的畫面先淡出，優惠券步驟再淡入，只往上移 16px</dd>
+          <dt>不會動</dt><dd>大數字不滾動，畫面上沒有自己會動的東西</dd>
+          <dt>減少動態時</dt><dd>直接切換</dd>
+        </dl>
+      </div>
+
+      <div class="refs">
+        <h3>參考產品</h3>
+        <ul>
+          <li>
+            <a href="#replace-with-source-url">＜參考產品 1＞</a>
+            <p>借：＜具體借鏡的做法＞</p>
+            <p>不借：＜要避開的地方＞</p>
+          </li>
+          <li>
+            <a href="#replace-with-source-url">＜參考產品 2＞</a>
+            <p>借：＜具體借鏡的做法＞</p>
+            <p>不借：＜要避開的地方＞</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+  <section class="principles" id="principles" aria-labelledby="principles-title">
+    <h2 id="principles-title">這個產品的設計原則（草稿）</h2>
+    <p class="principles-lead">不管選哪個方向，畫面都照這幾條做；方向之間不同的是做法。遇到沒決定過的情況，就照這幾條選，排在前面的優先。</p>
+    <ol class="principle-list">
+      <li>
+        <h3>＜原則的名字，例如「先答案，後明細」＞</h3>
+        <p>＜選什麼，為了它放掉什麼＞</p>
+        <dl>
+          <dt>因為</dt><dd>＜受眾、任務或證據的理由＞</dd>
+          <dt>畫面上</dt><dd>＜在上面的示範畫面看得到的地方＞</dd>
+        </dl>
+      </li>
+      <li>
+        <h3>＜原則的名字＞</h3>
+        <p>＜選什麼，為了它放掉什麼＞</p>
+        <dl>
+          <dt>因為</dt><dd>＜受眾、任務或證據的理由＞</dd>
+          <dt>畫面上</dt><dd>＜在上面的示範畫面看得到的地方＞</dd>
+        </dl>
+      </li>
+      <li>
+        <h3>＜原則的名字＞</h3>
+        <p>＜選什麼，為了它放掉什麼＞</p>
+        <dl>
+          <dt>因為</dt><dd>＜受眾、任務或證據的理由＞</dd>
+          <dt>畫面上</dt><dd>＜在上面的示範畫面看得到的地方＞</dd>
+        </dl>
+      </li>
+    </ol>
+  </section>
+
+  <section class="how-to-choose" aria-labelledby="how-to-choose-title">
+    <h2 id="how-to-choose-title">怎麼選</h2>
+    <p>標「穩健」的方向接近同類產品的習慣做法，使用者不用重新學；標「大膽」的方向比較容易被記住，也可以只取其中一部分。</p>
+    <p>直接告訴設計總監選哪一個方向，或混搭，例如「A 的密度＋C 的大數字」。</p>
+    <p>上面的設計原則有哪一條不對、少了什麼，也請一起說；沒有提到的會先記成未確認。</p>
+    <p>選擇會寫進 product-design/DESIGN_DIRECTION.md 與 DECISION_LOG.md，之後做畫面都會照這個方向。</p>
+  </section>
+</div>
+<script>
+  // Two jobs and nothing else: switch a demo between closed and open, and say which typeface this computer shows.
+  // All motion is in the CSS above and its tokens. Nothing is loaded from outside this page's folder.
+  document.addEventListener('click', function (event) {
+    var control = event.target.closest('[data-demo-toggle]');
+    if (!control) return;
+    var demo = control.closest('.demo');
+    var opener = demo.querySelector('[aria-controls]');
+    var open = demo.toggleAttribute('data-open');
+    opener.setAttribute('aria-expanded', String(open));
+    if (!open) opener.focus();
+  });
+
+  // Which typeface is showing. A browser does not say whether it has a face: document.fonts.check() answers true for
+  // faces that are not installed. So one line of text is measured in the named face against the generic families, and
+  // the face is there when the measurement changes. The intended faces are the names marked with data-face in the
+  // candidate's 字型 row (data-face="brand" or "plain" for one role, no value for both); when none is marked, the first
+  // name of each stack is taken as intended. A generic family written first (system-ui for the platform's Latin face)
+  // must leave the Chinese characters to the named face after it: where it draws them itself, the page says so.
+  (function () {
+    var SAMPLE = '永遠的字體 Ag 0123 %,.';
+    var CHINESE = '永遠的字體';
+    var BASES = ['serif', 'sans-serif', 'monospace'];
+    var GENERIC = /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-serif|ui-sans-serif|ui-monospace|ui-rounded|emoji|math|fangsong|-apple-system|blinkmacsystemfont)$/i;
+    var pen = document.createElement('canvas').getContext('2d');
+    var known = {};
+
+    function facesIn(stack) {
+      return stack.split(',')
+        .map(function (part) { return part.trim().replace(/^["']|["']$/g, ''); })
+        .filter(function (name) { return name && !GENERIC.test(name); });
+    }
+    function ink(font, text) {
+      pen.font = '72px ' + font;
+      var m = pen.measureText(text || SAMPLE);
+      return [m.width, m.actualBoundingBoxLeft, m.actualBoundingBoxRight, m.actualBoundingBoxAscent, m.actualBoundingBoxDescent]
+        .map(function (value) { return Math.round((value || 0) * 100); }).join(',');
+    }
+    function has(name) {
+      if (!(name in known)) {
+        known[name] = BASES.some(function (base) { return ink('"' + name + '", ' + base) !== ink(base); });
+      }
+      return known[name];
+    }
+    function valuesOf(candidate) {
+      var style = getComputedStyle(candidate);
+      return [
+        style.getPropertyValue('--md-sys-typescale-brand-font'),
+        style.getPropertyValue('--md-sys-typescale-plain-font')
+      ];
+    }
+    function stacksOf(candidate) { return valuesOf(candidate).map(facesIn); }
+    // The generic families written before the first named face, when they draw the Chinese sample differently
+    // from the rest of the stack: the first of them, or nothing.
+    function leadDrawsChinese(value) {
+      var parts = value.split(',').map(function (part) { return part.trim(); }).filter(Boolean);
+      var lead = 0;
+      while (lead < parts.length && GENERIC.test(parts[lead])) lead++;
+      if (lead === 0 || lead === parts.length) return '';
+      return ink(parts.join(', '), CHINESE) !== ink(parts.slice(lead).join(', '), CHINESE) ? parts[0] : '';
+    }
+    function report() {
+      document.querySelectorAll('.candidate').forEach(function (candidate) {
+        var line = candidate.querySelector('[data-typeface-shown]');
+        if (!line) return;
+        var stacks = stacksOf(candidate);
+        var values = valuesOf(candidate);
+        var roles = ['brand', 'plain'];
+        var marks = Array.prototype.map.call(candidate.querySelectorAll('[data-face]'), function (mark) {
+          return { name: mark.textContent.trim(), role: mark.getAttribute('data-face') };
+        });
+        var intended = [];
+        var problems = [];
+        function note(list, text) { if (text && list.indexOf(text) === -1) list.push(text); }
+
+        marks.forEach(function (mark) {
+          var listed = roles.some(function (role, index) {
+            return (!mark.role || mark.role === role) && stacks[index].indexOf(mark.name) !== -1;
+          });
+          if (!listed) note(problems, '「' + mark.name + '」沒有寫在這個方向的字體清單裡，無法判斷');
+        });
+        roles.forEach(function (role, index) {
+          var stack = stacks[index];
+          var lead = leadDrawsChinese(values[index]);
+          if (lead) note(problems, '字體清單最前面的 ' + lead + ' 在這台電腦會直接顯示中文，排在後面的中文字體沒有用到');
+          var mine = marks.length
+            ? marks.filter(function (mark) { return (!mark.role || mark.role === role) && stack.indexOf(mark.name) !== -1; })
+                .map(function (mark) { return mark.name; })
+            : stack.slice(0, 1);
+          mine.forEach(function (name) {
+            var at = stack.indexOf(name);
+            note(intended, name);
+            if (has(name)) {
+              var ahead = stack.slice(0, at).filter(function (other) { return mine.indexOf(other) === -1 && has(other); })[0];
+              if (ahead) note(problems, '預定的「' + name + '」排在「' + ahead + '」後面，現在顯示的是「' + ahead + '」');
+              return;
+            }
+            var next = stack.slice(at + 1).filter(has)[0];
+            note(problems, '這台電腦沒有預定的「' + name + '」，現在改用' + (next ? '「' + next + '」' : '系統預設字體') + '顯示');
+          });
+        });
+
+        line.textContent = problems.length
+          ? problems.join('；') + '。'
+          : intended.length
+            ? '這台電腦有預定的' + intended.map(function (name) { return '「' + name + '」'; }).join('') + '，現在看到的就是。'
+            : '這個方向沒有指定字體，顯示的是系統預設字體。';
+        line.toggleAttribute('data-typeface-substitute', problems.length > 0);
+      });
+    }
+
+    var wanted = [];
+    document.querySelectorAll('.candidate').forEach(function (candidate) {
+      stacksOf(candidate).forEach(function (faces) { wanted = wanted.concat(faces); });
+    });
+    if (!document.fonts || !document.fonts.load) { report(); return; }
+    Promise.all(wanted.map(function (name) {
+      return document.fonts.load('72px "' + name + '"', SAMPLE).catch(function () {});
+    })).then(report, report);
+  })();
+</script>
+</body>
+</html>

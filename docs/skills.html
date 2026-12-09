@@ -427,7 +427,7 @@
     <section class="hero">
       <p class="eyebrow">Cursor Agent Skills</p>
       <h1>從畫面<br>到可交付的產品。</h1>
-      <p class="lede">這份說明收錄 repo 根目錄的 25 個 skills。每個 skill 負責一段工作：萃取設計系統、建成 Storybook、做出可點的原型、寫進產品，或把畫面落差修回去。</p>
+      <p class="lede">這份說明收錄 repo 根目錄的 27 個 skills。每個 skill 負責一段工作：萃取設計系統、建成 Storybook、做出可點的原型、寫進產品，或把畫面落差修回去。</p>
     </section>
 
     <section class="band" id="path">
@@ -535,6 +535,9 @@
     <div class="shell" id="catalog">
       <aside class="index" aria-label="目錄">
         <input class="search" id="q" type="search" placeholder="搜尋 skill" autocomplete="off" aria-label="搜尋 skill">
+        <h2>設計方向</h2>
+        <a href="#uiux-director">設計總監</a>
+        <a href="#anti-ai-style">去掉 AI 味</a>
         <h2>設計系統</h2>
         <a href="#create-design-workspace">開新專案</a>
         <a href="#design-system-extractor">萃取設計系統</a>
@@ -570,6 +573,43 @@
 
       <div>
         <p class="empty" id="empty" data-show="false">沒有符合的 skill。</p>
+
+        <section class="group" id="direction" aria-labelledby="direction-title">
+          <div class="group-head">
+            <h2 id="direction-title">設計方向</h2>
+            <p>先弄清楚產品給誰用、要長什麼樣子，把決定記下來。之後每一個畫面都照這些紀錄做，也不會長得像沒人做過決定。</p>
+          </div>
+
+          <article class="skill" id="uiux-director" data-text="uiux director 設計總監 設計方向 設計原則 TA 目標客群 UX 健檢 迷路 功能藏太深 動效 配色 字體 設計師確認 交接 persona">
+            <p class="kicker">uiux-director</p>
+            <h3>設計總監</h3>
+            <p>產品團隊的 UI/UX 設計總監兼動效設計師。先釐清產品給誰用、為什麼用，研究參考產品，定出設計方向（概念、設計原則、密度、配色、字體、動效、Material Design 3 token），寫進專案的 <code>product-design/</code>。之後做畫面、UX 健檢、修選定的問題、增刪功能、找設計師確認、交接給新同事，或把一個畫面的演變做成簡報，都照這些紀錄做。</p>
+            <h4>什麼時候用</h4>
+            <p>從一個點子開始想定方向，或 Vibe Coding 做到一半，想確認使用者不會迷路、重點功能沒有藏太深。平常說「做畫面」「加頁面」「改 UI」也會用到，不必特別點名。它會搭配 <a href="#anti-ai-style">anti-ai-style</a>、<a href="#design-system-governance">設計治理</a>與<a href="#storybook-product-prototype">原型交接</a>一起用。</p>
+            <h4>怎麼呼叫</h4>
+            <div class="prompt-row">
+              <p class="prompt">Use $uiux-director to clarify who this product is for, research comparable products, and record a design direction in product-design/ before building screens.</p>
+              <button class="copy" type="button">拷貝</button>
+            </div>
+            <ul class="next">
+              <li><a href="#anti-ai-style">檢查畫面像不像 AI 做的</a></li>
+              <li><a href="#storybook-product-prototype">接著做可點的原型</a></li>
+            </ul>
+          </article>
+
+          <article class="skill" id="anti-ai-style" data-text="anti ai style 去 AI 味 AI 感 罐頭感 模板感 漸層 毛玻璃 卡片 留白 紫色 假資料 掃描 規則檔">
+            <p class="kicker">anti-ai-style</p>
+            <h3>去掉 AI 味</h3>
+            <p>找出並預防畫面上「沒有人做過決定」的痕跡：沒理由的漸層、毛玻璃、層層疊加邊框陰影圓角的卡片、過多的留白、預設的靛藍或紫色、emoji 當圖示、假資料與空洞文案。每一項都有固定編號，並換成有設計證據、真實內容或明確方向支撐的決定。附原始碼掃描腳本，也能替專案寫一份 <code>ANTI_AI_STYLE_RULES.md</code> 規則檔。</p>
+            <h4>什麼時候用</h4>
+            <p>產生畫面之前先預防；或審查、修正看起來像 AI 做的、模板感很重的截圖、原型、Storybook、靜態頁與 Figma 畫面。要和參考稿逐項比對時改用<a href="#ui-visual-parity">修視覺落差</a>。</p>
+            <h4>怎麼呼叫</h4>
+            <div class="prompt-row">
+              <p class="prompt">Use $anti-ai-style to review this screen for generic AI-generated tells and replace each one with a decision that names its source.</p>
+              <button class="copy" type="button">拷貝</button>
+            </div>
+          </article>
+        </section>
 
         <section class="group" id="design" aria-labelledby="design-title">
           <div class="group-head">
@@ -1008,7 +1048,7 @@
                 <tr><td><code>ui-visual-parity</code></td><td><code>$ui-compare-to-reference</code></td></tr>
               </tbody>
             </table>
-            <p class="note">把要用的資料夾複製到 <code>~/.cursor/skills/</code>，或專案裡的 <code>.cursor/skills/</code>，重開 Cursor 後就會依描述被選到。這份頁面不包含 <code>cm/skills-main</code>。</p>
+            <p class="note">把要用的資料夾複製到 <code>~/.cursor/skills/</code>，或專案裡的 <code>.cursor/skills/</code>，重開 Cursor 後就會依描述被選到。</p>
           </article>
         </section>
       </div>
@@ -1016,7 +1056,7 @@
   </main>
 
   <footer>
-    <p>根目錄 25 個 skills。開啟這個檔案即可閱讀，不需要伺服器。</p>
+    <p>根目錄 27 個 skills。開啟這個檔案即可閱讀，不需要伺服器。</p>
   </footer>
 
   <script>

@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UX 健檢報告</title>
+<!--
+uiux-director › review report page template.
+Write it to the target project as product-design/reviews/<YYYY-MM-DD>-review.html, next to the Markdown report of the same name.
+
+How to fill:
+- Generate the whole page from the Markdown report after every `review` and every `fix`. Do not edit it by hand; the Markdown report is the record later sessions and `fix` read.
+- This page is for people: write every visible text in the document language recorded in DECISION_LOG.md, headings included, and set <html lang> to match. Finding IDs, file paths, and token names stay as they are. This template's text is Traditional Chinese.
+- Screenshots live in the folder next to this page that has the page's file name without .html (2026-12-01-review/, or 2026-12-01-review-2/ for a second report that day) and are linked with relative paths: before-<ID>.png from the review, after-<ID>.png from the latest fix of that finding, at the same viewport. Only real screenshots of the rendered product, or screenshots the PM supplied. Never draw, mock, or simulate a screen. Take them with sample or test data.
+- A finding seen on a screen shows its before screenshot from the start, so the PM can judge it before choosing what to fix. When its position on the screen is known, mark it with one .shot-mark (left, top, width, height in percent of the image). The mark sits on top of the image; the screenshot file is never edited.
+- "為什麼要改" is the finding's Impact on users followed by its Basis (Source for visual and token findings): the rule, threshold, or evidence it fails.
+- No screenshot: use .shot-missing with the reason (the product could not run, the screen needs sign-in, only source was read). A finding that is not on a screen (for example literal colors in code) uses .shot-missing with the files instead.
+- Status follows the newest Fix Log row for the finding: no row → 還沒選; fixed → 已修正; fixed with the PM's option (designer to confirm) → 已修正（等設計師確認）; deferred: … → 延後, with the reason. Only a fixed finding has an after screenshot.
+- Persona walkthroughs (uiux-director/references/persona-walkthrough.md): leave the 「Persona 體驗」 section out when none ran. Keep its simulation notice. One .persona block per persona; one .journey per task, with each step's screenshot persona-<id>-<task>-<step>.png, what the persona looked for and did, its thought labeled 模擬想法, and the outcome. Mark the step where the journey broke with .step--broke. A re-walk after a fix is another .journey placed right below the one it repeats, with journey--rewalk.
+- Keep the section order. Leave out a severity section that has no findings. No external resources: no web fonts, CDN files, or remote images.
+- The findings below are sample content for a small online shop, and their images do not exist in this template. Replace all of them.
+-->
+<style>
+  :root {
+    color-scheme: light;
+    --page-bg: #f4f4f1;
+    --page-surface: #ffffff;
+    --page-sunken: #ecebe6;
+    --page-text: #1d1d1b;
+    --page-muted: #5b5b56;
+    --page-line: #deded8;
+    --page-notice-bg: #fff4d6;
+    --page-notice-text: #5a4300;
+    --page-mark: #c8261c;
+    --page-font: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+
+    --tag-p0-bg: #fbe3df;
+    --tag-p0-text: #8c1d13;
+    --tag-p1-bg: #fbecd0;
+    --tag-p1-text: #6d4700;
+    --tag-p2-bg: #ebe9e3;
+    --tag-p2-text: #4a4944;
+    --tag-fixed-bg: #dff0e2;
+    --tag-fixed-text: #1f5c2e;
+    --tag-deferred-bg: #fde5d2;
+    --tag-deferred-text: #7a3b0c;
+    --tag-designer-bg: #e2eaf6;
+    --tag-designer-text: #23446f;
+    --tag-open-bg: #ebe9e3;
+    --tag-open-text: #4a4944;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--page-bg);
+    color: var(--page-text);
+    font-family: var(--page-font);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .page { max-width: 1080px; margin: 0 auto; padding: 32px 32px 56px; }
+
+  h1, h2, h3 { line-height: 1.35; }
+  h2 { margin: 40px 0 12px; font-size: 20px; }
+  p { margin: 0 0 8px; }
+  code { font-size: 13px; overflow-wrap: anywhere; }
+
+  /* ---------- Header and summary ---------- */
+  .page-header .eyebrow { margin: 0 0 4px; color: var(--page-muted); font-size: 13px; }
+  .page-header h1 { margin: 0 0 12px; font-size: 26px; }
+
+  .meta {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 4px 16px;
+    margin: 0 0 12px;
+    font-size: 14px;
+  }
+  .meta dt { color: var(--page-muted); }
+  .meta dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+  .notice {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: var(--page-notice-bg);
+    color: var(--page-notice-text);
+    font-size: 14px;
+  }
+
+  .summary {
+    margin-top: 24px;
+    padding: 20px;
+    border-radius: 12px;
+    background: var(--page-surface);
+  }
+  .summary h2 { margin-top: 0; }
+  .summary-text { max-width: 720px; font-size: 16px; }
+
+  .counts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 16px 0 0; padding: 0; list-style: none; }
+  .counts li { display: flex; align-items: baseline; gap: 6px; font-size: 14px; color: var(--page-muted); }
+  .counts strong { color: var(--page-text); font-size: 22px; font-variant-numeric: tabular-nums; }
+  .counts .divider { width: 1px; align-self: stretch; background: var(--page-line); }
+
+  /* ---------- Tables ---------- */
+  .table-wrap { overflow-x: auto; border-radius: 12px; background: var(--page-surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 10px 14px; text-align: left; vertical-align: top; }
+  th { color: var(--page-muted); font-weight: 600; white-space: nowrap; }
+  tr + tr td, tbody tr:first-child td { border-top: 1px solid var(--page-line); }
+  .steps { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* ---------- Tags ---------- */
+  .tag {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+  .tag--p0 { background: var(--tag-p0-bg); color: var(--tag-p0-text); }
+  .tag--p1 { background: var(--tag-p1-bg); color: var(--tag-p1-text); }
+  .tag--p2 { background: var(--tag-p2-bg); color: var(--tag-p2-text); }
+  .tag--fixed { background: var(--tag-fixed-bg); color: var(--tag-fixed-text); }
+  .tag--deferred { background: var(--tag-deferred-bg); color: var(--tag-deferred-text); }
+  .tag--designer { background: var(--tag-designer-bg); color: var(--tag-designer-text); }
+  .tag--open { background: var(--tag-open-bg); color: var(--tag-open-text); }
+
+  /* ---------- Findings ---------- */
+  .section-note { margin: -4px 0 16px; color: var(--page-muted); font-size: 14px; }
+
+  .finding {
+    margin: 0 0 16px;
+    padding: 20px;
+    border-radius: 12px;
+    background: var(--page-surface);
+  }
+
+  .finding-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 4px; }
+  .finding-id { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .finding h3 { margin: 0 0 16px; font-size: 18px; }
+
+  .finding-main { display: grid; gap: 20px; align-items: start; }
+
+  .shots {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 260px);
+    gap: 16px;
+  }
+  .finding--wide .shots { grid-auto-columns: minmax(0, 1fr); }
+
+  .shot { margin: 0; min-width: 0; }
+  .shot figcaption { margin: 0 0 6px; color: var(--page-muted); font-size: 13px; font-weight: 600; }
+  .shot-frame { position: relative; border-radius: 8px; overflow: hidden; background: var(--page-sunken); }
+  .shot-frame img {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 120px;
+    color: var(--page-muted);
+    font-size: 13px;
+  }
+  .shot-mark {
+    position: absolute;
+    border-radius: 6px;
+    outline: 3px solid var(--page-mark);
+    outline-offset: 0;
+    pointer-events: none;
+  }
+  .shot-missing {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-height: 140px;
+    padding: 16px;
+    border-radius: 8px;
+    background: var(--page-sunken);
+    color: var(--page-muted);
+    font-size: 14px;
+  }
+  .shot-missing strong { color: var(--page-text); font-size: 14px; }
+
+  .finding-body { display: grid; gap: 14px; min-width: 0; max-width: 680px; }
+  .finding-body h4 { margin: 0 0 2px; color: var(--page-muted); font-size: 13px; font-weight: 600; }
+  .finding-body p { margin: 0; }
+  .basis { margin-top: 4px; color: var(--page-muted); font-size: 14px; }
+
+  .facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 4px 16px;
+    margin: 0;
+    font-size: 14px;
+  }
+  .facts dt { color: var(--page-muted); }
+  .facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+  .fix-record {
+    padding: 14px 16px;
+    border-radius: 8px;
+    background: var(--page-bg);
+  }
+  .fix-record h4 { margin: 0 0 6px; font-size: 14px; }
+
+  /* ---------- Persona walkthroughs ---------- */
+  .persona {
+    margin: 0 0 16px;
+    padding: 20px;
+    border-radius: 12px;
+    background: var(--page-surface);
+  }
+  .persona h3 { margin: 0 0 2px; font-size: 18px; }
+  .persona-context { margin: 0 0 16px; color: var(--page-muted); font-size: 14px; }
+
+  .journey + .journey { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--page-line); }
+  .journey-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 12px; font-size: 14px; }
+  .journey-task { font-weight: 600; font-size: 15px; }
+  .journey-head a { color: var(--page-text); font-weight: 600; }
+
+  .steps-list {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 176px;
+    gap: 12px;
+    margin: 0;
+    padding: 0 0 8px;
+    list-style: none;
+    overflow-x: auto;
+  }
+  .step { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 10px; background: var(--page-bg); }
+  .step--broke { background: var(--tag-p0-bg); }
+  .step-shot { margin: 0; border-radius: 6px; overflow: hidden; background: var(--page-sunken); }
+  .step-shot img { display: block; width: 100%; height: auto; min-height: 80px; color: var(--page-muted); font-size: 13px; }
+  .step-meta { margin: 0; font-size: 13px; font-weight: 600; }
+  .step-did { margin: 0; font-size: 13px; }
+  .thought { margin: 0; color: var(--page-muted); font-size: 13px; }
+  .thought span { font-weight: 600; }
+
+  /* ---------- Closing sections ---------- */
+  .plain-list { margin: 0; padding-left: 20px; }
+  .plain-list li { margin-bottom: 6px; }
+  .next-step { max-width: 760px; }
+
+  @media (min-width: 900px) {
+    .finding-main { grid-template-columns: auto minmax(0, 1fr); }
+    .finding--wide .finding-main { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  @media (max-width: 599px) {
+    .shots { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 300px); }
+    .finding--wide .shots { grid-template-columns: minmax(0, 1fr); }
+    table { min-width: 560px; }
+    .page { padding: 20px 16px 40px; }
+    .summary, .finding { padding: 16px; }
+    .meta, .facts { grid-template-columns: 1fr; gap: 0 0; }
+    .meta dd, .facts dd { margin-bottom: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="page-header">
+    <p class="eyebrow">產品名稱 · UX 健檢報告</p>
+    <h1>UX 健檢：購物車與優惠券流程</h1>
+    <dl class="meta">
+      <dt>日期</dt><dd>2026-12-01</dd>
+      <dt>範圍</dt><dd>首頁、購物車、商品頁、我的</dd>
+      <dt>怎麼看的</dt><dd>在本機執行，以 375 × 812 的畫面實際操作並截圖</dd>
+      <dt>Persona 體驗</dt><dd>有做：小美、阿德（AI 模擬，不等於真人測試）</dd>
+      <dt>文字版</dt><dd><a href="2026-12-01-review.md">2026-12-01-review.md</a>（之後的 AI 與修正都以它為準）</dd>
+      <dt>最後更新</dt><dd>2026-12-02，第 1 次修正後</dd>
+    </dl>
+    <p class="notice">範例內容：截圖與資料都是示意，請換成實際的健檢結果。</p>
+  </header>
+
+  <section class="summary" aria-labelledby="summary-title">
+    <h2 id="summary-title">摘要</h2>
+    <p class="summary-text">最大的問題是「使用優惠券」藏在「我的」頁，第一次用的人找不到。把入口移到購物車頁之後，核心任務從 3 步變成 2 步。</p>
+    <ul class="counts">
+      <li><span class="tag tag--p0">P0</span><strong>1</strong></li>
+      <li><span class="tag tag--p1">P1</span><strong>2</strong></li>
+      <li><span class="tag tag--p2">P2</span><strong>1</strong></li>
+      <li class="divider" aria-hidden="true"></li>
+      <li>已修正<strong>1</strong></li>
+      <li>延後<strong>1</strong></li>
+      <li>還沒選<strong>2</strong></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="depth-title">
+    <h2 id="depth-title">核心任務要幾步</h2>
+    <p class="section-note">從進入產品的第一個畫面算起，到出現任務主要按鈕的畫面為止，每換一次畫面算一步。</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>任務</th><th>層級</th><th>路徑</th><th>步數</th><th>上限</th><th>結果</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>使用優惠券</td><td>核心</td>
+            <td>首頁 → 購物車（「使用優惠券」在頁首）</td>
+            <td class="steps">3 → 2</td><td class="steps">2</td>
+            <td><span class="tag tag--fixed">修正後通過</span></td>
+          </tr>
+          <tr>
+            <td>查看訂單到貨日</td><td>核心</td>
+            <td>首頁（最近的訂單在第一屏）</td>
+            <td class="steps">0</td><td class="steps">2</td>
+            <td><span class="tag tag--fixed">通過</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="persona-title">
+    <h2 id="persona-title">Persona 體驗</h2>
+    <p class="notice">AI 模擬體驗，不等於真人測試。每一步的想法是依畫面與 persona 的情境推測的。</p>
+
+    <article class="persona" id="persona-xiaomei">
+      <h3>小美：通勤時用手機購物的上班族</h3>
+      <p class="persona-context">代表主要使用者 · 手機、單手、通勤時 · 第一次用這個 App</p>
+
+      <div class="journey">
+        <div class="journey-head">
+          <span class="journey-task">任務 1：使用優惠券</span>
+          <span class="tag tag--p0">第 3 步放棄</span>
+          <span>2026-12-01 · 產生 <a href="#P0-1">P0-1</a></span>
+        </div>
+        <ol class="steps-list">
+          <li class="step">
+            <figure class="step-shot"><img src="2026-12-01-review/persona-xiaomei-1-1.png" alt="第 1 步：首頁，375 × 812" width="375" height="812"></figure>
+            <p class="step-meta">第 1 步 · 首頁 · 前進</p>
+            <p class="step-did">找購物車，點了底部的「購物車」</p>
+            <p class="thought"><span>模擬想法：</span>「要用優惠券應該先去購物車。」</p>
+          </li>
+          <li class="step">
+            <figure class="step-shot"><img src="2026-12-01-review/persona-xiaomei-1-2.png" alt="第 2 步：購物車頁，375 × 812" width="375" height="812"></figure>
+            <p class="step-meta">第 2 步 · 購物車 · 猶豫</p>
+            <p class="step-did">找輸入優惠碼的地方，往下捲到底沒看到，點了底部的「我的」</p>
+            <p class="thought"><span>模擬想法：</span>「怎麼沒有優惠券？只好去「我的」看看。」</p>
+          </li>
+          <li class="step step--broke">
+            <figure class="step-shot"><img src="2026-12-01-review/persona-xiaomei-1-3.png" alt="第 3 步：「我的」頁，375 × 812" width="375" height="812"></figure>
+            <p class="step-meta">第 3 步 · 我的 · 放棄</p>
+            <p class="step-did">看完「我的」頁的前兩項都不像，沒有再往下找</p>
+            <p class="thought"><span>模擬想法：</span>「這裡都是訂單和帳號資料，應該不能在這裡用優惠券吧。」</p>
+          </li>
+        </ol>
+      </div>
+
+      <div class="journey journey--rewalk">
+        <div class="journey-head">
+          <span class="journey-task">任務 1：使用優惠券 · 修正後重走</span>
+          <span class="tag tag--fixed">2 步完成</span>
+          <span>2026-12-02</span>
+        </div>
+        <ol class="steps-list">
+          <li class="step">
+            <figure class="step-shot"><img src="2026-12-01-review/persona-xiaomei-1-1-2026-12-02.png" alt="第 1 步：首頁，375 × 812" width="375" height="812"></figure>
+            <p class="step-meta">第 1 步 · 首頁 · 前進</p>
+            <p class="step-did">點了底部的「購物車」</p>
+            <p class="thought"><span>模擬想法：</span>「先去購物車。」</p>
+          </li>
+          <li class="step">
+            <figure class="step-shot"><img src="2026-12-01-review/persona-xiaomei-1-2-2026-12-02.png" alt="第 2 步：購物車頁，頁首有「使用優惠券」，375 × 812" width="375" height="812"></figure>
+            <p class="step-meta">第 2 步 · 購物車 · 完成</p>
+            <p class="step-did">點了頁首的「使用優惠券」</p>
+            <p class="thought"><span>模擬想法：</span>「在這裡，一眼就看到了。」</p>
+          </li>
+        </ol>
+      </div>
+    </article>
+
+    <article class="persona" id="persona-ade">
+      <h3>阿德：逢年過節才上來買禮物的退休長輩</h3>
+      <p class="persona-context">代表次要使用者 · 平板、在家 · 小字看得吃力</p>
+
+      <div class="journey">
+        <div class="journey-head">
+          <span class="journey-task">任務 2：查看訂單到貨日</span>
+          <span class="tag tag--fixed">1 步完成</span>
+          <span>2026-12-01</span>
+        </div>
+        <ol class="steps-list">
+          <li class="step">
+            <figure class="step-shot"><img src="2026-12-01-review/persona-ade-2-1.png" alt="第 1 步：首頁，最近的訂單在第一屏，375 × 812" width="375" height="812"></figure>
+            <p class="step-meta">第 1 步 · 首頁 · 完成</p>
+            <p class="step-did">在第一屏看到預計到貨日</p>
+            <p class="thought"><span>模擬想法：</span>「日期夠大，看得清楚。」</p>
+          </li>
+        </ol>
+      </div>
+    </article>
+  </section>
+
+  <section aria-labelledby="p0-title">
+    <h2 id="p0-title">P0：使用者會迷路、卡住或到不了核心任務</h2>
+
+    <article class="finding" id="P0-1">
+      <div class="finding-head">
+        <span class="finding-id">P0-1</span>
+        <span class="tag tag--p0">P0</span>
+        <span class="tag tag--fixed">已修正</span>
+      </div>
+      <h3>「使用優惠券」只能從「我的」頁進去</h3>
+      <div class="finding-main">
+        <div class="shots">
+          <figure class="shot">
+            <figcaption>修正前</figcaption>
+            <div class="shot-frame">
+              <img src="2026-12-01-review/before-P0-1.png" alt="修正前：「我的」頁，「我的優惠券」在清單第五項，375 × 812" width="375" height="812">
+              <span class="shot-mark" style="left: 4%; top: 46%; width: 92%; height: 8%" aria-hidden="true"></span>
+            </div>
+          </figure>
+          <figure class="shot">
+            <figcaption>修正後</figcaption>
+            <div class="shot-frame">
+              <img src="2026-12-01-review/after-P0-1.png" alt="修正後：購物車頁頁首的「使用優惠券」按鈕，375 × 812" width="375" height="812">
+              <span class="shot-mark" style="left: 64%; top: 7%; width: 32%; height: 6%" aria-hidden="true"></span>
+            </div>
+          </figure>
+        </div>
+        <div class="finding-body">
+          <div>
+            <h4>為什麼要改</h4>
+            <p>第一次用的人在購物車頁找不到輸入優惠碼的地方，以為不能用優惠券就離開。</p>
+            <p class="basis">依據：核心任務最多 2 步，目前要 3 步（首頁 → 我的 → 我的優惠券），而且入口只在「我的」頁；Persona 體驗中，小美在任務 1 第 3 步放棄。</p>
+          </div>
+          <div>
+            <h4>建議怎麼改</h4>
+            <p>在購物車頁頁首放「使用優惠券」，「我的」頁的入口保留。</p>
+          </div>
+          <dl class="facts">
+            <dt>改動範圍</dt><dd>只動畫面</dd>
+            <dt>位置</dt><dd><code>src/pages/Cart.tsx</code>、<code>src/pages/Account.tsx</code></dd>
+          </dl>
+          <div class="fix-record">
+            <h4>修正紀錄</h4>
+            <dl class="facts">
+              <dt>日期</dt><dd>2026-12-02</dd>
+              <dt>改了什麼</dt><dd>購物車頁頁首多了「使用優惠券」按鈕</dd>
+              <dt>檔案</dt><dd><code>src/pages/Cart.tsx</code></dd>
+              <dt>怎麼驗證</dt><dd>以 375 寬實際看過；核心任務 3 → 2 步</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section aria-labelledby="p1-title">
+    <h2 id="p1-title">P1：層級不清楚或多花力氣</h2>
+
+    <article class="finding" id="P1-1">
+      <div class="finding-head">
+        <span class="finding-id">P1-1</span>
+        <span class="tag tag--p1">P1</span>
+        <span class="tag tag--deferred">延後：需工程確認</span>
+      </div>
+      <h3>送出訂單後沒有下一步</h3>
+      <div class="finding-main">
+        <div class="shots">
+          <figure class="shot">
+            <figcaption>修正前</figcaption>
+            <div class="shot-frame">
+              <img src="2026-12-01-review/before-P1-1.png" alt="修正前：訂單送出後只剩一行「已送出」，沒有任何按鈕，375 × 812" width="375" height="812">
+              <span class="shot-mark" style="left: 6%; top: 38%; width: 88%; height: 10%" aria-hidden="true"></span>
+            </div>
+          </figure>
+        </div>
+        <div class="finding-body">
+          <div>
+            <h4>為什麼要改</h4>
+            <p>送出後畫面停住，使用者不知道要繼續逛還是去看訂單，常常直接按返回，重複送出訂單。</p>
+            <p class="basis">依據：迷路檢查第 4 項「成功、空白、錯誤狀態都要給下一步」。</p>
+          </div>
+          <div>
+            <h4>建議怎麼改</h4>
+            <p>成功畫面加「查看訂單」與「繼續購物」兩個按鈕。</p>
+          </div>
+          <dl class="facts">
+            <dt>改動範圍</dt><dd>需工程確認：送出後的導向寫在事件處理裡</dd>
+            <dt>位置</dt><dd><code>src/pages/Checkout.tsx</code></dd>
+          </dl>
+          <div class="fix-record">
+            <h4>修正紀錄</h4>
+            <dl class="facts">
+              <dt>日期</dt><dd>2026-12-02</dd>
+              <dt>狀態</dt><dd>沒有修改</dd>
+              <dt>原因</dt><dd>要改送出按鈕的事件處理，需要工程師確認後再做</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="finding" id="P1-2">
+      <div class="finding-head">
+        <span class="finding-id">P1-2</span>
+        <span class="tag tag--p1">P1</span>
+        <span class="tag tag--open">還沒選</span>
+      </div>
+      <h3>同一個功能有兩個名字：「收藏」與「我的清單」</h3>
+      <div class="finding-main">
+        <div class="shots">
+          <figure class="shot">
+            <figcaption>修正前</figcaption>
+            <div class="shot-frame">
+              <img src="2026-12-01-review/before-P1-2.png" alt="修正前：底部分頁寫「收藏」，頁面標題寫「我的清單」，375 × 812" width="375" height="812">
+              <span class="shot-mark" style="left: 4%; top: 5%; width: 50%; height: 6%" aria-hidden="true"></span>
+            </div>
+          </figure>
+        </div>
+        <div class="finding-body">
+          <div>
+            <h4>為什麼要改</h4>
+            <p>使用者按了「收藏」卻看到「我的清單」，會懷疑自己是不是點錯。</p>
+            <p class="basis">依據：迷路檢查第 1 項「頁面標題要和打開它的按鈕同名」與第 5 項「同一個概念全產品只用一個名字」。</p>
+          </div>
+          <div>
+            <h4>建議怎麼改</h4>
+            <p>頁面標題改成「收藏」。</p>
+          </div>
+          <dl class="facts">
+            <dt>改動範圍</dt><dd>只動畫面</dd>
+            <dt>位置</dt><dd><code>src/pages/Favorites.tsx</code></dd>
+          </dl>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section aria-labelledby="visual-title">
+    <h2 id="visual-title">畫面與 token</h2>
+
+    <article class="finding" id="P2-1">
+      <div class="finding-head">
+        <span class="finding-id">P2-1</span>
+        <span class="tag tag--p2">P2</span>
+        <span class="tag tag--open">還沒選</span>
+      </div>
+      <h3>23 個顏色直接寫在畫面程式碼裡</h3>
+      <div class="finding-main">
+        <div class="shots">
+          <div class="shot-missing">
+            <strong>不是畫面上看得到的問題</strong>
+            <span>出現在 <code>src/pages/*.tsx</code> 共 23 處。</span>
+          </div>
+        </div>
+        <div class="finding-body">
+          <div>
+            <h4>為什麼要改</h4>
+            <p>每個畫面的顏色會慢慢不一致，之後也做不了深色模式。</p>
+            <p class="basis">依據：token 檢查，畫面程式碼不得直接寫色碼。</p>
+          </div>
+          <div>
+            <h4>建議怎麼改</h4>
+            <p>換成設計方向裡的 <code>--md-sys-color-*</code> 角色。</p>
+          </div>
+          <dl class="facts">
+            <dt>改動範圍</dt><dd>只動畫面</dd>
+            <dt>位置</dt><dd><code>src/pages/*.tsx</code></dd>
+          </dl>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section aria-labelledby="questions-title">
+    <h2 id="questions-title">要先回答的問題</h2>
+    <ul class="plain-list">
+      <li>商品頁的「加入收藏」要放在頁首還是頁尾？（影響 P1-3）</li>
+    </ul>
+  </section>
+
+  <section class="next-step" aria-labelledby="next-title">
+    <h2 id="next-title">下一步</h2>
+    <p>回覆要修的編號，例如「修 P1-2、P2-1」。只會修你選的項目；需要工程確認的會列出來，不會直接改。</p>
+  </section>
+
+  <section aria-labelledby="limits-title">
+    <h2 id="limits-title">這次沒檢查到的</h2>
+    <ul class="plain-list">
+      <li>需要真實信用卡的付款畫面沒有實際操作，只讀了程式碼。</li>
+    </ul>
+  </section>
+
+</div>
+</body>
+</html>

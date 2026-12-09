@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="__LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<meta name="uiux-director-story" content="slides=__SLIDES__;seconds=__SECONDS__">
+<style>
+  /* A story page made by uiux-director's scripts/story.mjs. One fixed stage of 1920 by 1080,
+     scaled to the window, so that a screen capture and a projector show the same picture. */
+  :root {
+    --md-ref-neutral-6: #101214;
+    --md-ref-neutral-12: #1b1e21;
+    --md-ref-neutral-20: #2b3035;
+    --md-ref-neutral-60: #8d949b;
+    --md-ref-neutral-80: #c0c6cc;
+    --md-ref-neutral-96: #f3f4f5;
+    --md-ref-neutral-100: #ffffff;
+    --md-sys-color-background: var(--md-ref-neutral-6);
+    --md-sys-color-surface: var(--md-ref-neutral-12);
+    --md-sys-color-surface-high: var(--md-ref-neutral-20);
+    --md-sys-color-on-background: var(--md-ref-neutral-96);
+    --md-sys-color-on-surface-variant: var(--md-ref-neutral-80);
+    --md-sys-color-outline: var(--md-ref-neutral-60);
+    --md-sys-color-primary: __ACCENT__;
+    --md-sys-typescale-display: 700 112px/1.12 var(--font);
+    --md-sys-typescale-headline: 700 60px/1.24 var(--font);
+    --md-sys-typescale-title: 600 34px/1.4 var(--font);
+    --md-sys-typescale-body: 400 30px/1.6 var(--font);
+    --md-sys-typescale-label: 500 22px/1.4 var(--font);
+    --md-sys-shape-large: 28px;
+    --md-sys-shape-small: 10px;
+    --md-sys-motion-duration-medium: 300ms;
+    --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+    --font: system-ui, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  [data-theme="light"] {
+    --md-sys-color-background: var(--md-ref-neutral-96);
+    --md-sys-color-surface: var(--md-ref-neutral-100);
+    --md-sys-color-surface-high: #e3e6e9;
+    --md-sys-color-on-background: #16191c;
+    --md-sys-color-on-surface-variant: #454b51;
+    --md-sys-color-outline: #6c737a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--md-sys-color-background); overflow: hidden; }
+  body { color: var(--md-sys-color-on-background); font: var(--md-sys-typescale-body); -webkit-font-smoothing: antialiased; }
+  .stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; background: var(--md-sys-color-background); }
+  .slide { position: absolute; inset: 0; padding: 64px 80px 132px; display: none; }
+  .slide[data-current] { display: grid; animation: arrive var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard); }
+  @keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .slide[data-current] { animation: none; } }
+  [data-still] .slide[data-current] { animation: none; }
+
+  /* Running head: the story's name and where this slide is in it. */
+  .head { position: absolute; left: 80px; right: 80px; top: 44px; display: flex; justify-content: space-between; font: var(--md-sys-typescale-label); color: var(--md-sys-color-outline); }
+
+  /* Opening and closing slides. */
+  .slide--title { align-content: center; gap: 28px; padding-right: 400px; }
+  .slide--title h1 { margin: 0; font: var(--md-sys-typescale-display); letter-spacing: -0.01em; text-wrap: balance; }
+  .slide--title p { margin: 0; font: var(--md-sys-typescale-title); font-weight: 400; color: var(--md-sys-color-on-surface-variant); max-width: 1200px; }
+  .facts { display: flex; gap: 48px; margin-top: 36px; font: var(--md-sys-typescale-label); color: var(--md-sys-color-outline); }
+  .facts b { display: block; font: var(--md-sys-typescale-title); color: var(--md-sys-color-on-background); }
+  .slide--close { grid-template-columns: 1fr 1fr; gap: 80px; align-content: center; }
+  .slide--close h2 { margin: 0 0 28px; font: var(--md-sys-typescale-headline); }
+  .slide--close ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 20px; }
+  .slide--close li { padding-left: 32px; position: relative; color: var(--md-sys-color-on-surface-variant); }
+  .slide--close li::before { content: ""; position: absolute; left: 0; top: 19px; width: 12px; height: 12px; border-radius: 50%; background: var(--md-sys-color-primary); }
+  .slide--close .open li::before { background: none; box-shadow: inset 0 0 0 3px var(--md-sys-color-outline); }
+
+  /* One step: the screen on the left, what changed and why on the right. */
+  .slide--step { grid-template-columns: 1060px 1fr; gap: 72px; align-items: center; padding-top: 104px; }
+  .shots { height: 844px; background: var(--md-sys-color-surface); border-radius: var(--md-sys-shape-large); display: flex; align-items: center; justify-content: center; gap: 40px; padding: 40px; }
+  .shots[data-shape="wide"] { flex-direction: column; gap: 24px; }
+  .shot { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 16px; min-width: 0; min-height: 0; height: 100%; }
+  .shot img { display: block; flex: 1 1 0; min-height: 0; max-width: 100%; object-fit: contain; border-radius: var(--md-sys-shape-small); }
+  .shots[data-shape="wide"] .shot { height: auto; flex: 1 1 0; width: 100%; }
+  .shots[data-shape="wide"] .shot img { width: 100%; }
+  .shot figcaption { font: var(--md-sys-typescale-label); color: var(--md-sys-color-outline); }
+  .shot--now figcaption { color: var(--md-sys-color-on-background); }
+  .shot--before img { filter: saturate(0.6); }
+  /* A step without a picture is told in words alone, set larger, with one line saying so. */
+  .slide--told { grid-template-columns: 1fr; padding-right: 440px; }
+  .slide--told .words { gap: 32px; }
+  .slide--told .words h2 { font-size: 76px; line-height: 1.2; }
+  .slide--told .why dd { max-width: 1100px; }
+  .told { margin: 0; font: var(--md-sys-typescale-label); color: var(--md-sys-color-outline); display: flex; align-items: center; gap: 12px; }
+  .told::before { content: ""; width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 3px var(--md-sys-color-outline); }
+  .nb { white-space: nowrap; }
+  .words { display: grid; gap: 28px; align-content: center; min-width: 0; }
+  .when { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; font: var(--md-sys-typescale-label); color: var(--md-sys-color-outline); }
+  .chip { padding: 6px 14px; border-radius: var(--md-sys-shape-small); background: var(--md-sys-color-surface-high); color: var(--md-sys-color-on-background); }
+  .where { font: var(--md-sys-typescale-title); color: var(--md-sys-color-on-surface-variant); margin: 0; }
+  .words h2 { margin: 0; font: var(--md-sys-typescale-headline); text-wrap: balance; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+  .why { margin: 0; display: grid; gap: 8px; }
+  .why dt { font: var(--md-sys-typescale-label); color: var(--md-sys-color-outline); }
+  .why dd { margin: 0 0 16px; color: var(--md-sys-color-on-surface-variant); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; }
+  .why dd.none { color: var(--md-sys-color-outline); }
+  .why dd.who { font: var(--md-sys-typescale-title); font-weight: 400; -webkit-line-clamp: 2; margin: 0; }
+  .commit { font: 400 20px/1.4 var(--font-mono); color: var(--md-sys-color-outline); }
+
+  /* The rail: one mark for each slide, the current one filled. */
+  .rail { position: absolute; left: 80px; right: 80px; bottom: 52px; display: flex; align-items: center; gap: 12px; }
+  .rail button { flex: 1 1 0; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; display: flex; align-items: center; }
+  .rail button::before { content: ""; display: block; width: 100%; height: 6px; border-radius: 3px; background: var(--md-sys-color-surface-high); }
+  .rail button[data-seen]::before { background: var(--md-sys-color-outline); }
+  .rail button[aria-current]::before { background: var(--md-sys-color-primary); height: 10px; border-radius: 5px; }
+  .rail button:focus-visible { outline: 3px solid var(--md-sys-color-on-background); outline-offset: 2px; border-radius: 6px; }
+
+  /* The keys, shown outside the stage so that a capture of the stage never holds them. */
+  .keys { position: fixed; right: 16px; bottom: 12px; font: 500 13px/1.4 var(--font); color: var(--md-sys-color-outline); display: flex; gap: 12px; align-items: center; }
+  .keys button { font: inherit; color: var(--md-sys-color-on-background); background: var(--md-sys-color-surface-high); border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  [data-still] .keys { display: none; }
+</style>
+</head>
+<body data-theme="__THEME__">
+<main class="stage" id="stage" aria-live="polite"></main>
+<div class="keys" id="keys"></div>
+<script type="application/json" id="story-data">__STORY_DATA__</script>
+<script>
+  // Builds the slides from the story data and moves between them. Arrow keys, space, a click on
+  // the stage, or a mark on the rail change the slide; P plays, F asks for full screen.
+  // The address ends in #3 for slide 3, or #still-3 for the same slide without motion or keys,
+  // which is what scripts/story.mjs photographs.
+  (function () {
+    var story = JSON.parse(document.getElementById('story-data').textContent);
+    var words = story.labels;
+    var stage = document.getElementById('stage');
+    var slides = [];
+    var current = 0;
+    var timer = null;
+
+    function el(tag, className, text) {
+      var node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = text;
+      return node;
+    }
+
+    function head(index) {
+      var bar = el('div', 'head');
+      bar.appendChild(el('span', null, story.product ? story.product + ' · ' + story.title : story.title));
+      bar.appendChild(el('span', null, (index + 1) + ' / ' + slides.length));
+      return bar;
+    }
+
+    function shot(src, caption, kind, alt) {
+      var figure = el('figure', 'shot shot--' + kind);
+      var image = el('img');
+      image.src = story.images[src];
+      image.alt = alt;
+      figure.appendChild(image);
+      figure.appendChild(el('figcaption', null, caption));
+      return figure;
+    }
+
+    // A headline, with a short quoted word kept on one line.
+    function headline(text) {
+      var node = el('h2');
+      var quoted = /「[^「」]{1,10}」|“[^“”]{1,20}”|"[^"]{1,20}"/g;
+      var at = 0;
+      var found;
+      while ((found = quoted.exec(text)) !== null) {
+        if (found.index > at) node.appendChild(document.createTextNode(text.slice(at, found.index)));
+        node.appendChild(el('span', 'nb', found[0]));
+        at = found.index + found[0].length;
+      }
+      if (at < text.length) node.appendChild(document.createTextNode(text.slice(at)));
+      return node;
+    }
+
+    function titleSlide() {
+      var slide = el('section', 'slide slide--title');
+      slide.appendChild(el('h1', null, story.title));
+      if (story.subtitle) slide.appendChild(el('p', null, story.subtitle));
+      var facts = el('div', 'facts');
+      story.facts.forEach(function (fact) {
+        var item = el('div');
+        item.appendChild(el('b', null, fact.value));
+        item.appendChild(document.createTextNode(fact.label));
+        facts.appendChild(item);
+      });
+      slide.appendChild(facts);
+      return slide;
+    }
+
+    function stepSlide(step) {
+      var slide = el('section', 'slide slide--step');
+      if (!step.image) {
+        slide.classList.add('slide--told');
+      } else {
+        var shots = el('div', 'shots');
+        shots.dataset.shape = step.shape;
+        if (step.before) shots.appendChild(shot(step.before, words.before, 'before', words.before + '：' + step.screen));
+        shots.appendChild(shot(step.image, step.before ? words.now : step.screen, 'now', step.headline));
+        slide.appendChild(shots);
+      }
+      var text = el('div', 'words');
+      var when = el('div', 'when');
+      when.appendChild(el('span', null, step.date));
+      if (step.modeLabel) when.appendChild(el('span', 'chip', step.modeLabel));
+      if (step.status) when.appendChild(el('span', 'chip', step.status));
+      text.appendChild(when);
+      text.appendChild(el('p', 'where', step.state && step.state !== 'default' ? step.screen + ' · ' + step.state : step.screen));
+      text.appendChild(headline(step.headline));
+      var why = el('dl', 'why');
+      if (!step.start) {
+        why.appendChild(el('dt', null, words.why));
+        why.appendChild(el('dd', step.why ? null : 'none', step.why || words.noReason));
+      } else if (step.why) {
+        why.appendChild(el('dd', null, step.why));
+      }
+      if (step.decidedBy) {
+        why.appendChild(el('dt', null, words.decidedBy));
+        why.appendChild(el('dd', 'who', step.decidedBy));
+      }
+      text.appendChild(why);
+      if (!step.image) text.appendChild(el('p', 'told', words.noPicture));
+      if (step.commit) text.appendChild(el('div', 'commit', step.commit));
+      slide.appendChild(text);
+      return slide;
+    }
+
+    function closeSlide() {
+      var slide = el('section', 'slide slide--close');
+      [['now', words.nowTitle, story.now], ['open', words.openTitle, story.open]].forEach(function (part) {
+        if (!part[2] || part[2].length === 0) return;
+        var column = el('div', part[0]);
+        column.appendChild(el('h2', null, part[1]));
+        var list = el('ul');
+        part[2].forEach(function (line) { list.appendChild(el('li', null, line)); });
+        column.appendChild(list);
+        slide.appendChild(column);
+      });
+      return slide;
+    }
+
+    slides.push(titleSlide());
+    story.steps.forEach(function (step) { slides.push(stepSlide(step)); });
+    if ((story.now && story.now.length) || (story.open && story.open.length)) slides.push(closeSlide());
+
+    var rail = el('nav', 'rail');
+    rail.setAttribute('aria-label', words.rail);
+    slides.forEach(function (slide, index) {
+      slide.insertBefore(head(index), slide.firstChild);
+      stage.appendChild(slide);
+      var mark = el('button');
+      mark.type = 'button';
+      mark.setAttribute('aria-label', (index + 1) + ' / ' + slides.length);
+      mark.addEventListener('click', function (event) { event.stopPropagation(); go(index); });
+      rail.appendChild(mark);
+    });
+    stage.appendChild(rail);
+
+    function show(index) {
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      slides.forEach(function (slide, at) {
+        if (at === current) slide.setAttribute('data-current', ''); else slide.removeAttribute('data-current');
+      });
+      Array.prototype.forEach.call(rail.children, function (mark, at) {
+        if (at === current) mark.setAttribute('aria-current', 'step'); else mark.removeAttribute('aria-current');
+        if (at < current) mark.setAttribute('data-seen', ''); else mark.removeAttribute('data-seen');
+      });
+    }
+
+    function go(index) {
+      var next = Math.max(0, Math.min(slides.length - 1, index));
+      if (location.hash !== '#' + (next + 1)) history.replaceState(null, '', '#' + (next + 1));
+      show(next);
+    }
+
+    function fromAddress() {
+      var match = location.hash.match(/^#(still-)?(\d+)$/);
+      if (match && match[1]) document.body.setAttribute('data-still', ''); else document.body.removeAttribute('data-still');
+      show(match ? Number(match[2]) - 1 : 0);
+    }
+
+    function fit() {
+      var scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      stage.style.transform = 'scale(' + scale + ')';
+      stage.style.left = Math.round((window.innerWidth - 1920 * scale) / 2) + 'px';
+      stage.style.top = Math.round((window.innerHeight - 1080 * scale) / 2) + 'px';
+    }
+
+    function play(on) {
+      clearInterval(timer);
+      timer = null;
+      if (on) timer = setInterval(function () { if (current >= slides.length - 1) play(false); else go(current + 1); }, story.seconds * 1000);
+      playButton.textContent = timer ? words.pause : words.play;
+    }
+
+    var keys = document.getElementById('keys');
+    keys.appendChild(el('span', null, words.keys));
+    var playButton = el('button', null, words.play);
+    playButton.type = 'button';
+    playButton.addEventListener('click', function () { play(!timer); });
+    keys.appendChild(playButton);
+
+    stage.addEventListener('click', function (event) {
+      var x = (event.clientX - stage.getBoundingClientRect().left) / stage.getBoundingClientRect().width;
+      go(current + (x < 0.3 ? -1 : 1));
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowRight' || event.key === ' ' || event.key === 'PageDown') { event.preventDefault(); go(current + 1); }
+      else if (event.key === 'ArrowLeft' || event.key === 'PageUp') { event.preventDefault(); go(current - 1); }
+      else if (event.key === 'Home') go(0);
+      else if (event.key === 'End') go(slides.length - 1);
+      else if (event.key === 'p' || event.key === 'P') play(!timer);
+      else if (event.key === 'f' || event.key === 'F') {
+        var request = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+        if (request && request.catch) request.catch(function () {});
+      }
+    });
+    window.addEventListener('hashchange', fromAddress);
+    window.addEventListener('resize', fit);
+    fit();
+    fromAddress();
+  })();
+</script>
+</body>
+</html>

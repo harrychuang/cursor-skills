@@ -36,6 +36,8 @@ Everything else in `product-design/` is read only when the work needs it:
 | `PERSONAS.md` | A persona walkthrough |
 | `direction-comparison.html`, `color-system.html` | The direction or the colors change |
 | `references/` screenshots | A reference study ([reference-study.md](reference-study.md)) |
+| `COMPONENT_GUIDE.md` | UI is composed in `build`, `fix`, or `feature-change`, and the library checks in `review` ([component-library.md](component-library.md) › Composing With The Library) |
+| `decisions/`, the board for the feature at hand | The feature or core task it answers is built or changed again; someone asks why an option was chosen ([inspiration-research.md](inspiration-research.md) › Choosing And Recording) |
 
 The skill's own reference files are read by need as well: [reading-list.md](reading-list.md) names the sections each mode needs, and `scripts/reading-list.mjs` prints them.
 
@@ -58,7 +60,7 @@ Once per session, the first time a mode runs in a project that holds `product-de
 node <this skill's folder>/scripts/project-memory.mjs status <project root>
 ```
 
-It prints the size of each core document, the rows in the log by kind and owner, the conventions per section, the team and whether the git user name matches a person on it, how many commits the documents are behind the code, the state of the instruction block in `AGENTS.md` and `CLAUDE.md`, and a `due` list. Do what the list names and nothing else; an empty list means nothing to do. Never count rows or estimate sizes by eye when the script can run.
+It prints the size of each core document, the rows in the log by kind and owner, the conventions per section, the team and whether the git user name matches a person on it, how many commits the documents are behind the code, the component library and whether `COMPONENT_GUIDE.md` matches it, the state of the instruction block in `AGENTS.md` and `CLAUDE.md`, and a `due` list. Do what the list names and nothing else; an empty list means nothing to do. Never count rows or estimate sizes by eye when the script can run.
 
 | `due` | Do |
 | --- | --- |
@@ -68,6 +70,8 @@ It prints the size of each core document, the rows in the log by kind and owner,
 | `confirm-open-questions` | After the result, offer the one pass (Keeping The Log Small, Open Questions In One Pass). The line `waiting for the PM` gives the count to say |
 | `conventions-full:<Section>` | Tidy that section before adding a row to it (Design Conventions, A Full Section) |
 | `ask-role` | The person in the conversation is not on the Team: unless they already said who they are, ask once after the result ([roles.md](roles.md) › Who Is In The Conversation). Before the one pass when both are due |
+| `component-guide` | The project has a component library and no `COMPONENT_GUIDE.md`. After the result, learn the library's first pass and say so in one sentence ([component-library.md](component-library.md) › Keeping It Current). Before the document language is recorded, use the scan in the session and write nothing |
+| `component-guide-behind` | The library changed since the guide was written: update the guide by [component-library.md](component-library.md) › Keeping It Current before composing UI from it |
 | `core-size` | Look at the largest core document and suggest, in one sentence of advice, what would shrink it: feature behaviour copied into the brief, removed features still described in full, research that repeats its sources. Rewrite nothing unasked |
 
 The other block states need no command: `setup`, `no-block`, and `no-file` (the project has no such file) follow [proactive-use.md](proactive-use.md) › Writing The Block, which asks at most once and not at all after `Instruction block: declined`; for `newer`, say that the installed skill is older than the project's block and leave the block alone; for `broken` (the two markers are not one pair), say so and leave the file to the person. When freshness reads `skipped`, say that the check was skipped and why. Never call the documents current without this check.

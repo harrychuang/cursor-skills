@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>設計決策：優惠券入口與選券方式</title>
+<!--
+uiux-director › decision board template.
+Write it to the target project as product-design/decisions/<YYYY-MM-DD>-<topic>.html (uiux-director/references/inspiration-research.md › The Decision Board).
+
+How to fill:
+- One board answers one feature or one core task: one to three .decision sections, each one question with two or three .option cards. Something that is not a real choice goes in that decision's .fixed line with the document that fixes it.
+- The page is for people: every visible text is in the document language recorded in DECISION_LOG.md, and <html lang> matches. Component names, token names, file paths, and convention IDs stay as they are. This template's text is Traditional Chinese.
+- The answer card at the top leads: for each decision, the recommended option and one sentence naming the principle or convention that decided it, then the 怎麼選 line for each other option.
+- Sketches are drawn only with the .sk-* blocks below, in the product's own words and content, at the product's viewport (the .sketch frame is a phone; add .sketch--wide for a web page). .sk-hl marks the part the option changes. Never put a screenshot, an <img>, a background image, or an image address from a design platform on this page, and never copy a brand's colors, logo, or wording into a sketch. A screenshot the PM supplied stays in product-design/references/ and is linked, not shown.
+- Each option's rows: 使用者 (what a user sees first and the counted steps), 開發 (screens that change, components reused as COMPONENT_GUIDE.md names them, what would be new; new data, an API call, or changed logic is marked 需要工程確認; no time estimates), 原則 (principles and conventions it follows or works against), 在哪裡看過 (examples: platform, product, kind, link).
+- Every link is a page that was opened in the session that wrote the board. Kind is 已上架 (shipped) or 概念稿 (concept). Sources lists every example with the date it was accessed; Limits names the platforms that could not be opened and why.
+- Status tag in the header: 等你選 (tag--open) until the person chooses; then 已選：<option>（<YYYY-MM-DD>） (tag--picked). Mark the chosen card with option--chosen and keep the recommended mark where it was.
+- No external resources: no web fonts, CDN files, scripts, or remote images. The page opens from the file.
+- The content below is sample content for a small online shop, and its links are placeholders. Replace all of it.
+-->
+<style>
+  :root {
+    color-scheme: light;
+    --page-bg: #f4f4f1;
+    --page-surface: #ffffff;
+    --page-sunken: #ecebe6;
+    --page-text: #1d1d1b;
+    --page-muted: #5b5b56;
+    --page-line: #deded8;
+    --page-pick: #1f5c2e;
+    --page-pick-bg: #dff0e2;
+    --page-mark: #c8261c;
+    --page-mark-bg: #fbe3df;
+    --page-font: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+
+    --sk-ink: #3c3c38;
+    --sk-block: #d9d8d2;
+    --sk-block-strong: #9c9b94;
+    --sk-frame: #c9c8c1;
+
+    --tag-open-bg: #fbecd0;
+    --tag-open-text: #6d4700;
+    --tag-picked-bg: #dff0e2;
+    --tag-picked-text: #1f5c2e;
+    --tag-kind-bg: #ebe9e3;
+    --tag-kind-text: #4a4944;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--page-bg);
+    color: var(--page-text);
+    font-family: var(--page-font);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .page { max-width: 1120px; margin: 0 auto; padding: 40px 32px 64px; }
+  h1, h2, h3 { line-height: 1.35; }
+  h2 { margin: 0 0 6px; font-size: 21px; }
+  p { margin: 0 0 8px; }
+  code { font-size: 13px; overflow-wrap: anywhere; }
+  a { color: inherit; text-underline-offset: 3px; }
+
+  /* ---------- Header ---------- */
+  .eyebrow { margin: 0 0 4px; color: var(--page-muted); font-size: 13px; }
+  .page-header h1 { margin: 0 0 12px; font-size: 28px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 0; font-size: 14px; color: var(--page-muted); }
+  .meta div { display: flex; gap: 6px; align-items: baseline; }
+  .meta dt { margin: 0; }
+  .meta dd { margin: 0; color: var(--page-text); }
+
+  .tag {
+    display: inline-block;
+    padding: 1px 9px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+  .tag--open { background: var(--tag-open-bg); color: var(--tag-open-text); }
+  .tag--picked { background: var(--tag-picked-bg); color: var(--tag-picked-text); }
+  .tag--kind { background: var(--tag-kind-bg); color: var(--tag-kind-text); font-weight: 500; font-size: 12px; }
+  .tag--pick { background: var(--page-pick); color: #fff; }
+
+  /* ---------- Answer ---------- */
+  .answer {
+    margin: 28px 0 40px;
+    padding: 24px 28px;
+    border-radius: 20px;
+    background: var(--page-surface);
+  }
+  .answer h2 { margin-bottom: 14px; }
+  .answer ol { margin: 0; padding-left: 22px; }
+  .answer li + li { margin-top: 14px; }
+  .answer .pick { font-size: 17px; font-weight: 600; }
+  .answer .why { color: var(--page-muted); }
+  .answer .if { margin: 6px 0 0; padding: 0; list-style: none; font-size: 14px; }
+  .answer .if li { margin: 2px 0 0; }
+
+  /* ---------- Decision ---------- */
+  .decision { margin: 0 0 48px; }
+  .decision-intro { margin: 0 0 16px; color: var(--page-muted); }
+  .fixed { margin: 0 0 16px; padding: 10px 14px; border-radius: 10px; background: var(--page-sunken); font-size: 14px; }
+
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .option {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    border-radius: 20px;
+    background: var(--page-surface);
+    border: 2px solid transparent;
+  }
+  .option--pick { border-color: var(--page-pick); }
+  .option--chosen { box-shadow: 0 0 0 4px var(--page-pick-bg); }
+  .option-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .option-head h3 { margin: 0; font-size: 17px; }
+  .option-head .letter { color: var(--page-muted); font-weight: 600; margin-right: 6px; }
+
+  .facts { display: grid; gap: 10px; margin: 0; font-size: 14px; }
+  .facts dt { color: var(--page-muted); font-size: 13px; font-weight: 600; }
+  .facts dd { margin: 2px 0 0; }
+  .facts ul { margin: 0; padding-left: 18px; }
+  .facts .seen { padding: 0; list-style: none; }
+  .facts .seen li + li { margin-top: 4px; }
+  .needs-eng { color: var(--page-mark); font-weight: 600; }
+
+  .choose { margin: 16px 0 0; padding: 14px 18px; border-radius: 14px; background: var(--page-surface); font-size: 14px; }
+  .choose h3 { margin: 0 0 6px; font-size: 15px; }
+  .choose ul { margin: 0; padding-left: 18px; }
+
+  /* ---------- Sketch: a wireframe drawn from blocks, never a screenshot ---------- */
+  .sketch {
+    position: relative;
+    align-self: center;
+    width: 100%;
+    max-width: 210px;
+    aspect-ratio: 9 / 17;
+    padding: 10px 10px 12px;
+    border: 1px solid var(--sk-frame);
+    border-radius: 24px;
+    background: #fff;
+    color: var(--sk-ink);
+    font-size: 10px;
+    line-height: 1.3;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow: hidden;
+  }
+  .sketch--wide { max-width: 100%; aspect-ratio: 16 / 10; border-radius: 12px; }
+  .sk-top { display: flex; justify-content: space-between; align-items: center; padding: 2px 2px 6px; border-bottom: 1px solid var(--sk-block); font-weight: 600; }
+  .sk-item { display: grid; grid-template-columns: 30px 1fr auto; gap: 6px; align-items: center; }
+  .sk-thumb { width: 30px; height: 30px; border-radius: 6px; background: var(--sk-block); }
+  .sk-lines { display: grid; gap: 3px; }
+  .sk-line { height: 6px; border-radius: 3px; background: var(--sk-block); }
+  .sk-line--short { width: 55%; }
+  .sk-text { margin: 0; }
+  .sk-muted { color: #8a8983; }
+  .sk-field { padding: 6px 8px; border: 1px solid var(--sk-block-strong); border-radius: 8px; color: #8a8983; }
+  .sk-bar { padding: 6px 8px; border-radius: 8px; background: var(--sk-block); }
+  .sk-chip { display: inline-block; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--sk-block-strong); }
+  .sk-spacer { flex: 1; }
+  .sk-btn { padding: 7px; border-radius: 999px; background: var(--sk-ink); color: #fff; text-align: center; font-weight: 600; }
+  .sk-sheet { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px; border-radius: 16px 16px 0 0; background: #fff; box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.14); display: grid; gap: 6px; }
+  .sk-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.18); }
+  .sk-hl { position: relative; outline: 2px dashed var(--page-mark); outline-offset: 2px; background: var(--page-mark-bg); border-radius: 8px; }
+  .sk-note { position: absolute; right: 4px; top: -9px; padding: 0 4px; border-radius: 4px; background: var(--page-mark); color: #fff; font-size: 9px; }
+
+  /* ---------- Sources and limits ---------- */
+  .table-wrap { overflow-x: auto; border-radius: 14px; background: var(--page-surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 10px 14px; text-align: left; vertical-align: top; }
+  th { color: var(--page-muted); font-weight: 600; white-space: nowrap; }
+  tbody tr td { border-top: 1px solid var(--page-line); }
+  .limits { margin: 12px 0 0; padding-left: 20px; color: var(--page-muted); font-size: 14px; }
+  .footnote { margin-top: 32px; color: var(--page-muted); font-size: 13px; }
+
+  @media (max-width: 640px) {
+    .page { padding: 24px 16px 48px; }
+    .answer { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <header class="page-header">
+    <p class="eyebrow">設計決策 · 新增功能：使用優惠券</p>
+    <h1>優惠券入口要放在哪裡、怎麼選券？</h1>
+    <dl class="meta">
+      <div><dt>日期</dt><dd>2026-12-09</dd></div>
+      <div><dt>功能層級</dt><dd>次要（secondary）</dd></div>
+      <div><dt>誰決定</dt><dd>PM（入口與流程）· 設計師（樣子）</dd></div>
+      <div><dt>狀態</dt><dd><span class="tag tag--open">等你選</span></dd></div>
+    </dl>
+  </header>
+
+  <section class="answer" aria-labelledby="answer-title">
+    <h2 id="answer-title">建議</h2>
+    <ol>
+      <li>
+        <p class="pick">入口：B 購物車上方橫條</p>
+        <p class="why">照原則 1「先讓人看到省了多少」：一進購物車就知道有券可用，不必等到結帳才發現。</p>
+        <ul class="if">
+          <li>如果大部分使用者手上沒有優惠券 → 選 A，入口收在結帳頁就好，購物車保持單純。</li>
+          <li>如果優惠券會累積很多張、要常常管理 → 選 C，另外做「我的優惠券」頁。</li>
+        </ul>
+      </li>
+      <li>
+        <p class="pick">選券：A 列出可用的券，自動套用最划算的一張</p>
+        <p class="why">照慣例 COMP-4「能幫使用者算的就先算好」：少一次判斷，仍然可以手動換。</p>
+        <ul class="if">
+          <li>如果優惠券主要來自外部活動、使用者手上只有代碼 → 選 B，只放代碼輸入框。</li>
+        </ul>
+      </li>
+    </ol>
+  </section>
+
+  <section class="decision" aria-labelledby="d1-title">
+    <h2 id="d1-title">決策 1：優惠券入口放哪裡？</h2>
+    <p class="decision-intro">三種做法都在已上架的電商 App 裡看過；差別在使用者多早看到、購物車會不會變擠。</p>
+    <p class="fixed">已經定好、不用選：結帳按鈕固定在底部（<code>LAY-2</code>）；免運差額放在按鈕上方（<code>REC-2</code>）。</p>
+
+    <div class="options">
+      <article class="option">
+        <div class="option-head"><h3><span class="letter">A</span>結帳頁輸入框</h3></div>
+        <div class="sketch" role="img" aria-label="示意：結帳頁，付款方式上方有一個輸入優惠碼的欄位">
+          <div class="sk-top"><span>結帳</span><span class="sk-muted">2/3</span></div>
+          <p class="sk-text">收件資訊</p>
+          <div class="sk-lines"><div class="sk-line"></div><div class="sk-line sk-line--short"></div></div>
+          <div class="sk-field sk-hl"><span class="sk-note">改這裡</span>輸入優惠碼</div>
+          <p class="sk-text">付款方式</p>
+          <div class="sk-bar">信用卡 ****1234</div>
+          <div class="sk-spacer"></div>
+          <div class="sk-btn">確認付款 NT$1,280</div>
+        </div>
+        <dl class="facts">
+          <div><dt>使用者</dt><dd>到結帳才看到；從購物車 2 步。不會干擾購物車。</dd></div>
+          <div><dt>開發</dt><dd><ul><li>改 1 個畫面：結帳</li><li>沿用 <code>TextField</code>、<code>Button</code></li><li>新元件：無</li><li class="needs-eng">驗證優惠碼的 API：需要工程確認</li></ul></dd></div>
+          <div><dt>原則</dt><dd>符合原則 3「購物車只放決定買不買的東西」；違反原則 1。</dd></div>
+          <div><dt>在哪裡看過</dt><dd><ul class="seen">
+            <li><a href="https://example.com/replace-with-opened-page-1">範例 App A · 結帳頁</a> <span class="tag tag--kind">Mobbin · 已上架</span></li>
+            <li><a href="https://example.com/replace-with-opened-page-2">範例 App B · 結帳頁</a> <span class="tag tag--kind">Mobbin · 已上架</span></li>
+          </ul></dd></div>
+        </dl>
+      </article>
+
+      <article class="option option--pick">
+        <div class="option-head"><h3><span class="letter">B</span>購物車上方橫條</h3><span class="tag tag--pick">★ 建議</span></div>
+        <div class="sketch" role="img" aria-label="示意：購物車頁，商品清單上方有一條顯示可用優惠券的橫條">
+          <div class="sk-top"><span>購物車</span><span class="sk-muted">3 件</span></div>
+          <div class="sk-bar sk-hl"><span class="sk-note">改這裡</span>有 2 張券可用，最多省 NT$150 ›</div>
+          <div class="sk-item"><div class="sk-thumb"></div><div class="sk-lines"><div class="sk-line"></div><div class="sk-line sk-line--short"></div></div><span>NT$680</span></div>
+          <div class="sk-item"><div class="sk-thumb"></div><div class="sk-lines"><div class="sk-line"></div><div class="sk-line sk-line--short"></div></div><span>NT$420</span></div>
+          <div class="sk-spacer"></div>
+          <p class="sk-text sk-muted">再買 NT$330 免運</p>
+          <div class="sk-btn">去結帳</div>
+        </div>
+        <dl class="facts">
+          <div><dt>使用者</dt><dd>一進購物車就看到能省多少；選券 1 步（打開選券面板）。</dd></div>
+          <div><dt>開發</dt><dd><ul><li>改 1 個畫面：購物車；加 1 個面板</li><li>沿用 <code>Banner</code>、<code>BottomSheet</code>、<code>Button</code></li><li>新組件：優惠券橫條（記成 recipe）</li><li class="needs-eng">取得「可用優惠券」的資料：需要工程確認</li></ul></dd></div>
+          <div><dt>原則</dt><dd>符合原則 1「先讓人看到省了多少」。</dd></div>
+          <div><dt>在哪裡看過</dt><dd><ul class="seen">
+            <li><a href="https://example.com/replace-with-opened-page-3">範例 App C · 購物車</a> <span class="tag tag--kind">Mobbin · 已上架</span></li>
+            <li><a href="https://example.com/replace-with-opened-page-4">範例 App D · 購物車</a> <span class="tag tag--kind">Page Flows · 已上架</span></li>
+            <li><a href="https://example.com/replace-with-opened-page-5">購物車優惠提示</a> <span class="tag tag--kind">Dribbble · 概念稿</span></li>
+          </ul></dd></div>
+        </dl>
+      </article>
+
+      <article class="option">
+        <div class="option-head"><h3><span class="letter">C</span>獨立的「我的優惠券」頁</h3></div>
+        <div class="sketch" role="img" aria-label="示意：我的頁面裡有一個優惠券入口，點進去是優惠券清單">
+          <div class="sk-top"><span>我的</span><span></span></div>
+          <div class="sk-bar">訂單紀錄 ›</div>
+          <div class="sk-bar sk-hl"><span class="sk-note">改這裡</span>我的優惠券（2）›</div>
+          <div class="sk-bar">收件地址 ›</div>
+          <div class="sk-bar">設定 ›</div>
+          <div class="sk-spacer"></div>
+        </div>
+        <dl class="facts">
+          <div><dt>使用者</dt><dd>要自己去找；從購物車 3 步，超過次要功能的門檻（2 步）。</dd></div>
+          <div><dt>開發</dt><dd><ul><li>新增 1 個頁面和路由</li><li>沿用 <code>ListItem</code>、<code>CouponCard</code></li><li>結帳時仍要另外做套用的入口</li></ul></dd></div>
+          <div><dt>原則</dt><dd>違反原則 1；適合券很多、需要管理的產品。</dd></div>
+          <div><dt>在哪裡看過</dt><dd><ul class="seen">
+            <li><a href="https://example.com/replace-with-opened-page-6">範例 App E · 我的優惠券</a> <span class="tag tag--kind">Mobbin · 已上架</span></li>
+            <li><a href="https://example.com/replace-with-opened-page-7">範例 App F · 優惠券錢包</a> <span class="tag tag--kind">Mobbin · 已上架</span></li>
+          </ul></dd></div>
+        </dl>
+      </article>
+    </div>
+
+    <div class="choose">
+      <h3>怎麼選</h3>
+      <ul>
+        <li>大部分人手上沒有券 → A</li>
+        <li>券是促購的重點、想讓人一進購物車就看到 → B</li>
+        <li>券很多、要常常管理 → C（結帳時仍要能套用）</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="decision" aria-labelledby="d2-title">
+    <h2 id="d2-title">決策 2：怎麼選要用哪一張？</h2>
+    <p class="decision-intro">打開選券面板之後，使用者看到什麼。</p>
+
+    <div class="options">
+      <article class="option option--pick">
+        <div class="option-head"><h3><span class="letter">A</span>列出可用的券，自動選最划算的</h3><span class="tag tag--pick">★ 建議</span></div>
+        <div class="sketch" role="img" aria-label="示意：選券面板列出兩張可用的優惠券，第一張已自動選取">
+          <div class="sk-top"><span>購物車</span><span class="sk-muted">3 件</span></div>
+          <div class="sk-item"><div class="sk-thumb"></div><div class="sk-lines"><div class="sk-line"></div></div><span>NT$680</span></div>
+          <div class="sk-scrim"></div>
+          <div class="sk-sheet">
+            <p class="sk-text"><strong>選擇優惠券</strong></p>
+            <div class="sk-bar sk-hl"><span class="sk-note">自動選好</span>● 滿千折 150（最划算）</div>
+            <div class="sk-bar">○ 免運券</div>
+            <div class="sk-field">輸入優惠碼</div>
+            <div class="sk-btn">使用</div>
+          </div>
+        </div>
+        <dl class="facts">
+          <div><dt>使用者</dt><dd>不用比較就拿到最好的折扣；想換仍可以點別張。</dd></div>
+          <div><dt>開發</dt><dd><ul><li>沿用 <code>BottomSheet</code>、<code>RadioRow</code>、<code>TextField</code></li><li class="needs-eng">「哪張最划算」的計算放前端還是後端：需要工程確認</li></ul></dd></div>
+          <div><dt>原則</dt><dd>符合慣例 <code>COMP-4</code>「能幫使用者算的就先算好」。</dd></div>
+          <div><dt>在哪裡看過</dt><dd><ul class="seen">
+            <li><a href="https://example.com/replace-with-opened-page-3">範例 App C · 選券面板</a> <span class="tag tag--kind">Mobbin · 已上架</span></li>
+            <li><a href="https://example.com/replace-with-opened-page-8">範例 App G · 選券面板</a> <span class="tag tag--kind">Mobbin · 已上架</span></li>
+          </ul></dd></div>
+        </dl>
+      </article>
+
+      <article class="option">
+        <div class="option-head"><h3><span class="letter">B</span>只放優惠碼輸入框</h3></div>
+        <div class="sketch" role="img" aria-label="示意：選券面板只有一個輸入優惠碼的欄位和套用按鈕">
+          <div class="sk-top"><span>購物車</span><span class="sk-muted">3 件</span></div>
+          <div class="sk-item"><div class="sk-thumb"></div><div class="sk-lines"><div class="sk-line"></div></div><span>NT$680</span></div>
+          <div class="sk-scrim"></div>
+          <div class="sk-sheet">
+            <p class="sk-text"><strong>使用優惠碼</strong></p>
+            <div class="sk-field sk-hl"><span class="sk-note">改這裡</span>輸入優惠碼</div>
+            <div class="sk-btn">套用</div>
+          </div>
+        </div>
+        <dl class="facts">
+          <div><dt>使用者</dt><dd>要自己記得或找到代碼；打錯要重打。</dd></div>
+          <div><dt>開發</dt><dd><ul><li>沿用 <code>BottomSheet</code>、<code>TextField</code></li><li>不需要「可用優惠券」清單的資料</li></ul></dd></div>
+          <div><dt>原則</dt><dd>違反慣例 <code>COMP-4</code>；適合代碼來自外部活動的產品。</dd></div>
+          <div><dt>在哪裡看過</dt><dd><ul class="seen">
+            <li><a href="https://example.com/replace-with-opened-page-1">範例 App A · 優惠碼欄位</a> <span class="tag tag--kind">Mobbin · 已上架</span></li>
+          </ul></dd></div>
+        </dl>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="sources-title">
+    <h2 id="sources-title">來源</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>平台</th><th>產品或作者</th><th>看到什麼</th><th>做法</th><th>類型</th><th>查看日期</th></tr></thead>
+        <tbody>
+          <tr><td>Mobbin</td><td><a href="https://example.com/replace-with-opened-page-1">範例 App A</a></td><td>結帳頁的優惠碼欄位</td><td>結帳頁輸入框</td><td>已上架</td><td>2026-12-09</td></tr>
+          <tr><td>Mobbin</td><td><a href="https://example.com/replace-with-opened-page-3">範例 App C</a></td><td>購物車頂端的可用優惠提示和選券面板</td><td>購物車上方橫條</td><td>已上架</td><td>2026-12-09</td></tr>
+          <tr><td>Dribbble</td><td><a href="https://example.com/replace-with-opened-page-5">設計師 X</a></td><td>購物車優惠提示的視覺</td><td>購物車上方橫條</td><td>概念稿</td><td>2026-12-09</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="limits">
+      <li>Pinterest 需要登入，這次沒有看。</li>
+      <li>8 個例子裡有 1 個是概念稿，只參考樣子，不當作做法有效的證據。</li>
+    </ul>
+  </section>
+
+  <p class="footnote">示意圖是依常見做法、用這個產品自己的文字重畫的線框，不是任何產品的截圖。</p>
+</main>
+</body>
+</html>

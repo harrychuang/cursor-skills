@@ -423,6 +423,35 @@ test("person: ask-role comes after everything else that is due", () => {
   assert.deepEqual(status(root).due, ["rotate", "confirm-open-questions", "ask-role"]);
 });
 
+test("status: compares COMPONENT_GUIDE.md with the project's component library", () => {
+  const story = 'export default { title: "Components/Button", component: Button };\nexport const Filled = {};\n';
+  const root = project({
+    "product-design/DECISION_LOG.md": tableLog(),
+    ".storybook/main.ts": "export default {};\n",
+    "src/components/button/Button.tsx": "export const Button = () => null;\n",
+    "src/components/button/Button.stories.tsx": story,
+  });
+  let report = status(root);
+  assert.equal(report.library.state, "missing");
+  assert.equal(report.library.library, "storybook");
+  assert.deepEqual(report.due, ["component-guide"]);
+  assert.match(run(["status", root]).out, /^component library: storybook, 1 story files; no COMPONENT_GUIDE\.md yet$/m);
+
+  const fingerprint = report.library.fingerprint;
+  fs.writeFileSync(path.join(root, "product-design/COMPONENT_GUIDE.md"), `# Component Guide\n\nLibrary: Storybook\nLibrary fingerprint: ${fingerprint}\nScanned: 2026-12-09\n`);
+  report = status(root);
+  assert.equal(report.library.state, "current");
+  assert.deepEqual(report.due, []);
+
+  fs.appendFileSync(path.join(root, "src/components/button/Button.stories.tsx"), "export const Tonal = {};\n");
+  report = status(root);
+  assert.equal(report.library.state, "behind");
+  assert.deepEqual(report.due, ["component-guide-behind"]);
+  assert.match(run(["status", root]).out, /component-guide-behind: the component library changed/);
+
+  assert.equal(status(project({ "product-design/DECISION_LOG.md": tableLog() })).library.state, "none", "no library, nothing due");
+});
+
 test("status: prints the team and the person", () => {
   const root = project(teamLog([["Tester", "PM", "product", "2026-12-01", ""], ["Amy", "designer", "design", "2026-12-02", ""]]));
   const known = run(["status", root]).out;

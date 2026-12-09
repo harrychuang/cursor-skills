@@ -27,6 +27,8 @@ Before searching, work through what the PM brought in the interview (questions 9
 
 Research adds the comparable products, analogous products, conventions, and audience needs in the table above, starting from the products the PM named.
 
+It also looks on design platforms (Mobbin, Page Flows, Pinterest, Dribbble, and others) for how shipped products structure each core task and for the mood behind the PM's feeling words, by [inspiration-research.md](inspiration-research.md). Its examples follow the Source Rules below and are cited like any other reference.
+
 ## Source Rules
 
 - Every reference product and every convention claim carries a source link that was opened in this session or supplied by the PM. Record the date it was accessed.

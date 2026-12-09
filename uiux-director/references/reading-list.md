@@ -50,17 +50,20 @@ Limit: 24,000 characters
 | The person does not want screenshots of changed screens kept, wants them kept again, or asks to delete them | screen-history.md › Declining |
 | Someone asks how a screen or a feature came to look the way it does | screen-history.md › Reading The History |
 | The instruction block is to be written or refreshed, or the person asks about it. Not for a missing block when the log holds `Instruction block: declined` | proactive-use.md › The Block In The Instruction Files |
+| The status check's `due` lists `component-guide` or `component-guide-behind`, or UI is composed before the documents exist in a project with a component library | component-library.md › Finding The Library; component-library.md › Learning The Library; component-library.md › Keeping It Current |
+| The person asks to look for inspiration or for how other products do it (找靈感, 參考別人怎麼做, Mobbin, Pinterest) | inspiration-research.md |
 
 ## discover
 
-Steps 1 to 3 of Discover: language and role, the interview, the research.
+Steps 1 to 3 of Discover: language and role, the interview, the research, including inspiration from design platforms.
 
-Limit: 40,000 characters
+Limit: 50,000 characters
 Includes: Every Mode
 
 - project-memory.md › Document Language
 - discovery-interview.md
 - product-research.md
+- inspiration-research.md
 
 | When | Read |
 | --- | --- |
@@ -170,6 +173,7 @@ Includes: Every Mode
 | The request changes a recorded direction decision | design-direction.md › The Eight Decisions; design-direction.md › Density Profile |
 | The person gives a feeling word (沉穩, 高級, clean) | visual-craft.md › Feeling Words Into Moves |
 | The motion plan has no row for a change, or the motion character has to be read again | motion-design.md › What Motion Is For; motion-design.md › Motion Character; motion-design.md › The Motion Plan |
+| The project has a component library (the status check's `component library` line is not `none`) | component-library.md › Composing With The Library; component-library.md › Recipes |
 
 ## review
 
@@ -201,6 +205,7 @@ Includes: Every Mode
 | No design principles are recorded | design-principles.md › Without Recorded Principles |
 | A color finding needs the reason behind a check | color-system.md |
 | A token finding needs the method behind a check | md3-token-method.md |
+| The project has a component library (the status check's `component library` line is not `none`) | component-library.md › Library Checks In Review; component-library.md › Recipes |
 
 ## fix
 
@@ -232,6 +237,7 @@ Includes: Every Mode
 | A fix changes composition, type, spacing, or a state's wording | visual-craft.md › Craft Moves |
 | `anti-ai-style` is not installed | visual-craft.md › Baseline Rules |
 | A color is added or changed | color-system.md |
+| The project has a component library (the status check's `component library` line is not `none`) | component-library.md › Composing With The Library; component-library.md › Recipes |
 
 ## feature-change
 
@@ -246,6 +252,8 @@ Includes: Every Mode
 | --- | --- |
 | The feature is implemented in this request | list: build |
 | A feature is removed, parked, or moved, so that a screen shows something else, without `build` | screen-history.md › Keeping A Snapshot |
+| The feature brings a pattern the product does not have yet: no screen, convention, or recipe covers it | inspiration-research.md |
+| The project has a component library (the status check's `component library` line is not `none`) | component-library.md › Composing With The Library; component-library.md › Recipes |
 
 ## designer-check
 

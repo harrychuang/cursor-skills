@@ -7,7 +7,8 @@
 //   node project-memory.mjs refresh-block <project-root> [--dry-run] [--json]
 //
 // status         sizes, row counts, conventions per section, how far the documents are behind
-//                the code, the state of the instruction block, and what is due.
+//                the code, the state of the instruction block, whether the component guide
+//                matches the project's component library, and what is due.
 // rotate         moves the oldest decision entries and answered questions, text unchanged, to
 //                product-design/log/<YYYY>.md once the log passes its limits.
 // refresh-block  replaces a full instruction block written by an earlier version of the skill.
@@ -20,6 +21,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { scanLibrary } from "./component-library.mjs";
 
 // More than ENTRY_LIMIT entries: keep the newest ENTRY_KEEP. The gap means a move happens
 // about once in ten entries, not on every one.
@@ -373,6 +375,28 @@ export function readFreshness(root) {
   }
 }
 
+// The project's component library against product-design/COMPONENT_GUIDE.md: `none` (no library),
+// `missing` (a library and no guide), `behind` (the guide's fingerprint differs), or `current`.
+export function readLibrary(root, designDir) {
+  let scan;
+  try {
+    scan = scanLibrary(root);
+  } catch {
+    return { library: "none", state: "none" };
+  }
+  if (scan.library === "none") return { library: "none", state: "none" };
+  const summary = {
+    library: scan.library,
+    storyFiles: scan.stories.length,
+    catalog: scan.catalog ? scan.catalog.file : null,
+    fingerprint: scan.fingerprint,
+  };
+  const guide = readIfPresent(path.join(designDir, "COMPONENT_GUIDE.md"));
+  if (guide === null) return { ...summary, state: "missing" };
+  const recorded = guide.match(/^Library fingerprint:\s*`?([0-9a-f]{16})`?\s*$/m);
+  return { ...summary, recorded: recorded ? recorded[1] : null, state: recorded && recorded[1] === scan.fingerprint ? "current" : "behind" };
+}
+
 export function currentBlock() {
   const text = fs.readFileSync(SNIPPET, "utf8").trimEnd();
   const version = text.match(BLOCK_VERSION);
@@ -426,6 +450,7 @@ export function status(root, { gitName } = {}) {
   const { members, ...team } = readTeam(logText);
   const person = readPerson({ members }, gitName === undefined ? gitUserName(root) : gitName);
   const freshness = readFreshness(root);
+  const library = readLibrary(root, designDir);
   const current = currentBlock();
   const instructionBlock = INSTRUCTION_FILES.map((file) => {
     const read = readBlock(readIfPresent(path.join(root, file)), current.version);
@@ -454,9 +479,11 @@ export function status(root, { gitName } = {}) {
   for (const topic of TOPICS) if (conventions.byTopic[topic] >= TOPIC_LIMIT) due.push(`conventions-full:${topic}`);
   if (freshness.checked && freshness.commitsSince >= BEHIND_LIMIT) due.push("documents-behind");
   if (coreCharacters > CORE_SIZE_LIMIT) due.push("core-size");
+  if (library.state === "missing") due.push("component-guide");
+  if (library.state === "behind") due.push("component-guide-behind");
   if (!person.known) due.push("ask-role");
 
-  return { productDesign: designDir, documents, coreCharacters, log, conventions, waitingForPm, team, person, freshness, instructionBlock, due };
+  return { productDesign: designDir, documents, coreCharacters, log, conventions, waitingForPm, team, person, freshness, library, instructionBlock, due };
 }
 
 const DUE_TEXT = {
@@ -466,6 +493,8 @@ const DUE_TEXT = {
   "documents-behind": "say how far the documents are behind and offer a review",
   "core-size": "the core documents are large: see which one, and tidy it",
   "ask-role": "after the result, ask once what the person in the conversation is responsible for",
+  "component-guide": "after the result, learn the component library and write COMPONENT_GUIDE.md (first pass)",
+  "component-guide-behind": "the component library changed: run `component-library.mjs scan` and update COMPONENT_GUIDE.md",
 };
 
 function formatStatus(report) {
@@ -521,6 +550,15 @@ function formatStatus(report) {
     freshness.checked
       ? `freshness: ${freshness.commitsSince} commits outside product-design/ since it last changed (${freshness.lastChanged})`
       : `freshness: skipped (${freshness.reason})`,
+  );
+  const { library } = report;
+  out.push(
+    library.state === "none"
+      ? "component library: none"
+      : `component library: ${library.library}, ${library.storyFiles} story files${library.catalog ? `, catalog ${library.catalog}` : ""}; ` +
+          (library.state === "missing"
+            ? "no COMPONENT_GUIDE.md yet"
+            : `guide ${library.state} (library ${library.fingerprint}, guide ${library.recorded ?? "no fingerprint"})`),
   );
   out.push(
     "instruction block: " +

@@ -14,6 +14,8 @@ Before implementing, answer four questions in plain words:
    - take the top-level navigation beyond its item limit (five on mobile unless overridden)?
    - push the core task's entry out of the entry screen's first viewport or out of the lead position?
 
+**A pattern the product does not have yet.** When no screen, convention, or recipe in `COMPONENT_GUIDE.md` covers the feature's pattern (the first coupon entry, filter, or onboarding), look at how shipped products solve it before answering questions 2 to 4. Lay the two or three common patterns out on a decision board, each option with its own answers to 2 to 4, its sketch, and what it means for users and for the code ([inspiration-research.md](inspiration-research.md)). Wait for the person's choice, then continue with the chosen option.
+
 What the four answers leave open, such as which of two allowed places the entry takes or what the new screen leads with, is decided by the recorded design principles in their order, and the result names the one that decided ([design-principles.md](design-principles.md) › Deciding With Principles). A feature that works against a principle is still added: say which principle and what the alternative is, in one sentence.
 
 State the scope you assumed when the request implies more than it says (viewing other people's posts implies someone writes them): one sentence, not a decision made for the PM.

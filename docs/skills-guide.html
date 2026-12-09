@@ -263,7 +263,7 @@ p:last-child { margin-bottom: 0; }
 
 .pipeline {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  grid-template-columns: repeat(3, 1fr); /* six stages: 3 × 2, never a lone last row */
   gap: 1px;
   background: var(--rule);
   border: 1px solid var(--rule);
@@ -271,6 +271,9 @@ p:last-child { margin-bottom: 0; }
 }
 
 .stage { background: var(--bg); padding: 1.6rem 1.35rem 1.8rem; }
+
+@media (max-width: 48rem) { .pipeline { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 32rem) { .pipeline { grid-template-columns: 1fr; } }
 
 .stage .k {
   font-family: var(--mono); font-size: 0.72rem; font-weight: 500;
@@ -590,6 +593,7 @@ footer p { max-width: var(--measure); }
 const REPO = 'https://github.com/harrychuang/cursor-skills';
 
 const SKILLS = {
+  director:   'uiux-director',
   workspace:  'create-design-workspace',
   extractor:  'design-system-extractor',
   storybook:  'ds-to-storybook',
@@ -600,7 +604,7 @@ const SKILLS = {
   protoflow:  'prototype-storybook-flow'
 };
 
-const SKILL_ORDER = ['workspace', 'extractor', 'storybook', 'governance', 'parity', 'figma', 'proto', 'protoflow'];
+const SKILL_ORDER = ['director', 'workspace', 'extractor', 'storybook', 'governance', 'parity', 'figma', 'proto', 'protoflow'];
 
 const skillUrl = (folder) => REPO + '/blob/master/' + folder + '/SKILL.md';
 
@@ -617,26 +621,27 @@ zh: {
   ui: { langLabel: '繁中', themes: { auto: '自動', light: '淺色', dark: '深色' } },
 
   eyebrow: 'Cursor Agent Skills',
-  h1: '把設計變成程式碼的八個 Skill，以及它們怎麼串起來',
-  lede: '這個 repo 裡的 skill 不是八個各自獨立的工具，而是一條流水線上的八個工位。理解它們的位置，比記住它們的名字有用。這份說明告訴你：每個 skill 負責哪一段、該按什麼順序用、以及五種常見情境下實際的操作步驟。',
-  meta: '8 SKILLS · 5 USER JOURNEYS · UPDATED 2026-07-30',
+  h1: '把設計變成程式碼的九個 Skill，以及它們怎麼串起來',
+  lede: '這個 repo 裡的 skill 不是九個各自獨立的工具，而是一條流水線上的九個工位。理解它們的位置，比記住它們的名字有用。這份說明告訴你：每個 skill 負責哪一段、該按什麼順序用、以及五種常見情境下實際的操作步驟。',
+  meta: '9 SKILLS · 5 USER JOURNEYS · UPDATED 2026-12-09',
 
-  toc: ['一分鐘理解全貌', '我現在該用哪一個', '八個 Skill 逐一說明', '五個使用者旅程', '搭配時的六條原則', '常見誤用', '安裝與觸發方式'],
+  toc: ['一分鐘理解全貌', '我現在該用哪一個', '九個 Skill 逐一說明', '五個使用者旅程', '搭配時的六條原則', '常見誤用', '安裝與觸發方式'],
 
   overview: {
     h2: '一分鐘理解全貌',
     intro: [
-      '所有 skill 都掛在同一條主線上：<strong>設計來源 → 設計系統規格 → Storybook 元件 → 產品畫面 → 視覺校正</strong>。每個 skill 只負責其中一段，而且刻意不越界——例如萃取設計系統的那個不會幫你寫產品程式碼，落地實作的那個也不會回頭重新萃取設計。',
+      '所有 skill 都掛在同一條主線上：<strong>設計方向 → 設計來源 → 設計系統規格 → Storybook 元件 → 產品畫面 → 視覺校正</strong>。每個 skill 只負責其中一段，而且刻意不越界——例如萃取設計系統的那個不會幫你寫產品程式碼，落地實作的那個也不會回頭重新萃取設計。',
       '這種「刻意不越界」是設計上的選擇。它讓每一段都有明確的產出物，中斷後可以續做，也讓你能只用其中一段而不用被整條流程綁架。'
     ],
     stages: [
+      { t: '定設計方向', s: 'uiux-director' },
       { t: '建立工作區', s: 'create-design-<br>workspace' },
       { t: '萃取設計系統', s: 'design-system-<br>extractor<br>figma-m3-variables' },
       { t: '實作元件', s: 'ds-to-storybook' },
       { t: '組出畫面', s: 'storybook-product-<br>prototype<br>prototype-<br>storybook-flow' },
       { t: '校正視覺', s: 'ui-visual-parity' }
     ],
-    caption: '<code>design-system-governance</code> 不在這條線上——它是一組全程生效的規則，從 Stage 2 到 Stage 5 都會在你寫死顏色、憑空建元件時把你攔下來。'
+    caption: '<code>design-system-governance</code> 不在這條線上——它是一組全程生效的規則，從 Stage 3 到 Stage 6 都會在你寫死顏色、憑空建元件時把你攔下來。<code>uiux-director</code> 則站在最前面：定好方向之後，它會看專案走到哪一站，在用得上時提議下一個 skill。'
   },
 
   picker: {
@@ -644,6 +649,7 @@ zh: {
     intro: '從你手上有什麼、想得到什麼開始判斷，不要從 skill 名字開始。',
     th: ['我的情況', '用這個'],
     rows: [
+      ['產品要長什麼樣子還沒定，或不確定下一步該用哪個 skill', 'uiux-director'],
       ['手上有幾張 UI 截圖或一個 Figma URL，要從零開始做一個新專案', 'create-design-workspace'],
       ['有設計參考（截圖 / Figma / 既有 App），想先整理出 token 與元件清單，還不想寫程式', 'design-system-extractor'],
       ['設計系統規格已經有了，要把它變成真的 Storybook 元件', 'ds-to-storybook'],
@@ -656,10 +662,20 @@ zh: {
   },
 
   skills: {
-    h2: '八個 Skill 逐一說明',
+    h2: '九個 Skill 逐一說明',
     intro: '每個 skill 看四件事就夠了：它做什麼、什麼時候用、產出什麼、以及<strong>它刻意不做什麼</strong>。最後一項最容易被忽略，卻是決定你要不要再搭一個 skill 的關鍵。',
     groups: ['起點', '主線', '全程規則', '校正', 'Figma 那一端', '原型支線'],
     entries: {
+      director: {
+        group: 0, tag: '定方向，也帶路',
+        body: ['產品團隊的 UI/UX 設計總監。先釐清產品給誰用、為什麼用，研究參考產品，定出設計方向（設計原則、密度、配色、字體、動效、Material Design 3 token），寫進專案的 <code>product-design/</code>。之後做畫面、健檢、加功能，都照這份方向來。', '它也認得這條流水線：每次開始時看專案走到哪一站，等用得上的時候，在回覆最後用一句話提議下一站的 skill，你說好才用。'],
+        facts: [
+          ['輸入', '一句產品描述、PRD、現有畫面或程式碼都可以；資訊不夠時一次只問一題'],
+          ['產出', '<code>product-design/</code> 裡的設計方向、設計原則、決策紀錄、健檢報告與交接文件'],
+          ['不做', '不萃取完整的設計系統規格，也不做 Storybook 元件——那是 <code>design-system-extractor</code> 與 <code>ds-to-storybook</code> 的工作，它只在適當的時候提議'],
+          ['注意', '一次回覆最多提議一個 skill，同一個 skill 一次對話只提一次；說「這個專案不用」會記進決策紀錄，之後不再提。一頁看懂：<a href="uiux-director-guide.html">uiux-director 使用說明</a>']
+        ]
+      },
       workspace: {
         group: 0, tag: '一次性鷹架',
         body: ['從截圖或 Figma URL 生出一整個前端交付工作區：目錄結構、Storybook 設定、設計基礎頁、任務清單，以及 Cursor / Claude Code / Codex 三種工具的進入點。鷹架完成後它不會停手，會接著帶你跑完整條建置流程。'],
@@ -858,26 +874,27 @@ ja: {
   ui: { langLabel: '日本語', themes: { auto: '自動', light: 'ライト', dark: 'ダーク' } },
 
   eyebrow: 'Cursor Agent Skills',
-  h1: 'デザインをコードに変える 8 つの Skill と、その組み合わせ方',
-  lede: 'このリポジトリの skill は、独立した 8 つのツールではなく、1 本のパイプライン上の 8 つの工程です。名前を覚えるより、どの位置にあるかを理解するほうが役に立ちます。このガイドでは、各 skill が担当する範囲、使う順番、そして 5 つの典型的なシナリオでの具体的な手順を説明します。',
-  meta: '8 SKILLS · 5 USER JOURNEYS · UPDATED 2026-07-30',
+  h1: 'デザインをコードに変える 9 つの Skill と、その組み合わせ方',
+  lede: 'このリポジトリの skill は、独立した 9 つのツールではなく、1 本のパイプライン上の 9 つの工程です。名前を覚えるより、どの位置にあるかを理解するほうが役に立ちます。このガイドでは、各 skill が担当する範囲、使う順番、そして 5 つの典型的なシナリオでの具体的な手順を説明します。',
+  meta: '9 SKILLS · 5 USER JOURNEYS · UPDATED 2026-12-09',
 
-  toc: ['全体像を 1 分で', 'いま使うべき skill', '8 つの Skill', '5 つのユーザージャーニー', '組み合わせの 6 原則', 'よくある誤用', 'インストールと呼び出し方'],
+  toc: ['全体像を 1 分で', 'いま使うべき skill', '9 つの Skill', '5 つのユーザージャーニー', '組み合わせの 6 原則', 'よくある誤用', 'インストールと呼び出し方'],
 
   overview: {
     h2: '全体像を 1 分で',
     intro: [
-      'すべての skill は同じ 1 本の線の上にあります：<strong>デザインソース → デザインシステム仕様 → Storybook コンポーネント → プロダクト画面 → ビジュアル調整</strong>。各 skill は 1 区間だけを担当し、意図的に越境しません。たとえばデザインシステムを抽出する skill はプロダクトコードを書きませんし、実装する skill はデザインを抽出し直しません。',
+      'すべての skill は同じ 1 本の線の上にあります：<strong>デザインの方向性 → デザインソース → デザインシステム仕様 → Storybook コンポーネント → プロダクト画面 → ビジュアル調整</strong>。各 skill は 1 区間だけを担当し、意図的に越境しません。たとえばデザインシステムを抽出する skill はプロダクトコードを書きませんし、実装する skill はデザインを抽出し直しません。',
       'この「意図的に越境しない」設計は選択の結果です。各区間に明確な成果物が生まれ、中断しても再開でき、パイプライン全体に縛られずに一部だけを使えます。'
     ],
     stages: [
+      { t: 'デザインの方向性', s: 'uiux-director' },
       { t: 'ワークスペース作成', s: 'create-design-<br>workspace' },
       { t: 'デザインシステム抽出', s: 'design-system-<br>extractor<br>figma-m3-variables' },
       { t: 'コンポーネント実装', s: 'ds-to-storybook' },
       { t: '画面の組み立て', s: 'storybook-product-<br>prototype<br>prototype-<br>storybook-flow' },
       { t: 'ビジュアル調整', s: 'ui-visual-parity' }
     ],
-    caption: '<code>design-system-governance</code> はこの線上にありません。Stage 2 から Stage 5 まで常時有効なルールセットで、色をハードコードしたり、勝手に新しいコンポーネントを作ろうとすると止めに入ります。'
+    caption: '<code>design-system-governance</code> はこの線上にありません。Stage 3 から Stage 6 まで常時有効なルールセットで、色をハードコードしたり、勝手に新しいコンポーネントを作ろうとすると止めに入ります。<code>uiux-director</code> は線の先頭にいます。方向性を決めたあとは、プロジェクトがどの工程まで進んだかを見て、必要になったときに次の skill を提案します。'
   },
 
   picker: {
@@ -885,6 +902,7 @@ ja: {
     intro: 'skill の名前からではなく、「いま何を持っていて、何が欲しいか」から判断してください。',
     th: ['状況', 'これを使う'],
     rows: [
+      ['プロダクトの見た目の方向性がまだ決まっていない、または次にどの skill を使うべきかわからない', 'uiux-director'],
       ['UI スクリーンショットや Figma URL があり、新規プロジェクトをゼロから始めたい', 'create-design-workspace'],
       ['デザイン参照（スクリーンショット / Figma / 既存アプリ）から、まず token とコンポーネント一覧を整理したい。まだコードは書かない', 'design-system-extractor'],
       ['デザインシステム仕様はある。これを実際の Storybook コンポーネントにしたい', 'ds-to-storybook'],
@@ -897,10 +915,20 @@ ja: {
   },
 
   skills: {
-    h2: '8 つの Skill',
+    h2: '9 つの Skill',
     intro: '各 skill について見るべきは 4 点だけです：何をするか、いつ使うか、何を出力するか、そして<strong>意図的に何をしないか</strong>。最後の 1 点は見落とされがちですが、次にどの skill を足すべきかを決める鍵になります。',
     groups: ['出発点', 'メインライン', '全工程のルール', '調整', 'Figma 側', 'プロトタイプ支線'],
     entries: {
+      director: {
+        group: 0, tag: '方向づけと道案内',
+        body: ['プロダクトチームの UI/UX デザインディレクターです。誰が何のために使うのかを整理し、参考プロダクトを調べて、デザインの方向性（デザイン原則、密度、配色、書体、モーション、Material Design 3 token）を決め、プロジェクトの <code>product-design/</code> に書き残します。以降の画面づくり、UX チェック、機能追加はこの方向性に沿って進めます。', 'このパイプラインも理解しています。毎回プロジェクトがどの工程まで進んでいるかを確認し、必要になったタイミングで、返答の最後に次の工程の skill を一文で提案します。使うのは「はい」と答えたときだけです。'],
+        facts: [
+          ['入力', '一文のプロダクト説明、PRD、既存の画面やコードのどれでも構いません。情報が足りないときは一度に一問だけ聞きます'],
+          ['出力', '<code>product-design/</code> 内のデザイン方向性、デザイン原則、決定ログ、UX チェックレポート、引き継ぎ文書'],
+          ['やらない', 'デザインシステム仕様の完全な抽出や Storybook コンポーネントの実装はしません。それは <code>design-system-extractor</code> と <code>ds-to-storybook</code> の仕事で、適切なタイミングで提案するだけです'],
+          ['注意', '提案は 1 回の返答で最大 1 つ、同じ skill は 1 回の会話で 1 度だけです。「このプロジェクトでは使わない」と言えば決定ログに記録され、以後は提案しません。1 ページで分かる説明（繁体字中国語）：<a href="uiux-director-guide.html">uiux-director 使用說明</a>']
+        ]
+      },
       workspace: {
         group: 0, tag: '一度きりの足場',
         body: ['スクリーンショットまたは Figma URL から、フロントエンド開発ワークスペース一式を生成します：ディレクトリ構造、Storybook 設定、デザイン基礎ページ、タスクリスト、そして Cursor / Claude Code / Codex 3 つのツールのエントリポイント。足場を組んで終わりではなく、そのままビルドフロー全体を進めます。'],
@@ -1099,26 +1127,27 @@ en: {
   ui: { langLabel: 'EN', themes: { auto: 'Auto', light: 'Light', dark: 'Dark' } },
 
   eyebrow: 'Cursor Agent Skills',
-  h1: 'Eight skills that turn design into code — and how they fit together',
-  lede: 'The skills in this repo are not eight independent tools. They are eight stations on one pipeline. Understanding where each sits is more useful than memorising its name. This guide covers what each skill owns, the order to use them in, and the concrete steps for five common situations.',
-  meta: '8 SKILLS · 5 USER JOURNEYS · UPDATED 2026-07-30',
+  h1: 'Nine skills that turn design into code — and how they fit together',
+  lede: 'The skills in this repo are not nine independent tools. They are nine stations on one pipeline. Understanding where each sits is more useful than memorising its name. This guide covers what each skill owns, the order to use them in, and the concrete steps for five common situations.',
+  meta: '9 SKILLS · 5 USER JOURNEYS · UPDATED 2026-12-09',
 
-  toc: ['The whole picture in a minute', 'Which one do I need', 'The eight skills', 'Five user journeys', 'Six rules for combining them', 'Common misuses', 'Install and trigger'],
+  toc: ['The whole picture in a minute', 'Which one do I need', 'The nine skills', 'Five user journeys', 'Six rules for combining them', 'Common misuses', 'Install and trigger'],
 
   overview: {
     h2: 'The whole picture in a minute',
     intro: [
-      'Every skill sits on one line: <strong>design source → design-system spec → Storybook components → product screens → visual parity</strong>. Each skill owns exactly one segment and deliberately refuses to cross into the next. The extractor will not write product code; the implementer will not re-extract the design.',
+      'Every skill sits on one line: <strong>design direction → design source → design-system spec → Storybook components → product screens → visual parity</strong>. Each skill owns exactly one segment and deliberately refuses to cross into the next. The extractor will not write product code; the implementer will not re-extract the design.',
       'That refusal is a design choice. It gives every segment a concrete deliverable, makes the work resumable after an interruption, and lets you use one segment without being locked into the whole pipeline.'
     ],
     stages: [
+      { t: 'Set the direction', s: 'uiux-director' },
       { t: 'Scaffold workspace', s: 'create-design-<br>workspace' },
       { t: 'Extract design system', s: 'design-system-<br>extractor<br>figma-m3-variables' },
       { t: 'Build components', s: 'ds-to-storybook' },
       { t: 'Compose screens', s: 'storybook-product-<br>prototype<br>prototype-<br>storybook-flow' },
       { t: 'Fix visual drift', s: 'ui-visual-parity' }
     ],
-    caption: '<code>design-system-governance</code> is not on this line. It is a rule set that stays active throughout — from Stage 2 to Stage 5 it will stop you the moment you hardcode a colour or invent a component out of thin air.'
+    caption: '<code>design-system-governance</code> is not on this line. It is a rule set that stays active throughout — from Stage 3 to Stage 6 it will stop you the moment you hardcode a colour or invent a component out of thin air. <code>uiux-director</code> stands at the front: once the direction is set, it checks which stage the project has reached and offers the next skill when it is needed.'
   },
 
   picker: {
@@ -1126,6 +1155,7 @@ en: {
     intro: 'Start from what you have and what you want out, not from the skill names.',
     th: ['My situation', 'Use this'],
     rows: [
+      ['The look of the product is not decided yet, or I am not sure which skill comes next', 'uiux-director'],
       ['I have a few UI screenshots or a Figma URL and want to start a new project from scratch', 'create-design-workspace'],
       ['I have design references (screenshots / Figma / an existing app) and want tokens and a component inventory before writing any code', 'design-system-extractor'],
       ['The design-system spec exists. I want it turned into real Storybook components', 'ds-to-storybook'],
@@ -1138,10 +1168,20 @@ en: {
   },
 
   skills: {
-    h2: 'The eight skills',
+    h2: 'The nine skills',
     intro: 'Four things per skill are enough: what it does, when to use it, what it produces, and <strong>what it deliberately refuses to do</strong>. That last one is the easiest to overlook and the one that tells you whether you need to reach for another skill.',
     groups: ['Starting point', 'Main line', 'Always-on rules', 'Correction', 'The Figma side', 'Prototype branch'],
     entries: {
+      director: {
+        group: 0, tag: 'Direction, then the route',
+        body: ['The product team\'s UI/UX design director. It works out who the product is for and why they use it, studies reference products, and sets the design direction (design principles, density, colour, type, motion, Material Design 3 tokens), written into the project\'s <code>product-design/</code>. Every later screen, UX review and new feature follows it.', 'It also knows this pipeline: each time it starts, it checks which stage the project has reached, and when the next skill is needed it offers it in one sentence at the end of its reply. It uses that skill only if you say yes.'],
+        facts: [
+          ['Input', 'A one-line product description, a PRD, or existing screens or code. When something is missing it asks one question at a time'],
+          ['Output', 'The design direction, design principles, decision log, UX review reports and handoff documents in <code>product-design/</code>'],
+          ['Refuses', 'Extracting a full design-system spec or building Storybook components. Those belong to <code>design-system-extractor</code> and <code>ds-to-storybook</code>; it only offers them at the right moment'],
+          ['Watch out', 'At most one offer per reply, and each skill at most once per conversation. Say “not for this project” and it is written into the decision log and never offered again. One-page guide (Traditional Chinese): <a href="uiux-director-guide.html">uiux-director 使用說明</a>']
+        ]
+      },
       workspace: {
         group: 0, tag: 'One-time scaffold',
         body: ['Generates a complete frontend delivery workspace from screenshots or a Figma URL: directory structure, Storybook setup, design foundation pages, a task list, and entry points for Cursor, Claude Code, and Codex. It does not stop at scaffolding — it carries on and drives the full build workflow.'],

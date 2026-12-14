@@ -39,6 +39,8 @@ dist/
 
 # Course material (kept local, not published)
 docs/course/
+# Course handout: published on Vercel (ai-design-system-handout), not in the repo
+/design-system-courses/
 .superdesign
 
 # Company-specific skill (kept local, not published)

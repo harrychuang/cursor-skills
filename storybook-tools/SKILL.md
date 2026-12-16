@@ -207,3 +207,7 @@ Then:
 ### Governance companion update (0.10.2)
 
 The coverage implementation prompt and managed implement skill now use `design-system-governance` from harrychuang/cursor-skills. Resolve it from the chosen checkout or copy its `design-system-governance/` folder into the target agent's skills folder; copying the coverage companion alone does not install this dependency. Update the managed implement skill, ReportView prompt, checker and manifest together. The checker reads both the current per-tool manifest at `outputs/storybook-tools/TEMPLATE_MANIFEST.json` and legacy flat manifests. Reuse-only work remains composition-only. No coverage report migration is required.
+
+### Manifest hash fix (0.10.3)
+
+The 0.10.2 manifest shipped a stale `skillContentSha256` for `skills/component-coverage-implement/SKILL.md`, so Verify step 5 failed on every fresh install. 0.10.3 records the correct hash; no file content changes. Update mode copies the manifest and re-runs `check-component-coverage-agent-skills.mjs`; no report data migration is required.

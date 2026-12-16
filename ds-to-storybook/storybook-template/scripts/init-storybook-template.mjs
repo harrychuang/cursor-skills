@@ -186,11 +186,11 @@ function writeProjectConfig({
       backgrounds: {
         dark: {
           name: "Dark theme",
-          value: `var(--${tokenPrefix}-ref-color-neutral-12)`,
+          value: `var(--${tokenPrefix}-guide-ref-color-neutral-12)`,
         },
         light: {
           name: "Light theme",
-          value: `var(--${tokenPrefix}-ref-color-neutral-100)`,
+          value: `var(--${tokenPrefix}-guide-ref-color-neutral-100)`,
         },
       },
       storySortOrder: [

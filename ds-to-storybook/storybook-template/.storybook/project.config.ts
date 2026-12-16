@@ -91,11 +91,11 @@ export const storybookTemplateProjectConfig =
     "backgrounds": {
       "dark": {
         "name": "Dark theme",
-        "value": "var(--sbt-ref-color-neutral-12)"
+        "value": "var(--sbt-guide-ref-color-neutral-12)"
       },
       "light": {
         "name": "Light theme",
-        "value": "var(--sbt-ref-color-neutral-100)"
+        "value": "var(--sbt-guide-ref-color-neutral-100)"
       }
     },
     "storySortOrder": [

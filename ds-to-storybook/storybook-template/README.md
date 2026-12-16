@@ -114,4 +114,4 @@ npm run storybook:build
 npm run typecheck
 ```
 
-The template is product-neutral: `src/components` contains only the starter `example-card`, `src/pages` contains only prototype infrastructure plus the example prototype, and `design-system/` contains only the starter package. Foundation guide copy (`src/stories/_shared/copy.ts`) lists only tokens that exist in `tokens/`; when you replace the tokens, prune or extend the guide entries to match.
+The template is product-neutral: `src/components` contains only the starter `example-card`, `src/pages` contains only prototype infrastructure plus the example prototype, and `design-system/` contains only the starter package. Foundation guide copy (`src/stories/_shared/copy.ts`) lists only tokens that exist in `tokens/`; when you replace the tokens, prune or extend the guide entries to match. The guide pages' own styling (`src/styles/storybook.css`) does not read `tokens/`: it uses template-owned `--sbt-guide-*` values copied from the starter set, so Governance, Foundations, and Token Catalog stay styled after you replace the tokens, while the previews inside them (swatches, type samples) show your tokens.

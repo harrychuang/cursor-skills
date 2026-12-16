@@ -86,6 +86,8 @@ const result = {
     .filter((component) => !component.implementable)
     .map((component) => ({
       component: component.name,
+      matchedField: component.skipMatchedField || "-",
+      matchedText: component.skipMatchedText || "-",
       reason: component.skipReason,
       status: component.status || "-",
     })),
@@ -134,10 +136,12 @@ function parseComponentInventory(file) {
   const records = [];
   const lines = readLines(file);
   let tableHeaders = [];
+  let tableHeaderLabels = [];
 
   lines.forEach((line, index) => {
     if (/^##\s+Component Similarity Review\b/i.test(line.trim())) {
       tableHeaders = [];
+      tableHeaderLabels = [];
       return;
     }
 
@@ -147,6 +151,7 @@ function parseComponentInventory(file) {
 
     if (isInventoryHeaderRow(cells, tableHeaders)) {
       tableHeaders = cells.map(normalizeKey);
+      tableHeaderLabels = cells.map((cellValue) => cellValue || "-");
       return;
     }
 
@@ -156,15 +161,23 @@ function parseComponentInventory(file) {
     const name = normalizeName(cells[nameIndex]);
     if (!name || name === "-") return;
 
+    const statusIndex = findHeaderIndex(tableHeaders, ["status", "state"]);
+
     records.push({
       category: getCell(cells, tableHeaders, ["category", "type", "group"]),
+      cells: cells.map((value, cellIndex) => ({
+        header: tableHeaderLabels[cellIndex] || `column ${cellIndex + 1}`,
+        value,
+      })),
       file,
+      hasStatusColumn: statusIndex >= 0,
       lineNumber: index + 1,
       name,
       priority: getCell(cells, tableHeaders, ["priority", "rank", "importance"]),
       raw: cells.join(" | "),
       source: getCell(cells, tableHeaders, ["source", "spec", "evidence"]),
-      status: getCell(cells, tableHeaders, ["status", "state"]),
+      status: statusIndex >= 0 ? cells[statusIndex] || "" : "",
+      statusHeader: statusIndex >= 0 ? tableHeaderLabels[statusIndex] : "",
     });
   });
 
@@ -200,19 +213,23 @@ function buildComponentRecords(inventoryRecords, files, sourceTrace) {
     const key = normalizeKey(record.name);
     if (!key) continue;
 
+    const implementability = evaluateImplementability(record);
+
     byKey.set(key, {
       category: record.category,
       dependencies: new Map(),
       dependents: new Set(),
       file: "",
-      implementable: isImplementable(record.status, record.raw),
+      implementable: implementability.implementable,
       inventoryLine: record.lineNumber,
       inventoryPath: record.file,
       key,
       name: record.name,
       priority: record.priority,
       rawInventory: record.raw,
-      skipReason: isImplementable(record.status, record.raw) ? "" : "inventory status is not implementable",
+      skipMatchedField: implementability.matchedField,
+      skipMatchedText: implementability.matchedText,
+      skipReason: implementability.implementable ? "" : "inventory status is not implementable",
       sourceRefs: sourceTrace.componentSources.get(key) || record.source || "",
       specText: "",
       status: record.status,
@@ -244,6 +261,8 @@ function buildComponentRecords(inventoryRecords, files, sourceTrace) {
       name: existing?.name || name,
       priority: existing?.priority || "",
       rawInventory: existing?.rawInventory || "",
+      skipMatchedField: implementable ? "" : (existing?.skipMatchedField || ""),
+      skipMatchedText: implementable ? "" : (existing?.skipMatchedText || ""),
       skipReason: implementable ? "" : (existing?.skipReason || "inventory status is not implementable"),
       sourceRefs: sourceTrace.componentSources.get(key) || existing?.sourceRefs || "",
       specText,
@@ -258,12 +277,37 @@ function buildComponentRecords(inventoryRecords, files, sourceTrace) {
   }));
 }
 
-function isImplementable(status, raw) {
-  const text = `${status || ""} ${raw || ""}`;
-  if (!text.trim()) return true;
-  if (BLOCKED_STATUS_RE.test(text)) return false;
-  if (IMPLEMENTABLE_STATUS_RE.test(text)) return true;
-  return true;
+// When the inventory table has a Status column, only that cell decides whether a
+// component is implementable; prose in Notes or "Missing states / modes" such as
+// "hover not blocked by evidence" must not drop the component. The full-row scan
+// is kept only as a fallback for tables without a Status column.
+function evaluateImplementability(record) {
+  const keep = { implementable: true, matchedField: "", matchedText: "" };
+  if (!record) return keep;
+
+  if (record.hasStatusColumn) {
+    const status = record.status || "";
+    if (!status.trim()) return keep;
+    const blocked = BLOCKED_STATUS_RE.exec(status);
+    if (blocked) {
+      return { implementable: false, matchedField: record.statusHeader || "Status", matchedText: blocked[1] };
+    }
+    if (IMPLEMENTABLE_STATUS_RE.test(status)) return keep;
+    return keep;
+  }
+
+  for (const { header, value } of record.cells || []) {
+    const blocked = BLOCKED_STATUS_RE.exec(value || "");
+    if (blocked) {
+      return {
+        implementable: false,
+        matchedField: `${header} (no Status column; full-row scan)`,
+        matchedText: blocked[1],
+      };
+    }
+  }
+
+  return keep;
 }
 
 function analyzeDependencies(components) {
@@ -525,7 +569,9 @@ function renderMarkdown(data) {
     lines.push("- None.");
   } else {
     for (const skipped of data.skipped) {
-      lines.push(`- ${skipped.component}: ${skipped.reason} (${skipped.status})`);
+      lines.push(
+        `- ${skipped.component}: ${skipped.reason} (status: ${skipped.status}; matched "${skipped.matchedText}" in ${skipped.matchedField})`,
+      );
     }
   }
 
@@ -962,7 +1008,9 @@ function isInventoryHeaderRow(cells, currentHeaders) {
 function sectionLines(lines, heading) {
   const result = [];
   let inSection = false;
-  const headingRe = new RegExp(`^##\\s+${escapeRegExp(heading)}\\s*$`, "i");
+  // Accept an appended parenthesised annotation such as `## Source Inventory（來源清單）`;
+  // do not accept other suffixes such as `## Evidence Rows`.
+  const headingRe = new RegExp(`^##\\s+${escapeRegExp(heading)}(\\s*[（(].*)?\\s*$`, "i");
 
   lines.forEach((line, index) => {
     if (headingRe.test(line.trim())) {

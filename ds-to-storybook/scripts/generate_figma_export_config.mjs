@@ -336,17 +336,27 @@ function getFigmaNodeIdFromText(value) {
 }
 
 function findDesignSystemFigmaFileUrl(dir) {
+  // The extractor records the verbatim design URL in SESSION_STATE.md (Figma
+  // file URL) and in the DESIGN_EVIDENCE_MAP.md Source Inventory; the kickstart
+  // file is prose and is scanned last so an illustrative URL there cannot mask
+  // the recorded one.
   const files = [
-    "DESIGN_SYSTEM_KICKSTART.md",
     "SESSION_STATE.md",
     "DESIGN_EVIDENCE_MAP.md",
+    "DESIGN_SYSTEM_KICKSTART.md",
   ].map((file) => path.join(dir, file));
 
   for (const file of files) {
     if (!fs.existsSync(file)) continue;
     const markdown = fs.readFileSync(file, "utf8");
-    const match = markdown.match(/https:\/\/(?:www\.)?figma\.com\/design\/[^\s)<|?]+/);
-    if (match) return getFigmaFileUrl(match[0]);
+    for (const match of markdown.matchAll(/https:\/\/(?:www\.)?figma\.com\/design\/[^\s)<|?]+/g)) {
+      const candidate = match[0].replace(/`+$/, "");
+      // Placeholders such as `https://www.figma.com/design/...` carry no real
+      // file key; skip them instead of adopting them as the fallback URL.
+      const fileKey = candidate.split("/design/")[1].split("/")[0];
+      if (!/^[A-Za-z0-9_-]+$/.test(fileKey)) continue;
+      return getFigmaFileUrl(candidate);
+    }
   }
 
   return "";
@@ -558,7 +568,9 @@ function walkSafe(dir) {
 function sectionLines(lines, heading) {
   const result = [];
   let inSection = false;
-  const headingRe = new RegExp(`^##\\s+${escapeRegExp(heading)}\\s*$`, "i");
+  // Accept an appended parenthesised annotation such as `## Source Index（來源索引）`;
+  // do not accept other suffixes.
+  const headingRe = new RegExp(`^##\\s+${escapeRegExp(heading)}(\\s*[（(].*)?\\s*$`, "i");
 
   lines.forEach((line, index) => {
     if (headingRe.test(line.trim())) {

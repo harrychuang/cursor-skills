@@ -713,6 +713,7 @@ Do not rewrite product screens to use the new library until the relevant shared 
 ## Resource Map
 
 - `scripts/trace_sources.mjs`: scans extractor output and writes `design-system/STORYBOOK_SOURCE_TRACE.md` with Figma, image, frontend-folder, and rendered-route sources.
+- `scripts/test_trace_and_plan_contract.mjs`: contract test that copies the design-system-extractor template, fills it by header name (including zh-Hant annotated headings), and asserts trace, planner, and export-config parsing; run it after changing any of those three scripts or the extractor template.
 - `scripts/plan_component_batches.mjs`: infers dependency order from component inventory/specs and writes `design-system/STORYBOOK_COMPONENT_PLAN.md`; use `--queue` to sync `design-system/STORYBOOK_COMPONENT_QUEUE.md`.
 - `scripts/check_component_docs.mjs`: audits product component folders against `design-system/components/*.md`, inventory entries, stories, token usage, and review status; use `--write` to create implementation-derived missing-doc drafts.
 - `scripts/install_agent_skill.mjs`: installs this skill into Claude Code, Codex, or Cursor user/project skill directories.

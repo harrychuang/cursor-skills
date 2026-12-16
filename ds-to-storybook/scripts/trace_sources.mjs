@@ -12,7 +12,9 @@ const targetRoot = path.resolve(positional[0] || process.cwd());
 
 const IMAGE_EXT = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
 const FIGMA_URL_RE = /https?:\/\/(?:www\.)?figma\.com\/(?:file|design|proto|board|slides)\/[^\s)<|]+/g;
-const FIGMA_NORMALIZED_RE = /figma:([A-Za-z0-9_-]+)#([^\s|)]+)/g;
+// Exclude backtick and "]" so an inline-code or bracketed fingerprint such as
+// `figma:KEY#1:2` does not swallow the closing delimiter into the node id.
+const FIGMA_NORMALIZED_RE = /figma:([A-Za-z0-9_-]+)#([^\s|)`\]]+)/g;
 const LOCALHOST_RE = /https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\/?[^\s)<|]*/g;
 const MARKDOWN_LINK_RE = /!?\[[^\]]*]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
 const BARE_IMAGE_RE = /(?:^|[\s(|])((?:~|\.{1,2}|\/)[^\s)|]+\.(?:png|jpe?g|webp|gif|avif|svg))(?:[\s)|]|$)/gi;
@@ -21,6 +23,18 @@ const GENERATED_STORYBOOK_FILES = new Set([
   "STORYBOOK_IMPLEMENTATION_MAP.md",
   "STORYBOOK_COMPONENT_QUEUE.md",
 ]);
+// Source Inventory columns are resolved by header name (case-insensitive
+// substring). The legacy positions apply only when the table has no header row
+// (the original 7-column layout: Source ID | Type | Path / URL / Node |
+// Source fingerprint | Screen or state | Notes | Confidence).
+const INVENTORY_COLUMNS = [
+  { key: "sourceId", needles: ["source id"], legacyIndex: 0, required: true },
+  { key: "type", needles: ["type"], legacyIndex: 1 },
+  { key: "locator", needles: ["path", "url", "node"], legacyIndex: 2, required: true },
+  { key: "screenOrState", needles: ["screen", "state"], legacyIndex: 4 },
+  { key: "notes", needles: ["notes"], legacyIndex: 5 },
+  { key: "confidence", needles: ["confidence"], legacyIndex: 6 },
+];
 
 const designSystemDir = resolveDesignSystemDir(targetRoot);
 const packageRoot = path.basename(designSystemDir) === "design-system"
@@ -109,26 +123,61 @@ function walk(dir) {
 function parseSourceInventory(file) {
   const lines = readLines(file);
   const section = sectionLines(lines, "Source Inventory");
+  let columns = null;
 
   for (const { line, lineNumber } of section) {
     const cells = splitMarkdownRow(line);
     if (!cells || cells.length < 3) continue;
 
-    const [sourceId, declaredType, locator, , screenOrState, notes, confidence] = cells;
-    if (/^source id$/i.test(sourceId) || /^-+$/.test(sourceId)) continue;
-    if (!sourceId || !locator) continue;
+    if (isInventoryHeaderRow(cells)) {
+      columns = resolveInventoryColumns(cells);
+      continue;
+    }
+
+    const row = readInventoryRow(cells, columns);
+    if (/^-+$/.test(row.sourceId)) continue;
+    if (!row.sourceId || !row.locator) continue;
 
     const key = addSource({
-      type: inferType(locator, declaredType),
-      locator,
+      type: inferType(row.locator, row.type),
+      locator: row.locator,
       file,
       lineNumber,
-      sourceId,
-      context: [screenOrState, notes, confidence].filter(Boolean).join(" / "),
+      sourceId: row.sourceId,
+      context: [row.screenOrState, row.notes, row.confidence].filter(Boolean).join(" / "),
     });
 
-    if (key) sourceIdToKey.set(stripFormatting(sourceId), key);
+    if (key) sourceIdToKey.set(stripFormatting(row.sourceId), key);
   }
+}
+
+function isInventoryHeaderRow(cells) {
+  return cells.some((cellValue) => /source\s*id/i.test(cellValue))
+    || (/^(source\s*)?id$/i.test(cells[0] || "") && cells.some((cellValue) => /path|url|node/i.test(cellValue)));
+}
+
+function resolveInventoryColumns(headerCells) {
+  const headers = headerCells.map((cellValue) => cellValue.toLowerCase());
+  const resolved = {};
+
+  for (const column of INVENTORY_COLUMNS) {
+    const index = headers.findIndex((header) => column.needles.some((needle) => header.includes(needle)));
+    // A header row that lacks a required column falls back to the legacy position for it.
+    resolved[column.key] = index >= 0 ? index : (column.required ? column.legacyIndex : -1);
+  }
+
+  return resolved;
+}
+
+function readInventoryRow(cells, columns) {
+  const row = {};
+
+  for (const column of INVENTORY_COLUMNS) {
+    const index = columns ? columns[column.key] : column.legacyIndex;
+    row[column.key] = index >= 0 ? (cells[index] || "") : "";
+  }
+
+  return row;
 }
 
 function scanMarkdownFile(file) {
@@ -215,6 +264,9 @@ function addSource({ type, locator, file, lineNumber, sourceId, context = "", co
   const normalized = normalizeLocator(cleanLocator);
   const effectiveType = inferType(normalized, type);
   const figmaInfo = effectiveType === "figma" ? parseFigma(normalized) : null;
+  // A Figma URL without a file key (for example the template prose placeholder
+  // `https://www.figma.com/design/...`) can never be inspected; do not trace it.
+  if (effectiveType === "figma" && /^https?:\/\//i.test(normalized) && !figmaInfo?.fileKey) return null;
   const key = canonicalSourceKey(effectiveType, normalized, figmaInfo);
   const localResolution = resolveLocalPath(normalized, file);
 
@@ -523,7 +575,9 @@ function readLines(file) {
 function sectionLines(lines, heading) {
   const result = [];
   let inSection = false;
-  const headingRe = new RegExp(`^##\\s+${escapeRegExp(heading)}\\s*$`, "i");
+  // Accept an appended parenthesised annotation such as `## Source Inventory（來源清單）`
+  // or `## Evidence (證據)`; do not accept other suffixes such as `## Evidence Rows`.
+  const headingRe = new RegExp(`^##\\s+${escapeRegExp(heading)}(\\s*[（(].*)?\\s*$`, "i");
 
   lines.forEach((line, index) => {
     if (headingRe.test(line.trim())) {
@@ -564,7 +618,10 @@ function stripTrailingPunctuation(value) {
 }
 
 function normalizeLocator(locator) {
-  return stripTrailingPunctuation(locator).replace(/&amp;/g, "&");
+  // Strip trailing punctuation and any trailing backtick left by an inline-code span.
+  return String(locator || "")
+    .replace(/[`.,;]+$/g, "")
+    .replace(/&amp;/g, "&");
 }
 
 function normalizeNodeId(nodeId) {

@@ -1,36 +1,33 @@
 ---
 name: prototype-storybook-flow
-description: Create or update PRD-led Storybook product prototypes under src/pages/prototypes with docs, typed route and transition metadata, deterministic fixtures, intuitive UI Flow review data, draggable Storybook UI Flow viewers with animated dashed arrow connections, Figma-exportable flow stories, and prototype Storybook stories. Use when building a new product prototype, turning a product idea into PRD plus UI Flow, standardizing prototype docs, updating an existing prototype flow, or preparing a Storybook prototype flow for JSON import into Figma with storybook-to-figma.
+description: Create or update PRD-led Storybook product prototypes under src/pages/prototypes with docs, typed route and transition metadata, deterministic fixtures, intuitive UI Flow review data, draggable Storybook UI Flow viewers with animated dashed arrow connections, Figma-exportable flow stories, and prototype Storybook stories. Use when building a new product prototype, turning a product idea into PRD plus UI Flow, standardizing prototype docs, updating an existing prototype flow, or preparing a Storybook prototype flow for JSON import into Figma.
 ---
 
 # Prototype Storybook Flow
+
+**Status:** `storybook-product-prototype` is the maintained successor of this skill. This skill is kept only for repos that still use the `FigmaFlowExport` convention (the Figma export story lives inside the main story file); start new prototypes with `storybook-product-prototype`.
 
 ## Overview
 
 Use this skill to take a product idea from PRD to a clickable Storybook prototype with a metadata-driven UI Flow. The flow must be easy to read: each UI route should show how it relates to other routes, what user action causes each transition, where the transition goes, and which direction it travels.
 
-The primary Storybook review experience should use a UI Flow viewer that renders real route UI previews, animated dashed connector lines, arrowheads toward the next UI, draggable nodes, and zoom/fit controls. The reference implementation is `src/pages/prototypes/inventory-prototype`.
+The primary Storybook review experience should use a UI Flow viewer that renders real route UI previews, animated dashed connector lines, arrowheads toward the next UI, draggable nodes, and zoom/fit controls. The reference implementation is the one existing prototype folder (template: `example-prototype`) under `src/pages/prototypes/`.
 
-The Figma export experience is a separate deterministic story. It must render the flow as normal DOM/SVG, not iframe-only content, so the Storybook Figma export addon can produce JSON that `/Users/HarryChuang/Dropbox/Works/figma-plugin/storybook-to-figma` can import into Figma.
+The Figma export experience is a separate deterministic story. It must render the flow as normal DOM/SVG, not iframe-only content, so the Storybook Figma export addon can produce JSON that the project's Figma importer plugin (template: `figma/storybook-code-to-design`; payload contract in its README) or the plugin path the user provides can import into Figma.
 
 ## Required Context
 
 Before creating or changing a prototype, read:
 
 - `src/pages/prototypes/README.md`
-- `src/pages/prototypes/inventory-prototype/docs/PRD.md`
-- `src/pages/prototypes/inventory-prototype/docs/FLOW_SPEC.md`
-- `src/pages/prototypes/inventory-prototype/docs/IMPLEMENTATION_GUIDE.md`
-- `src/pages/prototypes/inventory-prototype/inventoryPrototypeFlow.ts`
-- `src/pages/prototypes/inventory-prototype/inventoryPrototypeMeta.ts`
-- `src/pages/prototypes/inventory-prototype/InventoryPrototype.stories.tsx`
+- the one existing prototype folder (template: `example-prototype`): its `docs/PRD.md`, `docs/FLOW_SPEC.md`, `docs/IMPLEMENTATION_GUIDE.md`, `*Flow.ts`, `*Meta.ts`, and `*.stories.tsx`
 
 Also inspect the target Storybook runtime before implementation:
 
 - `.storybook/` for an existing prototype inspector, UI Flow viewer, Figma export addon, preview decorators, and story parameters.
 - `src/pages/prototypes/README.md` for `flowPosition`, `flowLine`, iframe preview, and viewer acceptance rules.
 - If present, `.storybook/prototype-inspector/preview.js`, `manager.js`, `preset.js`, and CSS to understand the existing viewer contract.
-- If Figma export is requested, `/Users/HarryChuang/Dropbox/Works/figma-plugin/storybook-to-figma/README.md` for the JSON payload contract.
+- If Figma export is requested, the project's Figma importer plugin (template: `figma/storybook-code-to-design`; payload contract in its README) or the plugin path the user provides.
 
 If the request is still exploratory, use `$spectra-discuss` before implementation. If the user wants a formal planned change, use `$spectra-propose`. If the user asks to build the prototype directly and the scope is clear, proceed with the workflow below.
 
@@ -106,7 +103,7 @@ Preferred implementation:
 
 - Reuse an existing `.storybook/prototype-inspector/` if the project has one.
 - If the target repo was scaffolded from `ds-to-storybook`, use its existing prototype inspector.
-- If the target repo lacks a viewer and the local skill package is available, copy the known-good inspector from `design-system-to-storybook` or `ds-to-storybook` starter: `assets/storybook-starter/.storybook/prototype-inspector/`.
+- If the target repo lacks a viewer, install the bundled inspector with `node <storybook-product-prototype>/scripts/install_prototype_inspector.mjs --project-root <repo> [--token-prefix <p>]`. Reuse an existing `.storybook/prototype-inspector/` when present instead of running the installer over it.
 - If the project already uses an equivalent viewer, adapt to its parameter names only after confirming it supports route UI previews, animated dashed arrows, draggable nodes, zoom/fit, and a transition index.
 - Do not silently fall back to metadata-only flow docs when the user asked for visual UI Flow. Mark the viewer setup blocked or implement the viewer before declaring the prototype complete.
 
@@ -151,7 +148,7 @@ The Figma export story is not the same as the interactive viewer:
 - Avoid canvas, iframe-only content, CSS masks, filter-dependent arrows, pseudo-element-only labels, and animation-only direction cues in the export story.
 - Attach the same `parameters.prototype` metadata and add Figma export parameters used by the project, such as `figmaSourceUrl` or `parameters.design.url` when available.
 
-The `/Users/HarryChuang/Dropbox/Works/figma-plugin/storybook-to-figma` plugin consumes the Storybook Figma export addon's `Copy JSON` payload, not raw prototype metadata. Therefore the export story must be compatible with the addon payload shape: `version`, `componentTitle`, `storyName`, `tokenSystem`, `tokens`, and `root`.
+The importer, the project's Figma importer plugin (template: `figma/storybook-code-to-design`; payload contract in its README) or the plugin path the user provides, consumes the Storybook Figma export addon's `Copy JSON` payload, not raw prototype metadata. Therefore the export story must be compatible with the addon payload shape: `version`, `componentTitle`, `storyName`, `tokenSystem`, `tokens`, and `root`.
 
 If the Storybook Figma export addon is absent, install or configure it through the project's existing Storybook/Figma-export workflow before claiming Figma import support. If installing the addon is out of scope, document the blocked Figma export step in `ACCEPTANCE.md` and `IMPLEMENTATION_GUIDE.md`.
 
@@ -183,7 +180,7 @@ Run the checks that fit the change:
 - Every documented trigger either navigates, updates local state, or is explicitly out of scope.
 - `FigmaFlowExport` renders a deterministic, non-iframe flow map using normal DOM/SVG.
 - The Storybook Figma export addon can copy JSON for `FigmaFlowExport`.
-- `/Users/HarryChuang/Dropbox/Works/figma-plugin/storybook-to-figma` can import that JSON into Figma, or the blocked reason is documented.
+- The importer (the project's Figma importer plugin (template: `figma/storybook-code-to-design`; payload contract in its README) or the plugin path the user provides) can import that JSON into Figma, or the blocked reason is documented.
 
 ## File Contract
 
@@ -212,7 +209,7 @@ src/pages/prototypes/<feature-prototype>/
 - A prototype is complete only when PRD, flow metadata, fixture data, UI spec, acceptance criteria, and the interactive story describe the same behavior.
 - The UI Flow source of truth is route, flow-node, and transition metadata.
 - The UI Flow viewer must make relationships obvious: route previews, interaction labels, dashed motion direction, arrowheads, and draggable nodes are required when visual UI Flow is in scope.
-- The Figma export story must be deterministic and importable through the Storybook Figma export addon plus `/Users/HarryChuang/Dropbox/Works/figma-plugin/storybook-to-figma`; metadata-only flow is not enough for Figma import.
+- The Figma export story must be deterministic and importable through the Storybook Figma export addon plus the project's Figma importer plugin (template: `figma/storybook-code-to-design`; payload contract in its README) or the plugin path the user provides; metadata-only flow is not enough for Figma import.
 - The prototype must be clickable enough to validate product flow, not just visually similar.
 - Prototype CSS must not become a substitute for missing reusable component work. If a design-system gap blocks fidelity, document the gap before adding local markup.
 
@@ -224,7 +221,7 @@ Do not mark visual UI Flow complete unless Storybook shows route UI previews, ke
 
 ### Figma Export Gate
 
-Do not claim Figma support from `parameters.prototype` alone. Figma support requires a Storybook story that exports through the Storybook Figma export addon's JSON payload and imports through `storybook-to-figma`. If the flow story uses iframe-only route previews, create a separate export story with direct DOM/SVG route cards.
+Do not claim Figma support from `parameters.prototype` alone. Figma support requires a Storybook story that exports through the Storybook Figma export addon's JSON payload and imports through the project's Figma importer plugin. If the flow story uses iframe-only route previews, create a separate export story with direct DOM/SVG route cards.
 
 ### Relationship Clarity Gate
 

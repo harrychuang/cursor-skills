@@ -17,7 +17,7 @@
 ## 開始前
 
 - 確認交接包的凍結 SHA 與整合分支現況；後續修正影響到的章先重讀，必要時要求重新 export。
-- 確認當次 runtime 有哪些能力：`ui-pixel-alignment`、`ui-compare-to-reference`、翻譯查詢工具、python3。缺席只記錄，不代用。
+- 確認當次 runtime 有哪些能力：`ui-pixel-alignment`、`ui-visual-parity`、翻譯查詢工具、python3。缺席只記錄，不代用。
 - 確認次端 repo 的 branch、HEAD、dirty baseline；audit 只讀。
 
 ## 實作前定位（pre）
@@ -35,7 +35,7 @@
 1. 對凍結 SHA，不對整合分支 HEAD；若整合分支已有影響章節的後續修正，另列並標「需重新 export」。
 2. 逐章逐項填判定與證據：
    - 第 4 章視覺數值：每個值對次端的實際值（例如 dp／sp／color token）；換算寫出算式（例如 pt→dp 1:1、@3x→xxhdpi）。
-   - 第 3 章矩陣：每格對次端同狀態截圖或 `未驗`；方法欄寫 `ui-pixel-alignment`、`ui-compare-to-reference` 或 `人工對照`。
+   - 第 3 章矩陣：每格對次端同狀態截圖或 `未驗`；方法欄寫 `ui-pixel-alignment`、`ui-visual-parity` 或 `人工對照`。
    - 第 5 章字串：以編譯後資源或 locale 測試證明各語系；未同步的寫 `未驗` 並附缺的 ID。
    - 第 6 章行為：每個操作對次端測試名或裝置證據；應有行為仍待決的維持 `待決`。
    - 第 7 章：事件的記錄時機與數值定義逐一對；RemoteConfig 預設與缺值處理；API DTO 欄位與 nullable。

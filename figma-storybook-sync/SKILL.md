@@ -8,7 +8,7 @@ description: >-
   Figma export addon were refined in Figma and the user wants to know what
   changed, in which direction, and how each change should flow back — token
   differences to the design-system-extractor Late-Arriving Authoritative
-  Source Pass, visual differences to ui-compare-to-reference, structural
+  Source Pass, visual differences to ui-visual-parity, structural
   differences to manual handling. This skill classifies and routes; it never
   modifies product component code, token CSS, or component spec documents.
 ---
@@ -117,7 +117,7 @@ Per story, route every kept `figma-only` / `conflict` diff by category:
 | Category | Route |
 |---|---|
 | `token` | design-system-extractor **Late-Arriving Authoritative Source Pass** — Figma values are `authored` provenance; the pass produces the token recalibration table and the developer adjudicates |
-| `visual` | **ui-compare-to-reference** with the mapped Figma node as the reference — token-first, component-first repair |
+| `visual` | **ui-visual-parity** with the mapped Figma node as the reference — token-first, component-first repair |
 | `structural` | **manual handling** — describe the node addition/removal/kind change; no automated path |
 
 `code-only` stories: recommend re-exporting to Figma (code is ahead), then
@@ -171,5 +171,5 @@ skill. Routing is the deliverable; the routed-to workflows own the edits.
 - `references/known-limitation-filter.md`: suppression rules, thresholds,
   tuning guidance.
 - Companion workflows: `design-system-extractor` (Late-Arriving Authoritative
-  Source Pass), `ui-compare-to-reference`, `design-system-to-storybook`
+  Source Pass), `ui-visual-parity`, `design-system-to-storybook`
   (export addon, review status, baseline store endpoints).

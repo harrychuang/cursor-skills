@@ -90,7 +90,7 @@ Parity covers every surface the Prototype To Frontend Map scopes `B` on this pla
 For each Scope `B` route or region, with the app running on simulator or emulator on mock DataSources and the prototype Storybook running:
 
 - compare the native surface side by side with the prototype's corresponding route — `prototypeRoute=<route-id>` renders that one route in isolation in the prototype's story iframe, so the comparison is screen against screen rather than app against component gallery
-- let `ui-pixel-alignment` produce the evidence and `ui-compare-to-reference` own the fixes; both treat platform adaptation as legitimate rather than as drift
+- let `ui-pixel-alignment` produce the evidence and `ui-visual-parity` own the fixes; both treat platform adaptation as legitimate rather than as drift
 - record intentional divergences with their reason instead of "fixing" them: safe-area and window-inset handling, Dynamic Type or font-scale reflow, native navigation chrome, production token differences, hover states with no native equivalent, real-density content
 
 Scope `A` surfaces are excluded from the sweep. The prototype re-creates them only as context, so prototype fidelity is never a reason to modify an already-shipping screen; a diff there is expected, not a defect. Scope `C` never ships and is out of scope too.

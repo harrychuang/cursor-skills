@@ -14,7 +14,7 @@ description: >-
 
 Compare a reference UI with an implemented UI and produce durable evidence: full screenshots, focused issue crops, measured drift, ownership classification, and recommended fixes.
 
-This skill **documents** drift. It does not edit implementation code unless the user explicitly asks for fixes as well. To fix a screen, use `ui-compare-to-reference` — it reads the `findings.json` this skill produces.
+This skill **documents** drift. It does not edit implementation code unless the user explicitly asks for fixes as well. To fix a screen, use `ui-visual-parity` — it reads the `findings.json` this skill produces.
 
 ## Use as a verification stage
 
@@ -87,7 +87,7 @@ An explicit reference + implementation pair is authoritative. Do not replace it 
 
    The script matches nodes, compares fields with unit-aware tolerances, applies `assets/parity-policy.json`, and proposes severity. Pass `--policy` to use a project-specific policy. When the design system records accessibility remaps, put them in `accessibilityRemaps` (in either spec, or via `--remaps`) so the authored-vs-accessible differences classify as `required-adaptation` automatically.
 
-   The output's `candidateStats` includes a **field convergence** percentage — passed plus sanctioned (adaptations, recorded remaps) over all compared fields. `ui-compare-to-reference` uses it as the per-cycle progress meter of its fix loop; in a report it quantifies how close the implementation is.
+   The output's `candidateStats` includes a **field convergence** percentage — passed plus sanctioned (adaptations, recorded remaps) over all compared fields. `ui-visual-parity` uses it as the per-cycle progress meter of its fix loop; in a report it quantifies how close the implementation is.
 
 7. **Review every candidate.** The script handles arithmetic; you handle judgement. For each candidate decide:
    - Is it real, or an artifact of a bad node match, a wrong capture scale, or a mismatched font environment?

@@ -32,7 +32,7 @@ description: "Export a lead-to-follower platform parity handoff pack after the l
 
 - 實作前定位：把 manifest 每一項對到次端落點（module、檔案、symbol），標「已有／需擴充／新增」；把所有 `人工` 來源的章節整理成開工前要使用者決定的清單；另掃一遍本功能觸及畫面的既有差異（先端沒改、但兩端本來就不一樣的元素），因為 diff 導向的 export 看不到它們。
 - 實作後對齊：對凍結 SHA 逐項判定 `一致`／`差異`／`允許差異`／`未驗`／`待決`，每列附證據（測試名、截圖路徑或 symbol）；沒有證據就是 `未驗`，不是 `一致`。事件與計數要對「記錄時機」與「數值定義」，名稱相同不算一致。
-- 視覺比對交給 `ui-pixel-alignment`（報告）與 `ui-compare-to-reference`（修復）。這兩個 skill 只有在當次 runtime 列出時才用；缺席就依矩陣與視覺數值章做人工截圖對照，並在報告的「方法」欄寫明，不宣稱像素檢查通過。
+- 視覺比對交給 `ui-pixel-alignment`（報告）與 `ui-visual-parity`（修復）。這兩個 skill 只有在當次 runtime 列出時才用；缺席就依矩陣與視覺數值章做人工截圖對照，並在報告的「方法」欄寫明，不宣稱像素檢查通過。
 - 輸出一份 `audit-<YYYY-MM-DD>-<pre|post>.md`（範本 [templates/audit-report.md](templates/audit-report.md)），結尾是「一次回寫清單」，讓使用者一次審完、一次回寫到專案的需求／設計系統（例如 Spectra 的 ingest）。audit 不修改次端程式、翻譯資源或任務清單。
 
 檢查清單與判定定義見 [references/audit-checklist.md](references/audit-checklist.md)。

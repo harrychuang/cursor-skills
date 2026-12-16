@@ -2,7 +2,7 @@
 
 交接包：〈00-manifest.md 相對路徑〉 · 凍結 SHA：〈sha〉 · 次端：〈branch／HEAD／dirty baseline〉 · 階段：〈實作前定位／實作後對齊〉
 
-能力狀態：視覺比對 〈ui-pixel-alignment／ui-compare-to-reference：可用／缺席→人工對照〉 · 翻譯查詢 〈可用／缺席〉 · 腳本 〈已執行／未執行〉
+能力狀態：視覺比對 〈ui-pixel-alignment／ui-visual-parity：可用／缺席→人工對照〉 · 翻譯查詢 〈可用／缺席〉 · 腳本 〈已執行／未執行〉
 
 判定值：`一致`／`差異`／`允許差異`／`未驗`／`待決`。沒有證據就是 `未驗`。
 
@@ -22,7 +22,7 @@
 
 | 畫面 · 狀態 | 先端截圖 | 次端證據 | 方法 | 判定 |
 |---|---|---|---|---|
-| 〈…〉 | 〈檔名或未拍〉 | 〈路徑或未驗〉 | 〈ui-pixel-alignment／ui-compare-to-reference／人工對照〉 | 〈…〉 |
+| 〈…〉 | 〈檔名或未拍〉 | 〈路徑或未驗〉 | 〈ui-pixel-alignment／ui-visual-parity／人工對照〉 | 〈…〉 |
 
 ## 4 視覺數值
 

@@ -123,5 +123,5 @@ audit.
 | Category | Definition | Route |
 |---|---|---|
 | `token` | a token's resolved value or binding changed (`tokens/*` paths) | design-system-extractor **Late-Arriving Authoritative Source Pass** — the Figma value is `authored` provenance; produce the token recalibration table and let the developer adjudicate |
-| `visual` | a style field changed (color, spacing, radius, dimensions, effects, text) | **ui-compare-to-reference** with the mapped Figma node as the reference — token-first, component-first repair |
+| `visual` | a style field changed (color, spacing, radius, dimensions, effects, text) | **ui-visual-parity** with the mapped Figma node as the reference — token-first, component-first repair |
 | `structural` | a node was added, removed, or changed kind | **manual handling** — no automated path exists; describe the change in the report |

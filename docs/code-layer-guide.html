@@ -759,11 +759,11 @@
       </details>
       <details>
         <summary>看不到 AI 按鈕，或按鈕是灰的？</summary>
-        <div class="a"><p>「請 AI 修改」預設是關的，要兩件事都做了才會打開：專案的 Code Layer 設定加上 <code>"agent": { "enabled": true }</code>（這是專案的決定，改完要重新啟動 Storybook），而且你的電腦執行過啟用腳本（這是你這台電腦的決定）。</p><p>還沒打開時，標題列的 ✦ 是灰的，滑鼠停上去會說明原因，例如「AI 修改目前不能用：這個專案還沒有啟用 AI 修改。」；選取框的標籤上也不會有「AI」。想用的話，請你的 AI 助理說明並幫你啟用：它會先講清楚費用、每次都要你允許這些事，你同意了才會設定。</p></div>
+        <div class="a"><p>「請 AI 修改」預設是關的，要兩件事都做了才會打開：專案的 Code Layer 設定加上 <code>"agent": { "enabled": true }</code>（這是專案的決定，改完要重新啟動 Storybook），而且你的電腦執行過啟用腳本（這是你這台電腦的決定）。</p><p>還沒打開時，標題列的 ✦ 是灰的，滑鼠停上去會說明原因，例如「AI 修改目前不能用：這個專案還沒有啟用 AI 修改。」；選取框的標籤上也不會有「AI」。想用的話，請你的 AI 助理說明並幫你啟用：它會先講清楚費用、每次都要你允許這些事，你同意了才會設定。</p><p>啟用時要找得到獨立安裝的 Claude Code 命令列工具，而且已經登入（<code>claude auth login</code>）。VS Code 或 Cursor 的 Claude Code 擴充功能內建的那一個不算：它不在 PATH 上，路徑也會跟著擴充功能更新而改變，啟用腳本找不到它。</p></div>
       </details>
       <details>
         <summary>要花錢嗎？</summary>
-        <div class="a"><p>會。每次請求都由你電腦上的 AI 命令列工具（預設是 Claude Code）執行，費用算在你自己的帳號，也需要一些時間。工具不會自動重試。</p><p>只用檢視器換 token、按「套用到檔案」，完全不會用到 AI，也不會花錢。</p></div>
+        <div class="a"><p>用的是你電腦上 AI 命令列工具（預設是 Claude Code）登入的帳號，要不要另外付錢，看它用什麼登入。每次請求也需要一些時間，工具不會自動重試。</p><ul><li>用 Claude 方案（Pro、Max、Team）登入：從方案的 5 小時和每週用量扣，跟你其他的 Claude 用量共用，不另外收費。只有開了 usage credits，額度用完之後才會照 API 價格收費。</li><li>用 Console 帳號或 API key 登入：照 token 計費。</li><li>加入 Codex 的話：用你的 OpenAI 帳號。</li></ul><p>AI 讀不到環境變數，shell 裡的 <code>ANTHROPIC_API_KEY</code> 不會被用到。以上是 2026 年 12 月查證的規則。</p><p>只用檢視器換 token、按「套用到檔案」，完全不會用到 AI，也不會花錢。</p></div>
       </details>
       <details>
         <summary>為什麼要在瀏覽器外按允許？</summary>

@@ -197,18 +197,34 @@ Removes the preset element, the import and the tsconfig entry only when the rece
 
 ## 6. AI requests (optional)
 
-Off unless both are true: the project binding has `"agent": { "enabled": true }` (the project's policy) and this machine has a runner file written by `enable_agent.mjs` (`<stateDir>/agent-runners.json`, the machine's decision). Requires the `agent-automation-orchestrate` skill (in some repositories its folder is named `agent-automation`) and at least one command line tool: Claude Code (default) or Codex. The runner file holds this machine's absolute paths, so check that the state directory is in `.gitignore` before enabling; otherwise it would be shared with the project.
+Off unless both are true: the project binding has `"agent": { "enabled": true }` (the project's policy) and this machine has a runner file written by `enable_agent.mjs` (`<stateDir>/agent-runners.json`, the machine's decision). Requires the `agent-automation-orchestrate` skill (in some repositories its folder is named `agent-automation`) and at least one command line tool, installed on its own and signed in: Claude Code (default) or Codex. The binary bundled in a VS Code or Cursor extension does not count (see "When Claude Code is not found" below). The runner file holds this machine's absolute paths, so check that the state directory is in `.gitignore` before enabling; otherwise it would be shared with the project.
 
-Before enabling, tell the person in plain language and wait for their agreement. Never enable it on their behalf:
+Before enabling, find out which tool would run and how it is signed in, then tell the person in plain language and wait for their agreement. Never enable it on their behalf.
 
-- The dialog in their browser will be able to start a paid command line tool that edits this project. Each request uses their own account and takes a while.
+1. Run the dry run shown below. It starts no agent and writes nothing; its `✔ Claude Code <version> — <path>` line names the binary that requests would use. If it reports `runner-missing` for Claude Code, follow "When Claude Code is not found" below first.
+2. Check how that binary is signed in, with only the variables the runner passes. The runner gives the tool PATH, HOME, USER, SHELL, TMPDIR and LANG (and their Windows counterparts) and drops every other variable, so an `ANTHROPIC_API_KEY` exported in the shell is never used; Claude Code's restricted mode also ignores an `apiKeyHelper` in user settings.
+
+   ```sh
+   env -i PATH="$PATH" HOME="$HOME" USER="$USER" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG="$LANG" <path> auth status --text
+   ```
+
+   On Windows, run `<path> auth status --text` as is; if it reports an API key taken from the environment, say that requests do not receive that variable and use the stored sign-in instead. If their shell exports `ANTHROPIC_API_KEY`, say that requests do not use it. Repeat only the sign-in method and the plan, never the email address or the organization name. Not signed in: ask them to run `claude auth login`, check again, and do not write the runner file until a sign-in is reported. The command fails or is unknown to their version: explain all three cases below and tell them where to check which one applies (the usage page of their Claude plan, or their Console organization).
+
+Then tell them:
+
+- The dialog in their browser will be able to start a command line tool that edits this project. Each request runs it on this machine, with the account it is signed in to, and takes a while. Say which case applies. This was verified on 2026-12-01 against Anthropic's help article "Use the Claude Agent SDK with your Claude plan"; when that article reads differently, follow the article.
+  - Claude plan sign-in (Pro, Max, Team): each request draws from the plan's five-hour and weekly usage limits, which their other Claude use shares, and is not billed separately. Only when they have turned on usage credits does use beyond those limits cost money, at API rates.
+  - Console account or API key sign-in: each request is billed per token to that Console organization.
+  - Codex, when they ask for it: their OpenAI account.
+
+  Changing tokens with the inspector, applying to files and undoing never start an agent.
 - Every request waits for their approval outside the browser: a macOS dialog whose default button is "deny" and that shows the request, the element, the tool and the files the agent may change; or, where no dialog can be shown, a six-digit code printed in the terminal that runs Storybook. Unanswered requests are denied (60 s for the dialog, 180 s for a code).
 - The agent works on a copy of the workspace. Claude Code is started with file tools only (no shell, no MCP servers: their claude.ai connectors such as Gmail or Drive are not loaded) and keeps no session on disk; Codex keeps a shell inside its sandbox, and it also starts the MCP servers listed in the person's own Codex configuration (`~/.codex/config.toml`), which run outside that sandbox. That is why Codex is not used unless they ask for it; when their configuration lists MCP servers, name them and say that those servers would be available to the agent.
 - Only modifications of existing files in the allowed set reach the project: the writable token sources, files under the component roots and the component specifications, narrowed by `agent.allowedGlobs` when set. New or deleted files, added or removed tokens, edits to token mirrors and CSS that does not parse make the whole result refused, and the project is not changed.
 - An accepted result is one apply: the inspector lists each changed file with its line counts, and undo puts every byte back.
 - To stop: `enable_agent.mjs --disable`, or `"enabled": false` in the binding.
 
-Then run, showing the dry run first:
+After they agree, run the script, showing the dry run first if you have not shown it yet:
 
 ```sh
 node <skill-root>/scripts/enable_agent.mjs --project-root <storybook root> --dry-run
@@ -216,6 +232,8 @@ node <skill-root>/scripts/enable_agent.mjs --project-root <storybook root>
 ```
 
 It finds node, `agent-automation-orchestrate` (its `scripts/run-task.mjs`, looked up in this order: `--orchestrator-root <dir>`, `.agents/skills` in the Storybook root and in the workspace root, the user's `~/.agents`, `~/.claude` and `~/.codex` skill folders, then next to this skill; each location is tried as `agent-automation-orchestrate`, then as `agent-automation`) and the tool, checks the tool with `--version` and its help, and writes the runner file (mode 0600). `--runners claude,codex --codex-model <id>` adds Codex after Claude Code; `--claude <path>` and `--codex <path>` pick a binary; `--timeout-ms <n>` sets each runner's limit (default 300000). The runner file is read on every request, so running the script again needs no restart. When a tool updates itself to a new version, AI requests stop being ready until the script runs again.
+
+**When Claude Code is not found** (`runner-missing` for Claude Code): check whether the only `claude` on the machine is the one bundled in the Claude Code extension for VS Code or Cursor, inside `~/.vscode/extensions` or `~/.cursor/extensions`. That binary is not on PATH, and its folder name carries the extension version, so every extension update moves it. Tell the person that AI requests cannot use it, and never pass `--claude` with a path inside an editor extensions folder: the runner file records the absolute path and the version, so the next extension update would leave AI requests not ready. Offer to install the standalone Claude Code command line tool (the native installer puts a `claude` link in `~/.local/bin`, which the script finds and which survives the tool's own updates; an npm global install on PATH works too), have them sign in with `claude auth login`, check the sign-in as in step 2 above, then run the script again, dry run first.
 
 The binding key (the person adds it, or you add only this key after their agreement and show the result):
 
@@ -248,7 +266,7 @@ Frequent issue codes: `binding-missing`, `binding-invalid`, `binding-path-missin
 2. Start Storybook; its log shows `[code-layer] ready at /__code-layer`. A line saying writes are disabled names the reason (for example a check script that does not exist): fix the binding.
 3. Open a component story, turn on "Code Layer" in the toolbar, click the component: the inspector over the canvas lists its properties, each as an icon, a value and a token; clicking a value opens the token picker beside it. On a flex container the Layout section also lists direction, alignment, distribution and wrapping; clicking one opens its options.
 4. Do not apply a change to the user's files as a test unless they ask; if they do, undo it from the report and confirm the files are back.
-5. With AI requests enabled: the log says `AI runs ready` and the inspector header's AI button is enabled once an element is selected. Do not send a request as a test: it costs the person money and needs them at the machine to approve it.
+5. With AI requests enabled: the log says `AI runs ready` and the inspector header's AI button is enabled once an element is selected. Do not send a request as a test: it uses the person's account (their plan's usage limits, or money with an API sign-in) and needs them at the machine to approve it.
 
 `README.md` (Traditional Chinese) explains the inspector for the people who use it. The interactive guide for users is `docs/code-layer-guide.html` at the root of the skills repository (a working simulator, user journeys, every control explained, FAQ, changelog); when a feature or an interface text of the tool changes, update that same file in the same change instead of writing a new document.
 

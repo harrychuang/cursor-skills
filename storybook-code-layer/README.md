@@ -181,13 +181,18 @@ node scripts/enable_agent.mjs --project-root <storybook 根目錄>
 node scripts/enable_agent.mjs --project-root <storybook 根目錄> --disable   # 停用
 ```
 
-啟用腳本會找到 Node、`agent-automation-orchestrate` skill（有些 repo 的資料夾名稱是 `agent-automation`）與 Claude Code，只用 `--version` 與說明文字檢查它們，不會啟動 AI。要加入 Codex 作為第二順位：`--runners claude,codex --codex-model <模型>`。`install_code_layer.mjs --check` 會多一行「AI requests」說明目前是否就緒。
+啟用腳本會找到 Node、`agent-automation-orchestrate` skill（有些 repo 的資料夾名稱是 `agent-automation`）與 Claude Code，只用 `--version` 與說明文字檢查它們，不會啟動 AI。這裡的 Claude Code 是獨立安裝的命令列工具（`claude`），而且要先登入（`claude auth login`）；VS Code 或 Cursor 的 Claude Code 擴充功能內建的那一個不算：它不在 PATH 上，路徑也會跟著擴充功能更新而改變，啟用腳本找不到它，也不要用 `--claude` 指過去。要加入 Codex 作為第二順位：`--runners claude,codex --codex-model <模型>`。`install_code_layer.mjs --check` 會多一行「AI requests」說明目前是否就緒。
 
 Claude Code 或 Codex 自動更新版本之後，對話框會顯示「版本變了，需要重新設定」，AI 修改暫時不能用；重跑一次啟用腳本就會恢復，不必重啟 Storybook。
 
 **你需要知道的事**
 
-- **費用**：每次請求都會使用你自己帳號的額度，也需要一些時間（依工具與請求而定）。不會自動重試；第一個工具失敗時才會換下一個。
+- **費用**：每次請求用的是這台電腦上 AI 命令列工具登入的帳號，也需要一些時間（依工具與請求而定）。AI 讀不到環境變數，shell 裡的 `ANTHROPIC_API_KEY` 不會被用到，看的是工具自己的登入：
+  - Claude Code 用 Claude 方案（Pro、Max、Team）登入：從方案的 5 小時和每週用量扣，跟你其他的 Claude 用量共用，不另外收費。只有開了 usage credits，額度用完之後才會照 API 價格收費。
+  - 用 Console 帳號或 API key 登入：照 token 計費。
+  - 加入 Codex 的話：用你的 OpenAI 帳號。
+
+  只用檢視器換 token、套用、還原，不會用到 AI。以上是 2026-12 查證的規則，來源是 Anthropic 的說明「Use the Claude Agent SDK with your Claude plan」。不會自動重試；第一個工具失敗時才會換下一個。
 - **每次都要你允許**：頁面上的程式（包括 story 裡的程式碼）也能送出請求，所以允許這一步一定在瀏覽器外。系統對話框會顯示專案、元素、要用的工具、AI 可以改的檔案範圍與請求文字；60 秒沒有回應視為拒絕。確認碼只對它那一筆請求有效、只能用一次，打錯三次就作廢，3 分鐘後失效。綁定可以設 `"confirm": "off"` 跳過確認，但檢視器會在每次送出前標示「不需確認」，不建議使用。
 - **AI 在複本上工作**：Storybook 把工作區（不含 `node_modules`、`.git`、建置輸出、狀態目錄與各 AI 工具的設定資料夾）複製一份給 AI。Claude Code 只拿到讀寫檔案的工具，沒有 shell，不載入任何 MCP 伺服器（你在 claude.ai 連接的 Gmail、Google Drive、Figma 等都不會出現），讀不到環境變數，也不會在 `~/.claude/projects/` 留下這次的對話紀錄；Codex 有 shell，寫入限制在它的 sandbox 與複本裡；但它會啟動你自己 Codex 設定（`~/.codex/config.toml`）裡列出的 MCP 伺服器，這些伺服器在 sandbox 之外執行。所以預設不使用 Codex；你的 Codex 設定裡有 MCP 伺服器時，加入 Codex 之前請先想清楚。
 - **範圍關卡**：AI 結束後，只有「修改既有檔案、而且每個檔都在允許範圍內」的結果會被接受。允許範圍是可寫的 token 真相檔、元件根目錄下的檔案、元件規格檔（綁定的 `agent.allowedGlobs` 可以再縮小）。下列任何一項都會讓整個結果被拒絕、專案完全不變：新增或刪除檔案、改到範圍外的檔案、直接改 token 鏡像、新增或刪除 token、改完不是有效的 CSS、AI 工作期間你自己也改了同一個檔。
@@ -232,7 +237,7 @@ Claude Code 或 Codex 自動更新版本之後，對話框會顯示「版本變�
 | 選取一個元素的樣式追蹤（29 列） | 12–35 ms（7 個元件根、多次執行的範圍） |
 | 按下「套用到檔案」到報告顯示「已寫入並驗證」（兩筆變更：一個 token 檔＋鏡像＋規格檔） | 約 0.5 秒（515–532 ms）；套用後指令（兩個文件產生器）另需約 0.1 秒，在背景執行 |
 | 請 AI 修改：按「允許」到匯入完成（Claude Code 2.1.308，小修改，改 1～2 個檔） | 17–37 秒（2026-11-26、27 共三次真實執行；Claude Code 本身 17–33 秒，其餘是建立副本、範圍關卡與寫入） |
-| 請 AI 修改：每次的費用（Claude Code 的預設模型 Opus 5.5） | US$0.16（不載入 MCP 之後）；載入 claude.ai 連接器的那一次是 US$1.74。1.3.1 起不保存對話紀錄，費用改由 Claude 帳號的用量頁查看 |
+| 請 AI 修改：每次的用量，照 API 價格換算（Claude Code 的預設模型 Opus 5.5） | 約 US$0.16（不載入 MCP 之後）；載入 claude.ai 連接器的那一次是 US$1.74。用 Claude 方案登入時，這是從方案額度扣的量，不是另外收的錢。1.3.1 起不保存對話紀錄，用量改由 Claude 帳號的用量頁查看 |
 
 ## 紀錄與命令列
 

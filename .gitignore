@@ -41,6 +41,8 @@ dist/
 docs/course/
 # Course handout: published on Vercel (ai-design-system-handout), not in the repo
 /design-system-courses/
+# Course handout's video edition: deployed on Vercel with its own sign-in, never in the repo
+/design-system-courses-video/
 .superdesign
 
 # Company-specific skill (kept local, not published)

@@ -15,7 +15,7 @@ Written by uiux-director into the target project's product-design/ folder.
 - A Skill offers declined line exists only after the person said not to offer a skill of the repository's route again for this project (uiux-director/references/skill-routing.md › Offering The Next Station): "Skill offers declined: <skill> <YYYY-MM-DD>, <skill> <YYYY-MM-DD>", after the lines above and separated by a blank line. A skill on it is never offered; asking for it by name removes it.
 - Headings and table headers stay in English. When the Document Language is not English, append the translation in full-width parentheses. Write narrative content in the document language.
 - The Entries table is append only. Never rewrite or delete an earlier entry; a later entry corrects it. Open Questions rows move to Resolved Questions when answered.
-- An entry is two sentences, about 300 characters. Change says what changed and names the document and heading that now hold it; Reason says why. The content itself (copy, sizes, states, motion values, token names) is written in its own file and is not repeated here (uiux-director/references/project-memory.md › Keeping The Log Small).
+- An entry is two sentences, about 300 characters. Change says what changed and names the document and heading that now hold it; Reason says why. A Reason written from someone's plain words names the design idea in terms the whole team follows and ends with their words, for example 「原話：取消太搶眼了」 (uiux-director/references/design-terms.md). The content itself (copy, sizes, states, motion values, token names) is written in its own file and is not repeated here (uiux-director/references/project-memory.md › Keeping The Log Small).
 - This file stays short. Past 30 entries the oldest move, text unchanged, to product-design/log/<YYYY>.md and the newest 20 stay; past 20 answered questions the newest 10 stay. `node <skill>/scripts/project-memory.mjs rotate <project root>` does the move and keeps the line `Earlier entries: log/2025.md (12), log/2026.md (40)` under the Entries heading (`Earlier answers:` under Resolved Questions). Nothing is rewritten, summarized, or deleted.
 -->
 
@@ -29,7 +29,7 @@ Written by uiux-director into the target project's product-design/ folder.
 
 | Date | Mode | Change | Reason | Confirmed by |
 | --- | --- | --- | --- | --- |
-| <YYYY-MM-DD> | <discover \| build \| review \| fix \| feature-change \| designer-check \| handoff> | <one sentence: what changed, naming the document and heading that hold it> | <one sentence: why> | <who, and how: "PM in the conversation", "PM via comparison page", "designer (name) in the conversation", "designer (name), relayed by PM", "engineer (name) in the conversation"> |
+| <YYYY-MM-DD> | <discover \| build \| review \| fix \| feature-change \| designer-check \| handoff> | <one sentence: what changed, naming the document and heading that hold it> | <one sentence: why, in design terms; from someone's words, end with 原話：their words> | <who, and how: "PM in the conversation", "PM via comparison page", "designer (name) in the conversation", "designer (name), relayed by PM", "engineer (name) in the conversation"> |
 
 ## Open Questions
 

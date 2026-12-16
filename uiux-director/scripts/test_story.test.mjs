@@ -9,8 +9,9 @@ import os from "node:os";
 import path from "node:path";
 import test, { after } from "node:test";
 import { fileURLToPath } from "node:url";
+import zlib from "node:zlib";
 import { add } from "./screen-history.mjs";
-import { FADE, LONG_STORY, SECONDS, build, contrast, draft, ffmpegArgs, findChrome, findFfmpeg, frames, main, readEntries, reportFilm, slideCount, validate, video, videoLength } from "./story.mjs";
+import { BROWSER_FLAGS, FPS, LONG_STORY, SPEED, build, changedAreas, contrast, decodePng, draft, filmArgs, findChrome, findFfmpeg, frames, main, placeOnTimeline, readEntries, readStyle, reportFilm, slideCount, validate, video } from "./story.mjs";
 
 const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), "story.mjs");
 
@@ -65,6 +66,35 @@ function image(buffer) {
   return file;
 }
 
+// A whole PNG that a decoder can read: RGB, eight bits, each pixel the color paint gives it.
+const CRC = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+function chunk(kind, body) {
+  const out = Buffer.alloc(12 + body.length);
+  out.writeUInt32BE(body.length, 0);
+  out.write(kind, 4, "latin1");
+  body.copy(out, 8);
+  let c = 0xffffffff;
+  for (const byte of out.subarray(4, 8 + body.length)) c = CRC[(c ^ byte) & 255] ^ (c >>> 8);
+  out.writeUInt32BE((c ^ 0xffffffff) >>> 0, 8 + body.length);
+  return out;
+}
+function picture(width, height, paint = () => [255, 255, 255]) {
+  const stride = width * 3 + 1;
+  const raw = Buffer.alloc(height * stride);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) raw.set(paint(x, y), y * stride + 1 + x * 3);
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8;
+  header[9] = 2;
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", header), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+}
+const inBox = (x, y, [left, top, width, height]) => x >= left && x < left + width && y >= top && y < top + height;
+
 // Three snapshots of the home screen and one of a sheet, as screen-history.mjs keeps them.
 function withHistory(root = project()) {
   const keep = (options) => add(root, { commit: "0d8385b", ...options });
@@ -83,26 +113,77 @@ function drafted(root, options = { screen: "購物車頁" }) {
   return { result, file: path.join(root, result.file) };
 }
 
+// The command line; frames and video answer once the browser and ffmpeg are done, so their
+// answer is awaited.
 function run(argv) {
   const out = [];
   const code = main(argv, { write: (text) => out.push(text) });
+  if (code instanceof Promise) return code.then((value) => ({ code: value, out: out.join("\n") }));
   return { code, out: out.join("\n") };
 }
 
-// A stand-in for the browser: writes a PNG where --screenshot says. And one for ffmpeg: answers
-// the filter question and writes the file its last argument names.
-function tools({ filters = " ... xfade            VV->V      Cross fade", fail = "", failAt = 1 } = {}) {
+// A stand-in for the browser, driven through its DevTools pipe as story.mjs drives Chrome: it
+// reads commands on its fourth file descriptor and answers on its fifth, each a JSON text ended by
+// a NUL byte. It notes each command, answers the page's film plan with the one given, and stops as
+// a crashing browser would: at the screenshot numbered failAt when fail is "shoot". And one for
+// ffmpeg: it names its encoders, and writes what it read on its standard input to the file its last
+// argument names.
+const PLAN = { length: 0.2, frames: ["D", "H", "H", "D", "H", "H"], steps: 3 };
+function tools({ fail = "", failAt = 1, encoders = " V....D libx264  H.264\n V....D mpeg4  MPEG-4 part 2", plan = PLAN } = {}) {
   const dir = temporary("story-tools-");
+  const calls = path.join(dir, "calls.jsonl");
   const script = (name, body) => {
     const file = path.join(dir, name);
-    fs.writeFileSync(file, `#!/usr/bin/env node\n${body}\n`, { mode: 0o755 });
+    fs.writeFileSync(file, `#!/usr/bin/env node\nconst fs = require("fs");\nconst note = (call) => fs.appendFileSync(${JSON.stringify(calls)}, JSON.stringify(call) + "\\n");\n${body}\n`, { mode: 0o755 });
     return file;
   };
-  const calls = path.join(dir, "calls.jsonl");
-  const note = `require("fs").appendFileSync(${JSON.stringify(calls)}, JSON.stringify(process.argv.slice(2)) + "\\n");`;
+  const chrome = script(
+    "chrome",
+    `note(["chrome", ...process.argv.slice(2)]);
+const output = fs.createWriteStream(null, { fd: 4 });
+const answer = (message) => output.write(JSON.stringify(message) + "\\0");
+let pending = Buffer.alloc(0);
+let shots = 0;
+fs.createReadStream(null, { fd: 3 }).on("data", (chunk) => {
+  pending = Buffer.concat([pending, chunk]);
+  for (let end = pending.indexOf(0); end >= 0; end = pending.indexOf(0)) {
+    const { id, method, params = {}, sessionId } = JSON.parse(pending.subarray(0, end).toString("utf8"));
+    pending = pending.subarray(end + 1);
+    note([method, params.url ?? params.expression ?? ""]);
+    if (method === "Target.createTarget") answer({ id, result: { targetId: "page" } });
+    else if (method === "Target.attachToTarget") answer({ id, result: { sessionId: "view" } });
+    else if (method === "Page.navigate") {
+      answer({ id, sessionId, result: {} });
+      answer({ method: "Page.loadEventFired", sessionId, params: {} });
+    } else if (method === "Runtime.evaluate") {
+      if (${JSON.stringify(fail)} === "ready" && params.expression.includes("ready()")) answer({ id, sessionId, result: { exceptionDetails: { text: "the page did not load" } } });
+      else answer({ id, sessionId, result: { result: { value: params.expression.includes(".plan(") ? ${JSON.stringify(plan)} : true } } });
+    } else if (method === "Page.captureScreenshot") {
+      shots += 1;
+      if (${JSON.stringify(fail)} === "shoot" && shots >= ${failAt}) process.exit(1);
+      answer({ id, sessionId, result: { data: Buffer.from("png " + shots).toString("base64") } });
+    } else if (method === "Browser.close") {
+      answer({ id, result: {} });
+      setTimeout(() => process.exit(0), 20);
+    } else answer({ id, sessionId, result: {} });
+  }
+});`,
+  );
+  const ffmpeg = script(
+    "ffmpeg",
+    `note(["ffmpeg", ...process.argv.slice(2)]);
+if (${JSON.stringify(fail)} === "ffmpeg-broken") { console.error("cannot execute"); process.exit(126); }
+if (process.argv.includes("-encoders")) { console.log(${JSON.stringify(encoders)}); process.exit(0); }
+const read = [];
+process.stdin.on("data", (chunk) => read.push(chunk));
+process.stdin.on("end", () => {
+  if (${JSON.stringify(fail)} === "ffmpeg") { console.error("Disk full"); process.exit(1); }
+  fs.writeFileSync(process.argv[process.argv.length - 1], Buffer.concat(read));
+});`,
+  );
   return {
-    chrome: script("chrome", `${note}\nconst shot = process.argv.find((word) => word.startsWith("--screenshot="));\nif (${JSON.stringify(fail)} === "chrome" && Number(process.argv[process.argv.length - 1].split("#still-")[1]) >= ${failAt}) process.exit(1);\nrequire("fs").writeFileSync(shot.slice(13), "png");`),
-    ffmpeg: script("ffmpeg", `${note}\nif (${JSON.stringify(fail)} === "ffmpeg-broken") { console.error("cannot execute"); process.exit(126); }\nif (process.argv.includes("-filters")) { console.log(${JSON.stringify(filters)}); process.exit(0); }\nif (${JSON.stringify(fail)} === "ffmpeg") { console.error("Unknown encoder"); process.exit(1); }\nif (${JSON.stringify(fail)} === "ffmpeg-late") { require("fs").writeFileSync(process.argv[process.argv.length - 1], "half"); console.error("Disk full"); process.exit(1); }\nrequire("fs").writeFileSync(process.argv[process.argv.length - 1], "mp4");`),
+    chrome,
+    ffmpeg,
     calls: () => (fs.existsSync(calls) ? fs.readFileSync(calls, "utf8").trim().split("\n").map((line) => JSON.parse(line)) : []),
   };
 }
@@ -118,7 +199,19 @@ test("a screen's snapshots become the steps of a story file, oldest first, each 
   const story = readStory(root, "2026-12-10-home.json");
   assert.equal(story.title, "購物車頁");
   assert.equal(story.language, "zh-Hant");
-  assert.equal(story.seconds, SECONDS);
+  assert.equal(story.speed, SPEED);
+  // Without the product's tokens the page is neutral, with an accent to fill in.
+  assert.deepEqual([story.theme, story.accent, story.style], ["light", "", undefined]);
+  // The film's fields: the chapter is the feature a snapshot was kept for; the person's words,
+  // the time, and whether it became a convention are left to fill from the log.
+  assert.deepEqual(
+    story.steps.map((step) => [step.chapter, step.said, step.saidBy, step.at, step.convention]),
+    [
+      ["收藏清單", "", "", "", false],
+      ["特價顏色說明", "", "", "", false],
+      ["降價通知", "", "", "", false],
+    ],
+  );
   assert.deepEqual(
     story.steps.map((step) => [step.date, step.mode, step.image, step.before, step.headline]),
     [
@@ -392,12 +485,12 @@ test("build writes one page next to the story file, with every picture inside it
   const result = build(root, file);
   assert.equal(result.outcome, "built");
   assert.equal(result.file, "product-design/stories/2026-12-10-home.html");
-  assert.equal(result.slides, 5);
+  assert.equal(result.slides, 6);
   const html = fs.readFileSync(path.join(root, result.file), "utf8");
   assert.equal(result.bytes, Buffer.byteLength(html));
   assert.match(html, /<html lang="zh-Hant">/);
   assert.match(html, /<title>購物車 · 購物車頁<\/title>/);
-  assert.match(html, /<meta name="uiux-director-story" content="slides=5;seconds=6">/);
+  assert.match(html, /<meta name="uiux-director-story" content="slides=6;film=1">/);
   assert.doesNotMatch(html, /__[A-Z_]+__/);
   assert.doesNotMatch(html, /(src|href)="https?:/);
   const data = pageData(html);
@@ -414,9 +507,60 @@ test("build writes one page next to the story file, with every picture inside it
   assert.deepEqual(data.facts, [
     { value: "2026-12-04 – 12-09", label: "期間" },
     { value: "3 張", label: "留下的畫面" },
-    { value: "3 步", label: "一步一頁" },
+    { value: "2 個", label: "決定" },
   ]);
   assert.equal(data.labels.why, "為什麼改");
+  // The film: the starting point is not counted as a decision, the step still waiting is, and
+  // with no designer among the people the closing line thanks the team.
+  assert.deepEqual(data.counts, { decisions: 2, conventions: 0, pending: 1 });
+  assert.deepEqual([data.axis.kind, data.axis.span, data.axis.ticks.map((tick) => tick.label)], ["days", 6, ["12-04", "12-05", "12-06", "12-07", "12-08", "12-09"]]);
+  assert.deepEqual(data.steps.map((step) => [step.chapter, step.clock, step.waiting]), [
+    ["收藏清單", "12-04", false],
+    ["特價顏色說明", "12-04", false],
+    ["降價通知", "12-09", true],
+  ]);
+  assert.equal(data.film.closing, "想法來自團隊，uiux-director 記住每一個決定。");
+  assert.equal(data.film.people, "團隊");
+});
+
+test("the film shows a person's own words beside the record in design terms, and counts the conventions", () => {
+  const root = withHistory();
+  const { file, story } = filledStory(root);
+  Object.assign(story.steps[1], { said: "「長輩看不懂紅色是特價還是出錯」", saidBy: "設計師 Amy", chapter: "價格說明", at: "15:40", convention: true });
+  story.steps[2].at = "09:30";
+  story.open = ["紅色要不要只留給特價？"];
+  fs.writeFileSync(file, JSON.stringify(story));
+  const data = pageData(fs.readFileSync(path.join(root, build(root, file).file), "utf8"));
+  assert.deepEqual([data.steps[1].said, data.steps[1].saidBy, data.steps[1].chapter, data.steps[1].convention], ["長輩看不懂紅色是特價還是出錯", "設計師 Amy", "價格說明", true]);
+  assert.deepEqual(data.counts, { decisions: 2, conventions: 1, pending: 2 });
+  assert.equal(data.film.people, "設計師 Amy");
+  assert.equal(data.film.closing, "想法來自設計師，uiux-director 記住每一個決定。");
+  assert.equal(data.film.saidEach, "設計師說的每一句");
+  // A closing line of the story's own takes the place of the one the page offers.
+  story.closing = "謝謝 Amy。";
+  fs.writeFileSync(file, JSON.stringify(story));
+  assert.equal(pageData(fs.readFileSync(path.join(root, build(root, file).file), "utf8")).film.closing, "謝謝 Amy。");
+});
+
+test("the time line runs through the hours of one day, the days of several, or the steps in order", () => {
+  const day = placeOnTimeline([
+    { date: "2026-12-15", at: "10:04" },
+    { date: "2026-12-15", at: "" },
+    { date: "2026-12-15", at: "11:50" },
+  ]);
+  assert.deepEqual([day.kind, day.low, day.high, day.ticks.map((tick) => tick.label)], ["hours", 600, 720, ["10:00", "11:00", "12:00"]]);
+  assert.deepEqual(day.steps.map((step) => step.clock), ["10:04", "10:57", "11:50"]);
+  assert.equal(day.steps[0].x, 4 / 120);
+  // A long day is marked every two hours; a short one is shown two hours wide.
+  assert.deepEqual(placeOnTimeline([{ date: "2026-12-15", at: "09:10" }, { date: "2026-12-15", at: "21:30" }]).ticks.map((tick) => tick.label), ["09:00", "11:00", "13:00", "15:00", "17:00", "19:00", "21:00"]);
+  assert.deepEqual([placeOnTimeline([{ date: "2026-12-15", at: "23:10" }, { date: "2026-12-15", at: "23:20" }])].map((line) => [line.low, line.high]), [[1320, 1440]]);
+  const days = placeOnTimeline([{ date: "2026-12-04" }, { date: "2026-12-04" }, { date: "2026-12-11", at: "12:00" }]);
+  assert.deepEqual([days.kind, days.start, days.span, days.ticks.length], ["days", "2026-12-04", 8, 8]);
+  assert.deepEqual(days.steps.map((step) => [Math.round(step.value * 1000) / 1000, step.clock]), [[0.333, "12-04"], [0.667, "12-04"], [7.5, "12-11"]]);
+  // Past ten days, a tick marks every few days.
+  assert.deepEqual(placeOnTimeline([{ date: "2026-10-01" }, { date: "2026-12-01" }]).ticks.map((tick) => tick.label).slice(0, 3), ["10-01", "10-08", "10-15"]);
+  const one = placeOnTimeline([{ date: "2026-12-15", at: "" }, { date: "2026-12-15", at: "14:00" }]);
+  assert.deepEqual([one.kind, one.ticks, one.steps.map((step) => [step.x, step.clock])], ["steps", [{ x: 0, label: "12-15" }], [[0.25, "12-15"], [0.75, "14:00"]]]);
 });
 
 test("build says which steps have no reason or no picture, and the page says so too", () => {
@@ -433,7 +577,7 @@ test("build says which steps have no reason or no picture, and the page says so 
   assert.deepEqual([data.steps[2].why, data.steps[3].image, data.steps[3].state], ["", null, "default"]);
   assert.equal(data.labels.noReason, "紀錄裡沒有寫原因。");
   const { out } = run(["build", root, file]);
-  assert.match(out, /^built: product-design\/stories\/2026-12-10-home\.html \(6 slides, \d+ bytes\)\nno-reason: step 3/);
+  assert.match(out, /^built: product-design\/stories\/2026-12-10-home\.html \(7 slides, \d+ bytes\)\nno-reason: step 3/);
 });
 
 test("an English story gets English labels, a light theme, and its accent when it can be seen", () => {
@@ -442,13 +586,14 @@ test("an English story gets English labels, a light theme, and its accent when i
   Object.assign(story, { theme: "light", accent: "#1f5c4d", now: [], open: [] });
   fs.writeFileSync(file, JSON.stringify(story));
   const result = build(root, file);
-  assert.equal(result.slides, 4);
+  assert.equal(result.slides, 5);
   const html = fs.readFileSync(path.join(root, result.file), "utf8");
   assert.match(html, /<html lang="en">/);
   assert.match(html, /<body data-theme="light">/);
   assert.match(html, /--md-sys-color-primary: #1f5c4d;/);
   const data = pageData(html);
   assert.deepEqual([data.labels.before, data.steps[0].modeLabel, data.steps[1].status, data.facts[1].value], ["Before", "Before the change", "Confirmed", "3"]);
+  assert.deepEqual([data.film.records, data.film.closing, data.labels.play], ["decisions", "The ideas come from the team; uiux-director remembers every decision.", "Play the film"]);
 });
 
 test("a Simplified Chinese story gets Simplified labels, and a bare zh is read as Traditional", () => {
@@ -469,11 +614,11 @@ test("a Simplified Chinese story gets Simplified labels, and a bare zh is read a
 test("an accent too faint for the page is replaced by the neutral mark, and build says so", () => {
   const root = withHistory();
   const { file, story } = filledStory(root);
-  story.accent = "#24484f";
+  Object.assign(story, { theme: "dark", accent: "#24484f" });
   fs.writeFileSync(file, JSON.stringify(story));
   const result = build(root, file);
   assert.match(result.notes[0], /^accent: #24484f has a contrast of 1\.\d\d on the page's background, under 3; the neutral mark is used$/);
-  assert.match(fs.readFileSync(path.join(root, result.file), "utf8"), /--md-sys-color-primary: #c0c6cc;/);
+  assert.match(fs.readFileSync(path.join(root, result.file), "utf8"), /--md-sys-color-primary: #7fd19b;/);
   assert.ok(contrast("#ffffff", "#000000") > 20.9 && contrast("#fff", "#000") > 20.9);
   assert.equal(contrast("#777777", "#777777"), 1);
 });
@@ -509,6 +654,7 @@ test("build refuses a story file it cannot show, naming every problem, and write
     theme: "sepia",
     accent: "teal",
     seconds: 90,
+    speed: 3,
     now: ["ok", ""],
     steps: [
       { ...story.steps[0], date: "2026-13-40", headline: "" },
@@ -516,6 +662,7 @@ test("build refuses a story file it cannot show, naming every problem, and write
       { ...story.steps[1], image: "../../outside.png" },
       { ...story.steps[1], image: "notes.png" },
       { ...story.steps[1], image: null },
+      { ...story.steps[1], said: "長".repeat(61), chapter: "很長很長很長很長很長很長很長很長的章", at: "9:30", convention: "yes" },
     ],
   };
   assert.deepEqual(validate(broken, dir), [
@@ -523,6 +670,7 @@ test("build refuses a story file it cannot show, naming every problem, and write
     'theme "sepia" is neither "dark" nor "light"',
     "accent teal is not a color written as #rgb or #rrggbb",
     "seconds is not a number from 2 to 30",
+    "speed is not a number from 0.5 to 2",
     "now is not a list of sentences",
     "step 1: date is not written as YYYY-MM-DD",
     "step 1: headline is missing",
@@ -530,6 +678,11 @@ test("build refuses a story file it cannot show, naming every problem, and write
     "step 3: image ../../outside.png is outside product-design/",
     "step 4: image notes.png is not a PNG",
     "step 5: before is given without image",
+    "step 6: said is longer than 60 characters; keep the person's own words to one short sentence",
+    "step 6: said is given without saidBy, who said it",
+    "step 6: chapter is longer than 16 characters",
+    "step 6: at 9:30 is not a time of day written as HH:MM",
+    "step 6: convention is neither true nor false",
   ]);
   assert.deepEqual(validate({ title: "t", steps: [] }, dir), ["steps holds no step"]);
   assert.deepEqual(validate([], dir), ["the story file does not hold one JSON object"]);
@@ -541,9 +694,103 @@ test("build refuses a story file it cannot show, naming every problem, and write
   assert.equal(run(["build", root]).code, 1);
 });
 
-test("the number of slides is the title, the steps, and a closing slide when there is something to close with", () => {
-  assert.equal(slideCount({ steps: [1, 2, 3] }), 4);
-  assert.equal(slideCount({ steps: [1, 2, 3], now: [], open: ["a"] }), 5);
+test("the number of slides is the title, the decision timeline, the steps, and a closing slide when there is something to close with", () => {
+  assert.equal(slideCount({ steps: [1, 2, 3] }), 5);
+  assert.equal(slideCount({ steps: [1, 2, 3], now: [], open: ["a"] }), 6);
+  assert.equal(slideCount({ steps: [1] }), 2);
+});
+
+test("the film rings where two pictures differ, a whole row from edge to edge, and nothing when everything changed", () => {
+  const white = decodePng(picture(400, 300));
+  assert.deepEqual([white.width, white.height, white.pixels.length, [...white.pixels.slice(0, 4)]], [400, 300, 400 * 300 * 4, [255, 255, 255, 255]]);
+  const box = decodePng(picture(400, 300, (x, y) => (inBox(x, y, [100, 60, 40, 30]) ? [40, 40, 40] : [255, 255, 255])));
+  assert.deepEqual(changedAreas(white, box), { boxes: [[96, 56, 48, 40]], everywhere: false });
+  const row = decodePng(picture(400, 300, (x, y) => (inBox(x, y, [20, 200, 360, 20]) ? [200, 80, 40] : [255, 255, 255])));
+  assert.deepEqual(changedAreas(white, row), { boxes: [[0, 200, 400, 24]], everywhere: false });
+  const black = decodePng(picture(400, 300, () => [0, 0, 0]));
+  assert.deepEqual(changedAreas(white, black), { boxes: [], everywhere: true });
+  assert.deepEqual(changedAreas(white, white), { boxes: [], everywhere: false });
+  assert.equal(changedAreas(white, decodePng(picture(200, 300))), null);
+  assert.equal(decodePng(png(390, 844)), null);
+  assert.equal(decodePng(Buffer.from("not a png")), null);
+});
+
+test("build rings the change between a step's two pictures, and says when it cannot", () => {
+  const root = project();
+  const keep = (options) => add(root, { commit: "0d8385b", screen: "購物車頁", folder: "home", ...options });
+  keep({ feature: "結帳按鈕", mode: "baseline", date: "2026-12-04", image: image(picture(400, 300)), change: "改動前的樣子。" });
+  keep({ feature: "結帳按鈕", mode: "build", date: "2026-12-04", image: image(picture(400, 300, (x, y) => (inBox(x, y, [100, 60, 40, 30]) ? [40, 40, 40] : [255, 255, 255]))), change: "多了一個按鈕。" });
+  keep({ feature: "新版面", mode: "build", date: "2026-12-08", image: image(picture(400, 300, () => [0, 0, 0])), change: "整頁換成深色。" });
+  keep({ feature: "直式", mode: "build", date: "2026-12-09", image: image(picture(300, 400)), change: "改成直式。", resized: true });
+  const { file } = drafted(root);
+  const result = build(root, file);
+  assert.deepEqual(result.notes.filter((note) => note.startsWith("marks:")), [
+    "marks: step 3 (2026-12-08 購物車頁): the two pictures differ almost everywhere, so no single area is ringed",
+    "marks: step 4 (2026-12-09 購物車頁): the two pictures are not the same size, so no area is ringed; give focus by hand to ring one",
+  ]);
+  const data = pageData(fs.readFileSync(path.join(root, result.file), "utf8"));
+  assert.deepEqual(data.steps.map((step) => [step.marks, step.everywhere, step.shape]), [
+    [[], false, "wide"],
+    [[[96, 56, 48, 40]], false, "wide"],
+    [[], true, "wide"],
+    [[], false, "tall"],
+  ]);
+  assert.deepEqual(data.sizes["history/home/2026-12-09-1.png"], { w: 300, h: 400 });
+});
+
+test("draft takes the product's own tokens, and build keeps their hue while making every pair readable", () => {
+  const root = withHistory();
+  fs.mkdirSync(path.join(root, "src", "styles"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, "src", "styles", "tokens.css"),
+    [
+      ":root {",
+      "  --md-ref-palette-primary40: #8b4a2b;",
+      "  --md-sys-color-primary: var(--md-ref-palette-primary40);",
+      "  --md-sys-color-on-primary: #ffffff;",
+      "  --md-sys-color-background: #fff8f6;",
+      "  --md-sys-color-on-background: #231a16;",
+      "  --md-sys-color-outline: #b8a49c;",
+      "  --md-sys-color-error: #ba1a1a;",
+      '  --md-ref-typeface-brand: "Avenir Next", sans-serif;',
+      "  --md-sys-shape-corner-large: 24px;",
+      "  --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);",
+      "  --md-sys-motion-duration-medium2: 300ms;",
+      "}",
+      '[data-theme="dark"] {',
+      "  --md-sys-color-primary: #ffb59a;",
+      "  --md-sys-color-background: #1a110e;",
+      "  --md-sys-color-on-background: #f1dfd9;",
+      "}",
+      "",
+    ].join("\n"),
+  );
+  const found = readStyle(root);
+  assert.equal(found.style.from, "src/styles/tokens.css");
+  assert.equal(found.style.scheme, "light");
+  assert.deepEqual([found.style.light.primary, found.style.light.background, found.style.dark.primary], ["#8b4a2b", "#fff8f6", "#ffb59a"]);
+  assert.deepEqual([found.style.fonts.display, found.style.corner.large, found.style.motion.duration], ['"Avenir Next", sans-serif', 24, 300]);
+  assert.equal(readStyle(project()), null);
+  const { file, result } = drafted(root);
+  assert.equal(result.style.from, "src/styles/tokens.css");
+  const story = JSON.parse(fs.readFileSync(file, "utf8"));
+  assert.equal(story.style.light.primary, "#8b4a2b");
+  assert.equal(story.accent, undefined);
+  const said = run(["draft", root, "--screen", "購物車頁", "--name", "styled"]).out;
+  assert.match(said, /\nstyle: the product's tokens from src\/styles\/tokens\.css \(light and dark colors; primary #8b4a2b; typefaces Avenir Next; motion\), the light scheme first; check them against DESIGN_DIRECTION\.md › Material Design 3 Token Plan\n/);
+  // The outline is too faint to be read as text: it is darkened toward on-background, and said so.
+  const built = build(root, file);
+  assert.equal(built.style, "src/styles/tokens.css");
+  assert.match(built.notes.find((note) => note.startsWith("style: outline")), /^style: outline #b8a49c has a contrast of 2\.\d\d on background #fff8f6, under 4\.5; #[0-9a-f]{6} is used, moved toward #231a16$/);
+  const html = fs.readFileSync(path.join(root, built.file), "utf8");
+  assert.match(html, /<body data-theme="light">/);
+  assert.match(html, /--md-sys-color-primary: #8b4a2b;/);
+  assert.match(html, /--md-sys-color-primary-text: #[0-9a-f]{6};/);
+  assert.match(html, /--md-sys-shape-large: 24px;/);
+  assert.match(html, /--font-display: "Avenir Next", sans-serif, /);
+  const outline = built.notes.find((note) => note.startsWith("style: outline")).match(/; (#[0-9a-f]{6}) is used/)[1];
+  assert.ok(html.includes(`--md-sys-color-outline: ${outline};`));
+  assert.ok(contrast(outline, "#fff8f6") >= 4.5);
 });
 
 // ---------- frames and video ----------
@@ -554,21 +801,18 @@ function builtPage() {
   return path.join(root, build(root, file).file);
 }
 
-test("the ffmpeg arguments hold each picture and blend it into the next", () => {
-  const args = ffmpegArgs(["a.png", "b.png", "c.png"], { seconds: 6, out: "film.mp4" });
-  assert.deepEqual(args.slice(0, 11), ["-y", "-loglevel", "error", "-loop", "1", "-framerate", "30", "-t", "6", "-i", "a.png"]);
-  assert.equal(args[args.indexOf("-filter_complex") + 1], "[0:v][1:v]xfade=transition=fade:duration=0.6:offset=5.4[v1];[v1][2:v]xfade=transition=fade:duration=0.6:offset=10.8[v2];[v2]format=yuv420p[film]");
-  assert.deepEqual(args.slice(-9), ["-map", "[film]", "-r", "30", "-c:v", "libx264", "-movflags", "+faststart", "film.mp4"]);
-  assert.equal(videoLength(3, 6), 16.8);
-  assert.equal(FADE, 0.6);
-});
-
-test("without the blend filter the pictures are joined as they are, and one picture needs no joining", () => {
-  const cut = ffmpegArgs(["a.png", "b.png"], { seconds: 5, blend: false, out: "film.mp4" });
-  assert.equal(cut[cut.indexOf("-filter_complex") + 1], "[0:v][1:v]concat=n=2:v=1:a=0[joined];[joined]format=yuv420p[film]");
-  assert.equal(videoLength(2, 5, FADE, false), 10);
-  const one = ffmpegArgs(["a.png"], { out: "film.mp4" });
-  assert.equal(one[one.indexOf("-filter_complex") + 1], "[0:v]format=yuv420p[film]");
+test("the ffmpeg arguments read the frames from the pipe, and put the team's music under the whole film", () => {
+  assert.deepEqual(filmArgs({ out: "film.mp4", length: 12 }), ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", "30", "-c:v", "png", "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-r", "30", "-movflags", "+faststart", "film.mp4"]);
+  const scored = filmArgs({ out: "film.mp4", music: "/music/theme.m4a", length: 40 });
+  assert.deepEqual(scored.slice(11, 17), ["-stream_loop", "-1", "-t", "40.00", "-i", "/music/theme.m4a"]);
+  assert.deepEqual(scored.slice(scored.indexOf("-map"), scored.indexOf("-map") + 4), ["-map", "0:v:0", "-map", "1:a:0"]);
+  assert.equal(scored[scored.indexOf("-af") + 1], "afade=t=in:st=0:d=1.00,afade=t=out:st=37.50:d=2.50");
+  assert.ok(scored.includes("-shortest") && scored.includes("aac"));
+  // A short film fades its music over a quarter of its length.
+  assert.equal(filmArgs({ out: "f.mp4", music: "m.mp3", length: 4 }).find((word) => word.startsWith("afade")), "afade=t=in:st=0:d=1.00,afade=t=out:st=3.00:d=1.00");
+  const plain = filmArgs({ out: "film.mp4", codec: "mpeg4", length: 2 });
+  assert.deepEqual(plain.slice(11, 15), ["-c:v", "mpeg4", "-q:v", "2"]);
+  assert.equal(FPS, 30);
 });
 
 test("the browser and ffmpeg are looked for where they were named, then in the environment, then on the PATH", () => {
@@ -589,57 +833,87 @@ test("the browser and ffmpeg are looked for where they were named, then in the e
   assert.throws(() => findFfmpeg({ ffmpeg: path.join(dir, "missing"), env: nowhere }), /--ffmpeg .* does not exist/);
 });
 
-test("frames photographs every slide at 1920 by 1080 with its own browser profile", { skip: !posix }, () => {
+const commands = (calls) => calls.filter((call) => call[0] !== "chrome" && call[0] !== "ffmpeg");
+
+test("frames photographs every slide at rest through the browser's DevTools pipe, with a profile of its own", { skip: !posix }, async () => {
   const page = builtPage();
   const stand = tools();
-  const result = frames(page, { chrome: stand.chrome, env: { PATH: process.env.PATH } });
+  const result = await frames(page, { chrome: stand.chrome, env: { PATH: process.env.PATH } });
   assert.equal(result.outcome, "frames");
   assert.equal(result.folder, page.replace(/\.html$/, "-slides"));
-  assert.deepEqual(result.files.map((file) => path.basename(file)), ["slide-01.png", "slide-02.png", "slide-03.png", "slide-04.png", "slide-05.png"]);
-  assert.ok(result.files.every((file) => fs.existsSync(file)));
+  assert.deepEqual(result.files.map((file) => path.basename(file)), ["slide-01.png", "slide-02.png", "slide-03.png", "slide-04.png", "slide-05.png", "slide-06.png"]);
+  assert.deepEqual(result.files.map((file) => fs.readFileSync(file, "utf8")), ["png 1", "png 2", "png 3", "png 4", "png 5", "png 6"]);
   const calls = stand.calls();
-  assert.equal(calls.length, 5);
-  assert.ok(calls[0].includes("--window-size=1920,1080") && calls[0].includes("--headless=new"));
-  assert.match(calls[2].at(-1), /^file:\/\/.*2026-12-10-home\.html#still-3$/);
-  const profile = calls[0].find((word) => word.startsWith("--user-data-dir=")).slice(16);
+  const launched = calls.find((call) => call[0] === "chrome");
+  assert.ok(BROWSER_FLAGS.every((flag) => launched.includes(flag)) && launched.includes("--remote-debugging-pipe"));
+  const asked = commands(calls);
+  assert.match(asked.find((call) => call[0] === "Page.navigate")[1], /^file:\/\/.*2026-12-10-home\.html#still-1$/);
+  assert.deepEqual(asked.filter((call) => call[0] === "Runtime.evaluate").map((call) => call[1]), ["window.storyFilm.ready()", ...[1, 2, 3, 4, 5, 6].map((n) => `window.storyFilm.still(${n})`)]);
+  assert.equal(asked.find((call) => call[0] === "Emulation.setDeviceMetricsOverride") !== undefined, true);
+  assert.equal(asked.at(-1)[0], "Browser.close");
+  const profile = launched.find((word) => word.startsWith("--user-data-dir=")).slice(16);
   assert.equal(fs.existsSync(profile), false);
 });
 
-test("video films the page into an MP4 next to it and leaves no pictures behind", { skip: !posix }, () => {
+test("video draws only the frames in which something moves, and films the page into an MP4 next to it", { skip: !posix }, async () => {
   const page = builtPage();
   const stand = tools();
-  const result = video(page, { chrome: stand.chrome, ffmpeg: stand.ffmpeg, env: { PATH: process.env.PATH } });
-  assert.deepEqual([result.outcome, result.file, result.slides, result.length, result.blend], ["video", page.replace(/\.html$/, ".mp4"), 5, videoLength(5, SECONDS), true]);
-  assert.equal(fs.readFileSync(result.file, "utf8"), "mp4");
-  assert.equal(fs.existsSync(page.replace(/\.html$/, "-slides")), false);
-  const encode = stand.calls().at(-1);
-  assert.equal(encode.filter((word) => word === "-i").length, 5);
-  assert.match(encode[encode.indexOf("-filter_complex") + 1], /xfade/);
-  assert.equal(fs.existsSync(path.dirname(encode[encode.indexOf("-i") + 1])), false);
+  const result = await video(page, { chrome: stand.chrome, ffmpeg: stand.ffmpeg, env: { PATH: process.env.PATH } });
+  assert.deepEqual(result, { outcome: "video", file: page.replace(/\.html$/, ".mp4"), steps: 3, length: 0.2, frames: 6, drawn: 2, codec: "libx264", music: null, bytes: 30 });
+  // A frame in which nothing moves is the one before it again.
+  assert.equal(fs.readFileSync(result.file, "utf8"), "png 1png 1png 1png 2png 2png 2");
+  const calls = stand.calls();
+  assert.match(commands(calls).find((call) => call[0] === "Page.navigate")[1], /#film$/);
+  assert.deepEqual(commands(calls).filter((call) => call[0] === "Runtime.evaluate").map((call) => call[1]), ["window.storyFilm.ready()", "window.storyFilm.plan(30)", "window.storyFilm.seek(0.0000)", "window.storyFilm.seek(0.1000)"]);
+  const encode = calls.filter((call) => call[0] === "ffmpeg").at(-1);
+  assert.deepEqual(encode.slice(1, 12), ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", "30", "-c:v", "png", "-i", "-"]);
+  assert.equal(fs.existsSync(path.dirname(encode.at(-1))), false, "the film is made in a folder of its own, removed afterwards");
+  assert.deepEqual(reportFilm(result), { code: 0, text: `video: ${result.file} (3 steps, 0.2 seconds, 6 frames of which 2 drawn, 30 bytes)\nmusic: none; give --music <file> with a track the team may use to play one under the film` });
 });
 
-test("an ffmpeg without the blend filter still makes the video, and the answer says the slides cut", { skip: !posix }, () => {
+test("the music plays under the film, the speed is the page's, and a track that is not there is refused", { skip: !posix }, async () => {
   const page = builtPage();
-  const stand = tools({ filters: " ... concat           N->N" });
+  const stand = tools();
+  const track = path.join(temporary(), "theme.m4a");
+  fs.writeFileSync(track, "music");
   const out = path.join(temporary(), "talk", "home.mp4");
-  const { code, out: text } = run(["video", page, "--chrome", stand.chrome, "--ffmpeg", stand.ffmpeg, "--out", out, "--seconds", "4"]);
+  const { code, out: text } = await run(["video", page, "--chrome", stand.chrome, "--ffmpeg", stand.ffmpeg, "--out", out, "--speed", "0.8", "--music", track]);
   assert.equal(code, 0);
-  assert.match(text, /^video: .*home\.mp4 \(5 slides, 20 seconds, 3 bytes\)\ncuts: this ffmpeg has no xfade filter/);
-  assert.match(stand.calls().at(-1).join(" "), /concat=n=5:v=1:a=0/);
+  assert.equal(text, `video: ${out} (3 steps, 0.2 seconds, 6 frames of which 2 drawn, 30 bytes)\nmusic: ${track}, under the whole film`);
+  const calls = stand.calls();
+  assert.ok(commands(calls).some((call) => call[1] === "window.storyFilm.setSpeed(0.8)"));
+  const encode = calls.filter((call) => call[0] === "ffmpeg").at(-1);
+  assert.deepEqual(encode.slice(12, 18), ["-stream_loop", "-1", "-t", "0.20", "-i", track]);
+  await assert.rejects(video(page, { music: path.join(temporary(), "missing.mp3") }), /--music .*missing\.mp3 is not a file/);
+  await assert.rejects(video(page, { speed: 3 }), /--speed is not a number from 0\.5 to 2/);
+  assert.equal((await run(["video", page, "--music", "nowhere.mp3"])).code, 1);
 });
 
-test("without ffmpeg or a browser nothing is made, the answer says what to do, and the exit code is 2", { skip: !posix }, () => {
+test("an ffmpeg without H.264 films in MPEG-4 and says so, and one with neither encoder makes nothing", { skip: !posix }, async () => {
+  const page = builtPage();
+  const env = { PATH: process.env.PATH };
+  const old = tools({ encoders: " V....D mpeg4  MPEG-4 part 2" });
+  const result = await video(page, { chrome: old.chrome, ffmpeg: old.ffmpeg, env });
+  assert.equal(result.codec, "mpeg4");
+  assert.match(reportFilm(result).text, /\nmpeg4: this ffmpeg has no H\.264 encoder, so the film is MPEG-4, which some players do not open$/);
+  assert.ok(old.calls().filter((call) => call[0] === "ffmpeg").at(-1).includes("mpeg4"));
+  const none = tools({ encoders: " A....D aac  AAC" });
+  assert.deepEqual(await video(page, { chrome: none.chrome, ffmpeg: none.ffmpeg, env }), { outcome: "ffmpeg-failed", detail: "this ffmpeg has neither the libx264 nor the mpeg4 encoder" });
+  assert.equal(none.calls().filter((call) => call[0] === "chrome").length, 0, "the browser is not started for an ffmpeg that cannot film");
+});
+
+test("without ffmpeg or a browser nothing is made, the answer says what to do, and the exit code is 2", { skip: !posix }, async () => {
   const page = builtPage();
   const stand = tools();
   const bare = { PATH: "" };
-  assert.deepEqual(video(page, { chrome: stand.chrome, env: bare }), { outcome: "no-ffmpeg" });
+  assert.deepEqual(await video(page, { chrome: stand.chrome, env: bare }), { outcome: "no-ffmpeg" });
   assert.equal(stand.calls().length, 0);
   const env = process.env;
   const saved = { PATH: env.PATH, FFMPEG_PATH: env.FFMPEG_PATH };
   try {
     env.PATH = "";
     delete env.FFMPEG_PATH;
-    const { code, out } = run(["video", page, "--chrome", stand.chrome]);
+    const { code, out } = await run(["video", page, "--chrome", stand.chrome]);
     assert.equal(code, 2);
     assert.match(out, /^no-ffmpeg: ffmpeg was not found, so no video was made\. The page is ready to present from.*ask before installing ffmpeg\.$/);
   } finally {
@@ -649,78 +923,87 @@ test("without ffmpeg or a browser nothing is made, the answer says what to do, a
   assert.equal(fs.existsSync(page.replace(/\.html$/, ".mp4")), false);
   // No browser: nothing is photographed, and ffmpeg is never started.
   const none = () => null;
-  assert.deepEqual(frames(page, { find: none }), { outcome: "no-chrome" });
-  assert.deepEqual(video(page, { ffmpeg: stand.ffmpeg, env: { PATH: process.env.PATH }, find: none }), { outcome: "no-chrome" });
+  assert.deepEqual(await frames(page, { find: none }), { outcome: "no-chrome" });
+  assert.deepEqual(await video(page, { ffmpeg: stand.ffmpeg, env: { PATH: process.env.PATH }, find: none }), { outcome: "no-chrome" });
   assert.equal(stand.calls().length, 0);
   const told = reportFilm({ outcome: "no-chrome" });
   assert.equal(told.code, 2);
   assert.match(told.text, /^no-chrome: no Chrome, Chromium, Edge, or Brave was found.*install nothing without asking\.$/);
 });
 
-test("a browser or an ffmpeg that fails is reported with what it said, and no half-made video stays", { skip: !posix }, () => {
+test("a browser or an ffmpeg that fails is reported with what it said, and no half-made video stays", { skip: !posix }, async () => {
   const page = builtPage();
-  const badChrome = tools({ fail: "chrome" });
-  const failed = frames(page, { chrome: badChrome.chrome, env: { PATH: process.env.PATH } });
-  assert.deepEqual([failed.outcome, failed.slide], ["chrome-failed", 1]);
-  assert.deepEqual(reportFilm(failed), { code: 2, text: "chrome-failed: slide 1: no output was written" });
-  const badEncoder = tools({ fail: "ffmpeg" });
-  const result = video(page, { chrome: badEncoder.chrome, ffmpeg: badEncoder.ffmpeg, env: { PATH: process.env.PATH } });
-  assert.deepEqual([result.outcome, result.detail], ["ffmpeg-failed", "Unknown encoder"]);
+  const env = { PATH: process.env.PATH };
+  const broken = tools({ fail: "ready" });
+  const failed = await frames(page, { chrome: broken.chrome, env });
+  assert.deepEqual([failed.outcome, failed.slide, failed.detail], ["chrome-failed", 1, "the page did not load"]);
+  assert.deepEqual(reportFilm(failed), { code: 2, text: "chrome-failed: slide 1: the page did not load" });
+  const crashing = tools({ fail: "shoot", failAt: 2 });
+  const crashed = await video(page, { chrome: crashing.chrome, ffmpeg: crashing.ffmpeg, env });
+  assert.equal(crashed.outcome, "chrome-failed");
+  assert.match(crashed.detail, /^the browser stopped \(exit code 1\)/);
   assert.equal(fs.existsSync(page.replace(/\.html$/, ".mp4")), false);
-  assert.equal(run(["video", page, "--chrome", badEncoder.chrome, "--ffmpeg", badEncoder.ffmpeg]).code, 2);
+  const badEncoder = tools({ fail: "ffmpeg" });
+  const result = await video(page, { chrome: badEncoder.chrome, ffmpeg: badEncoder.ffmpeg, env });
+  assert.deepEqual([result.outcome, result.detail], ["ffmpeg-failed", "Disk full"]);
+  assert.equal(fs.existsSync(page.replace(/\.html$/, ".mp4")), false);
+  assert.equal((await run(["video", page, "--chrome", badEncoder.chrome, "--ffmpeg", badEncoder.ffmpeg])).code, 2);
 });
 
-test("frames leaves every picture or none, and no picture of an earlier, longer story", { skip: !posix }, () => {
+test("frames leaves every picture or none, and no picture of an earlier, longer story", { skip: !posix }, async () => {
   const page = builtPage();
   const folder = page.replace(/\.html$/, "-slides");
   const env = { PATH: process.env.PATH };
-  const late = tools({ fail: "chrome", failAt: 3 });
-  const failed = frames(page, { chrome: late.chrome, env });
+  const late = tools({ fail: "shoot", failAt: 3 });
+  const failed = await frames(page, { chrome: late.chrome, env });
   assert.deepEqual([failed.outcome, failed.slide], ["chrome-failed", 3]);
   assert.equal(fs.existsSync(folder), false);
   // An earlier run of a longer story left its pictures, next to a file of the person's own.
   fs.mkdirSync(folder);
-  for (const name of ["slide-01.png", "slide-06.png", "slide-07.png", "notes.txt"]) fs.writeFileSync(path.join(folder, name), "old");
-  assert.equal(frames(page, { chrome: late.chrome, env }).outcome, "chrome-failed");
-  assert.deepEqual(fs.readdirSync(folder).sort(), ["notes.txt", "slide-01.png", "slide-06.png", "slide-07.png"]);
+  for (const name of ["slide-01.png", "slide-07.png", "slide-08.png", "notes.txt"]) fs.writeFileSync(path.join(folder, name), "old");
+  assert.equal((await frames(page, { chrome: tools({ fail: "shoot", failAt: 3 }).chrome, env })).outcome, "chrome-failed");
+  assert.deepEqual(fs.readdirSync(folder).sort(), ["notes.txt", "slide-01.png", "slide-07.png", "slide-08.png"]);
   assert.equal(fs.readFileSync(path.join(folder, "slide-01.png"), "utf8"), "old");
-  const result = frames(page, { chrome: tools().chrome, env });
+  const result = await frames(page, { chrome: tools().chrome, env });
   assert.equal(result.outcome, "frames");
-  assert.deepEqual(fs.readdirSync(folder).sort(), ["notes.txt", "slide-01.png", "slide-02.png", "slide-03.png", "slide-04.png", "slide-05.png"]);
-  assert.equal(fs.readFileSync(result.files[0], "utf8"), "png");
+  assert.deepEqual(fs.readdirSync(folder).sort(), ["notes.txt", "slide-01.png", "slide-02.png", "slide-03.png", "slide-04.png", "slide-05.png", "slide-06.png"]);
+  assert.equal(fs.readFileSync(result.files[0], "utf8"), "png 1");
 });
 
-test("a film that fails halfway leaves the earlier film in place, and an ffmpeg that does not run is found before any slide is photographed", { skip: !posix }, () => {
+test("a film that fails halfway leaves the earlier film in place, and an ffmpeg that does not run is found before the browser starts", { skip: !posix }, async () => {
   const page = builtPage();
   const target = page.replace(/\.html$/, ".mp4");
   const env = { PATH: process.env.PATH };
   fs.writeFileSync(target, "the earlier film");
-  const late = tools({ fail: "ffmpeg-late" });
-  const failed = video(page, { chrome: late.chrome, ffmpeg: late.ffmpeg, env });
+  const late = tools({ fail: "ffmpeg" });
+  const failed = await video(page, { chrome: late.chrome, ffmpeg: late.ffmpeg, env });
   assert.deepEqual([failed.outcome, failed.detail], ["ffmpeg-failed", "Disk full"]);
   assert.equal(fs.readFileSync(target, "utf8"), "the earlier film");
   assert.deepEqual(fs.readdirSync(path.dirname(target)).filter((name) => !/\.(json|html)$/.test(name)), [path.basename(target)]);
   const broken = tools({ fail: "ffmpeg-broken" });
-  const early = video(page, { chrome: broken.chrome, ffmpeg: broken.ffmpeg, env });
+  const early = await video(page, { chrome: broken.chrome, ffmpeg: broken.ffmpeg, env });
   assert.deepEqual([early.outcome, early.detail], ["ffmpeg-failed", "cannot execute"]);
-  assert.equal(broken.calls().length, 1, "only the question about its filters was asked");
+  assert.deepEqual(broken.calls().map((call) => call[0]), ["ffmpeg"], "only the question about its encoders was asked");
   assert.equal(fs.readFileSync(target, "utf8"), "the earlier film");
   // A whole film takes the place of the earlier one.
   const good = tools();
-  assert.equal(video(page, { chrome: good.chrome, ffmpeg: good.ffmpeg, env }).outcome, "video");
-  assert.equal(fs.readFileSync(target, "utf8"), "mp4");
+  assert.equal((await video(page, { chrome: good.chrome, ffmpeg: good.ffmpeg, env })).outcome, "video");
+  assert.equal(fs.readFileSync(target, "utf8"), "png 1png 1png 1png 2png 2png 2");
 });
 
-test("frames and video refuse a page that story.mjs did not build, and seconds out of range", () => {
+test("frames and video refuse a page that story.mjs did not build, or built before it could film", async () => {
   const dir = temporary();
   const other = path.join(dir, "page.html");
   fs.writeFileSync(other, "<html></html>");
-  assert.throws(() => frames(other), /is not a page that story\.mjs built/);
-  assert.throws(() => frames(path.join(dir, "missing.html")), /does not exist/);
-  assert.throws(() => video(builtPage(), { seconds: 1 }), /--seconds is not a number from 2 to 30/);
-  assert.equal(run(["frames"]).code, 1);
-  assert.equal(run(["film", other]).code, 1);
-  assert.equal(run(["video", other, "--speed", "2"]).code, 1);
+  await assert.rejects(frames(other), /is not a page that story\.mjs built/);
+  await assert.rejects(frames(path.join(dir, "missing.html")), /does not exist/);
+  const earlier = path.join(dir, "earlier.html");
+  fs.writeFileSync(earlier, '<meta name="uiux-director-story" content="slides=5;seconds=6">');
+  await assert.rejects(video(earlier), /was built by an earlier story\.mjs, which could not film: build it again from its story file/);
+  assert.equal((await run(["frames"])).code, 1);
+  assert.equal((await run(["film", other])).code, 1);
+  assert.equal((await run(["video", other, "--seconds", "2"])).code, 1);
+  assert.equal((await run(["video", other, "--speed", "2"])).code, 1);
 });
 
 // ---------- Command line ----------
@@ -738,11 +1021,11 @@ test("the command line drafts and builds, and answers in JSON when asked", () =>
   const file = path.join(root, lines[0].match(/^drafted: (\S+)/)[1]);
   const built = spawnSync(process.execPath, [SCRIPT, "build", root, file, "--json"], { encoding: "utf8" });
   assert.equal(built.status, 0);
-  assert.equal(JSON.parse(built.stdout).slides, 4);
+  assert.equal(JSON.parse(built.stdout).slides, 5);
   // The path draft printed starts at the project root, and build finds it from any folder.
   const fromRoot = spawnSync(process.execPath, [SCRIPT, "build", root, lines[0].match(/^drafted: (\S+)/)[1]], { encoding: "utf8", cwd: os.tmpdir() });
   assert.equal(fromRoot.status, 0);
-  assert.match(fromRoot.stdout, /^built: product-design\/stories\/\d{4}-\d{2}-\d{2}-home\.html \(4 slides, /);
+  assert.match(fromRoot.stdout, /^built: product-design\/stories\/\d{4}-\d{2}-\d{2}-home\.html \(5 slides, /);
   const bad = spawnSync(process.execPath, [SCRIPT, "build", root, path.join(root, "missing.json")], { encoding: "utf8" });
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /missing\.json does not exist, in the current folder or in /);

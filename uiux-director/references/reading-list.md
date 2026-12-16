@@ -20,7 +20,7 @@ How this file is written: one `##` heading per list. `Limit:` is the most charac
 
 What each of the eight modes needs once per session: who is in the conversation and how to speak to them, the status check, how a log entry is written, and offers.
 
-Limit: 24,000 characters
+Limit: 25,000 characters
 
 - project-memory.md › What To Read
 - project-memory.md › The Status Check
@@ -53,6 +53,7 @@ Limit: 24,000 characters
 | The instruction block is to be written or refreshed, or the person asks about it. Not for a missing block when the log holds `Instruction block: declined` | proactive-use.md › The Block In The Instruction Files |
 | The status check's `due` lists `component-guide` or `component-guide-behind`, or UI is composed before the documents exist in a project with a component library | component-library.md › Finding The Library; component-library.md › Learning The Library; component-library.md › Keeping It Current |
 | The person asks to look for inspiration or for how other products do it (找靈感, 參考別人怎麼做, Mobbin, Pinterest) | inspiration-research.md |
+| A Reason is written from someone's plain words and the design term for it is not clear | design-terms.md |
 
 ## discover
 
@@ -127,7 +128,7 @@ Includes: Every Mode
 
 Steps 5 to 7 of Discover: the experience map, the instruction block, the next step.
 
-Limit: 31,000 characters
+Limit: 32,000 characters
 Includes: Every Mode
 
 - experience-review.md › Step Counting
@@ -258,10 +259,11 @@ Includes: Every Mode
 
 ## designer-check
 
-Limit: 38,000 characters
+Limit: 46,000 characters
 Includes: Every Mode
 
 - designer-check.md
+- design-terms.md
 
 | When | Read |
 | --- | --- |
@@ -282,10 +284,12 @@ Includes: Every Mode
 
 ## story
 
-Limit: 33,000 characters
+Limit: 41,000 characters
 Includes: Every Mode
 
 - story.md › Making A Story
+- story.md › The Product's Style
+- story.md › The Film
 - screen-history.md › Reading The History
 
 | When | Read |

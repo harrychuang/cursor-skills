@@ -99,6 +99,7 @@ Looked for only when a request needs one. Each row says when the skill is the ri
 | --- | --- | --- | --- | --- |
 | `executive-proposal` | The direction, a review, or a feature proposal has to be presented to managers or stakeholders. How a screen or a feature came to look the way it does is this skill's own `story` mode, not a deck | `PRODUCT_BRIEF.md`, `DESIGN_DIRECTION.md`, the latest report in `product-design/reviews/`, and the research sources | A short, conclusion-first deck | A decision the meeting makes is recorded like any other answer, with who confirmed it |
 | `presentation-content-review` | A deck already exists and its content is to be checked page by page | The deck | A verdict per page and a list of what to rewrite | Nothing |
+| `ryohaku-promo-video` | A music-driven promo, launch, or teaser film of the product, its site, or its Storybook is asked for (「宣傳影片」「形象影片」). How a screen came to its look is this skill's own `story` film, not a promo | The site or Storybook links, a music file the team may use, and `DESIGN_DIRECTION.md` for the message | An MP4 cut on the beat, with its storyboard | Nothing |
 
 ## Not Routed
 

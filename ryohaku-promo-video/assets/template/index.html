@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>ryohaku promo film</title>
+<!-- Type: Jost (wide caps and thin spec numerals), Noto Sans TC (one quiet line of Chinese), IBM Plex Mono (corner labels).
+     Rendering needs network access for these; for offline renders self-host them and change this link. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&family=Noto+Sans+TC:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=block" rel="stylesheet">
+<style>
+:root{
+  --paper:#f3f2ef;        /* the whitespace: warm off-white, never pure white */
+  --stage-paper:#e8e5e0;  /* a warmer second paper for still-life product shots */
+  --ink:#161616; --mute:#8b8985;
+  /* add each featured system's own palette here (word cards, chips), e.g. --a-red:#e14248; --b-green:#1ade99; */
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:#000;overflow:hidden}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:var(--paper);font-family:'Noto Sans TC',sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+.scene{position:absolute;inset:0;overflow:hidden;display:none}
+.abs{position:absolute}
+.fill{position:absolute;inset:0}
+img{display:block}
+
+/* type */
+.en{font-family:'Jost',sans-serif;font-weight:500;text-transform:uppercase;letter-spacing:.05em;line-height:1;white-space:nowrap}
+.tc{font-family:'Noto Sans TC',sans-serif;font-weight:400;letter-spacing:.16em;white-space:nowrap}
+.mono{font-family:'IBM Plex Mono',monospace;font-weight:400;letter-spacing:.12em;white-space:nowrap}
+.ln{display:block;overflow:hidden;padding:.04em 0 .1em;margin:-.04em 0 -.1em}
+.ln>span{display:inline-block;will-change:transform}
+
+/* viewports onto captured frames */
+.view{position:absolute;overflow:hidden}
+.cam{position:absolute;left:0;top:0;transform-origin:0 0}
+.cam>img{position:absolute;left:0;top:0;width:1920px;max-width:none}
+
+/* device */
+.dev{position:absolute;left:0;top:0;border-radius:34px;background:#fbfaf8;padding:16px;transform-origin:center;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 0 0 1px rgba(30,20,10,.07),0 50px 90px -30px rgba(50,40,30,.32),0 20px 34px -18px rgba(50,40,30,.22)}
+.dev>.view{position:relative;border-radius:20px}
+
+/* cursor */
+.cursor{position:absolute;left:0;top:0;pointer-events:none;z-index:20;filter:drop-shadow(0 3px 6px rgba(0,0,0,.28))}
+.ripple{position:absolute;left:0;top:0;width:80px;height:80px;margin:-40px 0 0 -40px;border-radius:50%;border:3px solid var(--ink);z-index:19;opacity:0}
+.keycap{position:absolute;min-width:58px;height:58px;padding:0 12px;border-radius:12px;background:#fbfaf8;color:#161616;font:500 28px/56px 'IBM Plex Mono';text-align:center;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 5px 0 #cfccc6,0 14px 30px rgba(0,0,0,.25);opacity:0}
+
+/* overlay */
+#ovl{position:absolute;inset:0;pointer-events:none;z-index:40}
+#ovl div{position:absolute;font:400 15px 'IBM Plex Mono',monospace;letter-spacing:.14em;white-space:nowrap;transition:none}
+#ovl .tl{left:64px;top:52px}
+#ovl .bl{left:64px;bottom:48px;font-family:'Noto Sans TC';letter-spacing:.12em;font-size:15px}
+#ovl .br{right:64px;bottom:48px;text-align:right}
+#ovl .tr{right:64px;top:52px;text-align:right}
+
+/* spec numerals */
+.num{font-family:'Jost',sans-serif;font-weight:300;font-size:250px;line-height:.92;letter-spacing:-.02em;white-space:nowrap}
+.numcap{margin-top:22px;font:400 13px 'IBM Plex Mono',monospace;letter-spacing:.3em;color:#77736d;white-space:nowrap}
+
+/* token chips */
+.chipc{position:absolute;width:196px}
+.chipc .sw{height:440px;transform-origin:50% 100%}
+.chipc .nm{margin-top:20px;font:500 13px/1.5 'IBM Plex Mono';letter-spacing:.14em;white-space:nowrap}
+.chipc .hx{margin-top:6px;font:400 14px 'IBM Plex Mono';letter-spacing:.12em;color:var(--mute)}
+.px{clip-path:polygon(0 14px,14px 14px,14px 0,calc(100% - 14px) 0,calc(100% - 14px) 14px,100% 14px,100% calc(100% - 14px),calc(100% - 14px) calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,14px calc(100% - 14px),0 calc(100% - 14px))}
+
+/* cards (isolation) */
+.card{position:absolute;overflow:hidden;border-radius:6px;box-shadow:0 0 0 1px rgba(30,20,10,.06),0 24px 40px -24px rgba(50,40,30,.3)}
+.clab{position:absolute;font:400 13px 'IBM Plex Mono';letter-spacing:.14em;color:var(--mute);white-space:nowrap}
+
+/* specimens */
+.spec{position:absolute;display:flex;flex-direction:column;align-items:center}
+.spec .sp{width:200px;height:180px;display:flex;align-items:center;justify-content:center}
+.spec .sp img{max-width:180px;max-height:150px;object-fit:contain}
+.spec span{margin-top:18px;font:400 13px 'IBM Plex Mono';letter-spacing:.16em;color:#77736d}
+
+/* assembly */
+.page{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:#1f1f1f;border-radius:10px}
+.piece{position:absolute;background-repeat:no-repeat;background-size:1920px 1080px;will-change:transform,opacity}
+
+.hair{position:absolute;height:1px;background:var(--ink);transform-origin:0 50%}
+#fade{position:absolute;inset:0;background:var(--paper);opacity:0;pointer-events:none;z-index:70}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="ovl"><div class="tl"></div><div class="tr"></div><div class="bl"></div><div class="br"></div></div>
+  <div id="fade"></div>
+</div>
+<script src="manifest.js"></script>
+<script src="engine.js"></script>
+<script src="patterns.js"></script>
+<script src="scenes.js"></script>
+<script>window.ready = boot();</script>
+</body>
+</html>

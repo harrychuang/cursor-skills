@@ -1,0 +1,6 @@
+interface:
+  display_name: "日系留白宣傳影片"
+  short_description: "Cut a beat-synced, whitespace-style promo film from real site and Storybook footage"
+  default_prompt: "Use $ryohaku-promo-video to analyse the music track, film the featured sites or Storybooks, storyboard and cut a Japanese whitespace-style promo film on the beat, and render it to MP4 with the music."
+policy:
+  allow_implicit_invocation: true

@@ -20,7 +20,7 @@ How this file is written: one `##` heading per list. `Limit:` is the most charac
 
 What each of the eight modes needs once per session: who is in the conversation and how to speak to them, the status check, how a log entry is written, and offers.
 
-Limit: 25,000 characters
+Limit: 26,000 characters
 
 - project-memory.md › What To Read
 - project-memory.md › The Status Check
@@ -46,6 +46,10 @@ Limit: 25,000 characters
 | The project has a spec folder (`openspec/` or another change-proposal folder) | spec-changes.md |
 | The `Designer:` line is missing and the moment to ask has come | designer-check.md › The Designer Line |
 | A `confirmed (designer)` entry would change | designer-check.md › After A Designer-Confirmed Entry Changes |
+| In a project with a brief, the request asks for a redesign, or would change the concept, the audience or purpose, or three or more design decisions | redesign.md › Is It A Redesign |
+| The status check lists `redesign-pass`, or a convention recorded before the `Redesign:` date disagrees with the new direction | redesign.md › Going Through The Earlier Rules; redesign.md › Before The Pass Is Done |
+| `EXPERIENCE_MAP.md` › Transition holds an aid past its end, or an aid is to be built or removed | redesign.md › Temporary Aids |
+| `DESIGN_DIRECTION.md` › Reference Screen names no screenshots and the PM agreed to make one, or a reference screen is to be replaced | design-direction.md › The Reference Screen |
 | A rule is stated, a correction will recur, or a choice repeats, in a mode whose list has no conventions | project-memory.md › Design Conventions; project-memory.md › Deciding With Conventions |
 | No direction is recorded and the first-touch answer was to go on without one | proactive-use.md › Without A Direction |
 | The person does not want screenshots of changed screens kept, wants them kept again, or asks to delete them | screen-history.md › Declining |
@@ -59,7 +63,7 @@ Limit: 25,000 characters
 
 Steps 1 to 3 of Discover: language and role, the interview, the research, including inspiration from design platforms.
 
-Limit: 50,000 characters
+Limit: 51,000 characters
 Includes: Every Mode
 
 - project-memory.md › Document Language
@@ -71,12 +75,13 @@ Includes: Every Mode
 | --- | --- |
 | The brief is confirmed and the direction step starts | list: direction |
 | The direction is chosen and the experience map step starts | list: map |
+| The brief already exists and the PM chose a redesign | redesign.md |
 
 ## direction
 
 Step 4 of Discover, and any later request that drafts or redrafts the direction: candidates, principles, typefaces, motion character, tokens, colors.
 
-Limit: 128,000 characters
+Limit: 133,500 characters
 Includes: Every Mode
 
 - design-direction.md
@@ -87,6 +92,7 @@ Includes: Every Mode
 - visual-craft.md › Feeling Words Into Moves
 - visual-craft.md › Concept And Signature
 - visual-craft.md › Craft Moves
+- visual-craft.md › The Craft Checklist
 - typeface-plan.md
 - motion-design.md › What Motion Is For
 - motion-design.md › Motion Character
@@ -128,7 +134,7 @@ Includes: Every Mode
 
 Steps 5 to 7 of Discover: the experience map, the instruction block, the next step.
 
-Limit: 32,000 characters
+Limit: 32,500 characters
 Includes: Every Mode
 
 - experience-review.md › Step Counting
@@ -139,7 +145,7 @@ No cases of its own.
 
 ## build
 
-Limit: 90,000 characters
+Limit: 92,000 characters
 Includes: Every Mode
 
 - build-rules.md › The Reply
@@ -179,7 +185,7 @@ Includes: Every Mode
 
 ## review
 
-Limit: 78,000 characters
+Limit: 79,000 characters
 Includes: Every Mode
 
 - discovery-interview.md › Review Variant
@@ -211,7 +217,7 @@ Includes: Every Mode
 
 ## fix
 
-Limit: 70,000 characters
+Limit: 72,000 characters
 Includes: Every Mode
 
 - review-report-template.md › Change Scope
@@ -243,7 +249,7 @@ Includes: Every Mode
 
 ## feature-change
 
-Limit: 36,000 characters
+Limit: 36,500 characters
 Includes: Every Mode
 
 - feature-change.md
@@ -272,7 +278,7 @@ Includes: Every Mode
 
 ## handoff
 
-Limit: 31,000 characters
+Limit: 32,000 characters
 Includes: Every Mode
 
 - roles.md › Handoff

@@ -98,7 +98,7 @@ For the designer: <n findings need the designer's decision (list the IDs). `desi
 
 ## Limits
 
-<What was not checked: states that could not be reached, screens not rendered, platforms not run, flows behind sign-in. When the screens could not be rendered, say that the visual craft checks (V1–V14) were not run, and why. For motion, say how far it was checked: seen frame by frame, seen only at its end state, or, when the product could not be run, not seen playing, with the checks that were made from source. When `DESIGN_DIRECTION.md` records no design principles, say that the design principle check did not apply.>
+<What was not checked: states that could not be reached, screens not rendered, platforms not run, flows behind sign-in. When the screens could not be rendered, say that the visual craft checks (V1–V15) were not run, and why. For motion, say how far it was checked: seen frame by frame, seen only at its end state, or, when the product could not be run, not seen playing, with the checks that were made from source. When `DESIGN_DIRECTION.md` records no design principles, say that the design principle check did not apply.>
 ```
 
 The reference question in Next Step is asked at hand-back, after the report is written. It is not one of the review's three confirmation questions and does not delay the report.

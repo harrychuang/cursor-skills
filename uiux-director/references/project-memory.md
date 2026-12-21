@@ -28,13 +28,15 @@ Everything else in `product-design/` is read only when the work needs it:
 
 | File | Read it when |
 | --- | --- |
-| `log/<YYYY>.md` | Someone asks why or when something was decided, or a current entry appears to contradict an earlier decision |
+| `log/<YYYY>.md` | Someone asks why or when something was decided, or a current entry appears to contradict an earlier decision. After a redesign, an entry that differs from one dated before the `Redesign:` line is not a contradiction |
+| `archive/<YYYY-MM-DD>/` | Someone asks how the product was before a redesign, or how it changed across one ([redesign.md](redesign.md) › After A Redesign); a redesign lists what returning users will notice (redesign.md › People Who Already Use It) |
 | `reviews/`, the latest report | `review`, `fix`, `designer-check`, `handoff` |
 | `designer-checks/`, the latest page | `designer-check`, `handoff` |
 | `handoffs/` pages | Someone asks what a person was told when they joined or took over. A page is a guide written for one reader, never the source of a decision |
 | `history/INDEX.md` and its screenshots | Someone asks how a screen or a feature came to look the way it does: through `scripts/screen-history.mjs list` ([screen-history.md](screen-history.md) › Reading The History) |
 | `PERSONAS.md` | A persona walkthrough |
 | `direction-comparison.html`, `color-system.html` | The direction or the colors change |
+| `reference-screens/` and `direction-assets/` | A screen is built, fixed, or reviewed in a direction whose Reference Screen names them: the screenshots for V15, the assets to reuse ([design-direction.md](design-direction.md) › The Reference Screen) |
 | `references/` screenshots | A reference study ([reference-study.md](reference-study.md)) |
 | `COMPONENT_GUIDE.md` | UI is composed in `build`, `fix`, or `feature-change`, and the library checks in `review` ([component-library.md](component-library.md) › Composing With The Library) |
 | `decisions/`, the board for the feature at hand | The feature or core task it answers is built or changed again; someone asks why an option was chosen ([inspiration-research.md](inspiration-research.md) › Choosing And Recording) |
@@ -67,6 +69,7 @@ It prints the size of each core document, the rows in the log by kind and owner,
 | `rotate` | Run `rotate <project root>` before the work. It moves the oldest rows, text unchanged, to `log/<YYYY>.md`. Say nothing unless it fails; the move shows in the diff |
 | `refresh-block` | Run `refresh-block <project root>`, then say once, in one sentence after the Check sentence: 「已把 `CLAUDE.md` 裡的設計文件區塊更新成新版。」 |
 | `documents-behind` | Say in one sentence, with the count and the date, that the documents are behind the code; check any `EXPERIENCE_MAP.md` entry against the code before relying on it; offer `review` to catch up; never block on it |
+| `redesign-pass` | After the result, offer to go through the earlier conventions a redesign has not settled ([redesign.md](redesign.md) › Going Through The Earlier Rules). The line `redesign:` gives the count to say. Before `confirm-open-questions` when both are due |
 | `confirm-open-questions` | After the result, offer the one pass (Keeping The Log Small, Open Questions In One Pass). The line `waiting for the PM` gives the count to say |
 | `conventions-full:<Section>` | Tidy that section before adding a row to it (Design Conventions, A Full Section) |
 | `ask-role` | The person in the conversation is not on the Team: unless they already said who they are, ask once after the result ([roles.md](roles.md) › Who Is In The Conversation). Before the one pass when both are due |
@@ -160,6 +163,7 @@ When the documents leave a choice about what users see open, decide from the fir
   Without an answer it is an exception: record the screen's entry as `confirmed` (the PM asked for it) and add the screen to the row's Exceptions. When the PM says it is the new rule, retire the row, write the new rule as a `confirmed` row, append a log entry, and name the screens that still follow the old one in one Open Question.
 - **Three exceptions** on one row: ask once whether it is still the rule. A rule the PM keeps deciding against is probably wrong for this product.
 - **A request that differs from a `confirmed (designer)` convention** follows SKILL.md › Authority: say that the designer confirmed it, ask first, log the reason, and open a question owned by the designer.
+- **After a redesign,** a convention recorded before it that the pass has not settled gives way to the new direction where they disagree ([redesign.md](redesign.md) › Before The Pass Is Done).
 - **Conventions do not override** the depth thresholds, the logic lock, the token rules, or accessibility rules. They choose among what those allow.
 
 ## Keeping The Log Small

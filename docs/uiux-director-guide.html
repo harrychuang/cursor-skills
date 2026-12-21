@@ -213,6 +213,7 @@
   .aside { margin-top: 20px; padding: 28px 40px; border-radius: var(--radius); background: var(--bg); }
   .aside p { color: var(--ink-2); }
   .aside strong { color: var(--ink); font-weight: 600; }
+  .aside p + p { margin-top: 12px; }
 
   /* rows */
   .rows { border-radius: var(--radius); background: var(--bg-soft); padding: 8px 40px; }
@@ -585,7 +586,7 @@
       <article class="card">
         <p data-i18n="what.9" class="label">做畫面</p>
         <h3 data-i18n="what.10">照方向做，做完自己看</h3>
-        <p data-i18n="what.11">把畫面跑出來截圖，照 14 項視覺清單檢查，在你要求的範圍內修一輪再交。</p>
+        <p data-i18n="what.11">把畫面跑出來截圖，照 15 項視覺清單檢查（包括和選定方向的基準畫面比完成度），在你要求的範圍內修一輪再交。</p>
       </article>
       <article class="card">
         <p data-i18n="what.12" class="label">健檢</p>
@@ -693,6 +694,7 @@
     </div>
     <div class="aside">
       <p data-i18n="modes.27"><strong>只是想問問題？直接問。</strong>「為什麼特價用紅色？」「匯出失敗要用對話框還是提示條？」它會回答，並告訴你依據是哪一筆紀錄或哪條設計原則。光是問，不會改任何文件。</p>
+      <p data-i18n="modes.28"><strong>產品要大改版？說「改版」就好。</strong>它會先把改版前的文件原樣封存，只重開你選的部分（客群、外觀、導覽），再把舊規則一次整理給你看。產品已經有人在用時，也會列出老使用者會碰到的改變、問你怎麼上線，並替打破習慣的地方加上會到期的臨時提示。</p>
     </div>
   </div>
 </section>
@@ -1113,7 +1115,7 @@
       <div class="file"><code>EXPERIENCE_MAP.md</code><span data-i18n="files.6">導航架構、核心任務路徑、步數上限、功能清單</span></div>
       <div class="file"><code>DECISION_LOG.md</code><span data-i18n="files.7">團隊名單、最近的決定（原因用設計術語寫，附原話）、還沒確認的問題</span></div>
       <div class="file"><code>COMPONENT_GUIDE.md</code><span data-i18n="files.8">元件在這個產品裡怎麼用，以及記下來的組法</span></div>
-      <div class="file"><code>direction-comparison.html</code><span data-i18n="files.9">設計方向比較頁</span></div>
+      <div class="file"><code>direction-comparison.html</code><span data-i18n="files.9">設計方向比較頁：每個方向一個做完的示範畫面</span></div>
       <div class="file"><code>decisions/</code><span data-i18n="files.10">決策頁：新做法的兩三種選擇和建議</span></div>
       <div class="file"><code>reviews/</code><span data-i18n="files.11">健檢報告（網頁版附截圖）和修正紀錄</span></div>
       <div class="file" hidden><code>PERSONAS.md</code><span data-i18n="files.12">做 Persona 實際體驗時，經你確認的一到三個 persona</span></div>
@@ -1124,8 +1126,10 @@
       <div class="file" hidden><code>stories/</code><span data-i18n="files.17">一個畫面或功能的演變：前後對比的簡報頁和決策過程影片</span></div>
       <div class="file" hidden><code>history/</code><span data-i18n="files.18">每次改到畫面留下的那一版截圖</span></div>
       <div class="file" hidden><code>log/</code><span data-i18n="files.19">比較早的決定，原文保留</span></div>
+      <div class="file" hidden><code>reference-screens/</code><span data-i18n="files.21">基準畫面：選定方向的示範截圖，之後的畫面照它的完成度做</span></div>
+      <div class="file" hidden><code>archive/</code><span data-i18n="files.22">大改版前的文件，原樣封存</span></div>
     </div>
-    <p class="show-all"><button class="more" type="button" id="show-all" aria-controls="file-list" aria-expanded="false">顯示全部 17 項 ›</button></p>
+    <p class="show-all"><button class="more" type="button" id="show-all" aria-controls="file-list" aria-expanded="false">顯示全部 19 項 ›</button></p>
     <p data-i18n="files.20" class="note">沒經過你確認的內容會標成 <code>unconfirmed</code>，列在待確認的問題裡，不會被當成定案。</p>
   </div>
 </section>
@@ -1189,7 +1193,7 @@
       <a data-i18n="foot.3" href="https://github.com/harrychuang/cursor-skills/blob/master/uiux-director/SKILL.md">給 AI 讀的 SKILL.md</a>
       <a data-i18n="foot.4" href="https://github.com/harrychuang/cursor-skills">全部 skills（GitHub）</a>
     </nav>
-    <p><span data-i18n="foot.5">最後更新</span> <span id="GUIDE_UPDATED">2026-12-16</span></p>
+    <p><span data-i18n="foot.5">最後更新</span> <span id="GUIDE_UPDATED">2026-12-21</span></p>
   </div>
 </footer>
 
@@ -1207,9 +1211,9 @@
     <p data-i18n="sheet-chat.8" class="msg me"><span class="who">PM</span>沉穩、可靠。</p>
     <p data-i18n="sheet-chat.9" class="msg ai"><span class="who">設計總監</span>「沉穩、可靠」是希望他們看了不緊張，還是數字不會看錯？</p>
     <p data-i18n="sheet-chat.10" class="msg me"><span class="who">PM</span>都要，尤其不要看錯。</p>
-    <p data-i18n="sheet-chat.11" class="msg ai"><span class="who">設計總監</span>我做了三個方向的比較頁，放的都是同一份購物車。A 穩健：一件一行的明細。B 穩健：依類別分組。C 大膽：先用一個大數字回答「還差多少免運」。要選哪一個，或混搭？</p>
+    <p data-i18n="sheet-chat.11" class="msg ai"><span class="who">設計總監</span>我做了三個方向的比較頁，每個示範都是做完的手機畫面，放的都是同一份購物車。A 穩健：一件一行的明細。B 穩健：依類別分組。C 大膽：先用一個大數字回答「還差多少免運」。要選哪一個，或混搭？</p>
     <p data-i18n="sheet-chat.12" class="msg me"><span class="who">PM</span>C 的大數字，加 A 的配色。</p>
-    <p data-i18n="sheet-chat.13" class="msg ai"><span class="who">設計總監</span>記下來了。這個產品的識別點是「免運差額是畫面上最大的數字」，之後每個核心畫面都會帶上它。</p>
+    <p data-i18n="sheet-chat.13" class="msg ai"><span class="who">設計總監</span>記下來了。我先把「C 的大數字＋A 的配色」畫成一個畫面給你看，沒問題就存成基準畫面，之後每個畫面都照這個完成度做。這個產品的識別點是「免運差額是畫面上最大的數字」，之後每個核心畫面都會帶上它。</p>
   </div>
 </dialog>
 
@@ -1296,7 +1300,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "what.8": "Each one has a concept, design principles, colour, type, spacing and motion, all shown on the same content so you can compare directly.",
 "what.9": "Build",
 "what.10": "Follows the direction, then checks its own work",
-"what.11": "It runs the screen, takes a screenshot, checks it against a 14-point visual list, and fixes one round within the scope you asked for before handing it over.",
+"what.11": "It runs the screen, takes a screenshot, checks it against a 15-point visual list (including the finish of the chosen direction's reference screen), and fixes one round within the scope you asked for before handing it over.",
 "what.12": "Review",
 "what.13": "Will people get lost?",
 "what.14": "How many taps the core tasks take, and whether empty screens offer a next step. Every item in the web report has a screenshot, and you tick the ones to fix.",
@@ -1342,6 +1346,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "modes.25": "A before-and-after presentation, each step with the words and the reason at the time; press P to play it as a film of how the decisions were made.",
 "modes.26": "Turn the evolution of the cart page into a page I can present.",
 "modes.27": "<strong>Just have a question? Ask it.<\/strong> “Why are sale prices red?” “Should a failed export use a dialog or a toast?” It answers and tells you which record or design principle the answer rests on. Asking never changes any document.",
+"modes.28": "<strong>Redesigning the product? Just say “redesign”.<\/strong> It first archives the documents as they were, reopens only the parts you pick (audience, look, navigation), then takes you through the earlier rules in one pass. When people already use the product, it also lists the changes they will notice, asks how you want to roll it out, and adds temporary hints with an end date wherever a habit breaks.",
 "proactive.1": "No need to call it.<br>It speaks up when it should.",
 "proactive.2": "Whenever a change touches what people see, it follows the design direction. It only reminds; it never blocks what you are doing.",
 "proactive.3": "The project has no design direction and you ask for a screen for the first time",
@@ -1507,7 +1512,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "files.6": "Navigation, core task paths, step limits, feature list",
 "files.7": "Team list, recent decisions (reasons in design terms, with the person’s words), open questions",
 "files.8": "How components are used in this product, and the recipes recorded",
-"files.9": "Design direction comparison page",
+"files.9": "Design direction comparison page, with a finished demo screen for each direction",
 "files.10": "Decision boards: two or three options for a new pattern, with a recommendation",
 "files.11": "Review reports (the web version has screenshots) and fix logs",
 "files.12": "The one to three personas you approved for persona walkthroughs",
@@ -1519,6 +1524,8 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "files.18": "A screenshot of each version every time a screen changes",
 "files.19": "Older decisions, kept word for word",
 "files.20": "Anything you have not confirmed is marked <code>unconfirmed<\/code> and listed among the open questions; it is never treated as settled.",
+"files.21": "Reference screen: screenshots of the chosen direction's demo; later screens are built to its finish",
+"files.22": "The documents as they were before a redesign, archived unchanged",
 "team.1": "One team,<br>each with their own calls.",
 "team.2": "It knows who is talking: you tell it, or it matches your git user name against the team list. How it talks, and what you can settle, follow your role.",
 "team.3": "Product (PM)",
@@ -1560,9 +1567,9 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "sheet-chat.8": "<span class=\"who\">PM<\/span>Calm and reliable.",
 "sheet-chat.9": "<span class=\"who\">Design Director<\/span>Does “calm and reliable” mean they should not feel rushed, or that they should never misread a number?",
 "sheet-chat.10": "<span class=\"who\">PM<\/span>Both, especially no misreading.",
-"sheet-chat.11": "<span class=\"who\">Design Director<\/span>I made a page comparing three directions, all on the same cart. A, safe: one line per item. B, safe: grouped by category. C, bold: one big number up front answering “how much more for free shipping”. Which one, or a mix?",
+"sheet-chat.11": "<span class=\"who\">Design Director<\/span>I made a page comparing three directions. Each demo is a finished phone screen, all on the same cart. A, safe: one line per item. B, safe: grouped by category. C, bold: one big number up front answering “how much more for free shipping”. Which one, or a mix?",
 "sheet-chat.12": "<span class=\"who\">PM<\/span>C's big number with A's colours.",
-"sheet-chat.13": "<span class=\"who\">Design Director<\/span>Noted. This product's signature is “the amount left for free shipping is the biggest number on the screen”, and every core screen will carry it.",
+"sheet-chat.13": "<span class=\"who\">Design Director<\/span>Noted. First I'll draw “C's big number with A's colors” as one screen for you; once you're happy with it, it becomes the reference screen and every later screen is built to its finish. This product's signature is “the amount left for free shipping is the biggest number on the screen”, and every core screen will carry it.",
 "sheet-install.1": "Close",
 "sheet-install.2": "Install",
 "sheet-install.3": "The skill lives in <code>uiux-director/<\/code> of harrychuang/cursor-skills. Copy it together with its three companion skills:",
@@ -1650,7 +1657,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "what.8": "方向性ごとに、コンセプト、デザイン原則、配色、書体、余白、モーションがあり、同じ内容で並べるのでそのまま比べられます。",
 "what.9": "画面づくり",
 "what.10": "方向性どおりにつくり、自分で見直す",
-"what.11": "画面を実際に動かしてスクリーンショットを撮り、14 項目のビジュアルチェックで確認。頼まれた範囲で一度直してから渡します。",
+"what.11": "画面を実際に動かしてスクリーンショットを撮り、15 項目のビジュアルチェック（選んだ方向の基準画面と仕上がりを比べる項目を含む）で確認。頼まれた範囲で一度直してから渡します。",
 "what.12": "UX チェック",
 "what.13": "ユーザーは迷わないか",
 "what.14": "主要な機能まで何タップかかるか、空の画面に次の一歩があるか。Web 版のレポートは項目ごとにスクリーンショット付きで、直す項目をチェックして選べます。",
@@ -1696,6 +1703,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "modes.25": "変更前と変更後を並べたプレゼンページ。各ステップに当時の言葉と理由がつき、P を押すと決定の過程を再現する動画になります。",
 "modes.26": "カートページの変遷を、発表できるページにまとめて。",
 "modes.27": "<strong>質問したいだけなら、そのまま聞いてください。<\/strong>「なぜセール価格は赤？」「エクスポート失敗はダイアログとトースト、どっち？」答えとあわせて、根拠になった記録やデザイン原則を伝えます。聞くだけなら文書は変わりません。",
+"modes.28": "<strong>プロダクトを大きくリニューアルするなら、「リニューアル」と言うだけ。<\/strong>まず今の文書をそのまま保管し、選んだ部分（ユーザー層、見た目、ナビゲーション）だけをやり直して、以前のルールを一度にまとめて見直します。すでに使っている人がいるときは、その人たちが気づく変化を並べ、どう公開するかを尋ね、習慣が変わる箇所に期限つきの一時的な案内を加えます。",
 "proactive.1": "呼ばなくても、<br>必要なときだけ声をかける。",
 "proactive.2": "ユーザーの目に触れるものを変えるときは、デザインの方向性に沿って進めます。伝えるだけで、あなたの作業を止めることはありません。",
 "proactive.3": "デザインの方向性がまだないプロジェクトで、初めて画面を頼んだとき",
@@ -1861,7 +1869,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "files.6": "ナビゲーション構造、主要タスクの経路、ステップ数の上限、機能一覧",
 "files.7": "チームの名簿、最近の決定（理由はデザイン用語で、本人の言葉つき）、未確認の質問",
 "files.8": "このプロダクトでのコンポーネントの使い方と、記録したレシピ",
-"files.9": "デザインの方向性の比較ページ",
+"files.9": "デザインの方向性の比較ページ。方向ごとに仕上がった見本画面つき",
 "files.10": "意思決定ページ：新しいパターンの 2〜3 案とおすすめ",
 "files.11": "UX チェックレポート（Web 版はスクリーンショット付き）と修正ログ",
 "files.12": "ペルソナによる実体験のために、あなたが確認した 1〜3 人のペルソナ",
@@ -1873,6 +1881,8 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "files.18": "画面が変わるたびに残す、その時点のスクリーンショット",
 "files.19": "以前の決定。原文のまま保存",
 "files.20": "あなたが確認していない内容は <code>unconfirmed<\/code> と記され、未確認の質問に並びます。確定事項としては扱われません。",
+"files.21": "基準画面：選んだ方向の見本画面のスクリーンショット。以降の画面はこの仕上がりでつくります",
+"files.22": "大きなリニューアルの前の文書。そのまま保管",
 "team.1": "ひとつのチーム、<br>それぞれが決める。",
 "team.2": "いま誰が話しているかを見分けます。あなたが名乗るか、git のユーザー名をチームの名簿と照らし合わせます。話し方と決められることは、役割によって変わります。",
 "team.3": "プロダクト（PM）",
@@ -1914,9 +1924,9 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "sheet-chat.8": "<span class=\"who\">PM<\/span>落ち着いていて、信頼できる感じ。",
 "sheet-chat.9": "<span class=\"who\">デザインディレクター<\/span>「落ち着いていて、信頼できる」は、見て焦らないことですか？ それとも数字を見間違えないことですか？",
 "sheet-chat.10": "<span class=\"who\">PM<\/span>両方。特に見間違えないこと。",
-"sheet-chat.11": "<span class=\"who\">デザインディレクター<\/span>3 つの方向性の比較ページをつくりました。どれも同じカートです。A は手堅く、1 行に 1 商品の明細。B も手堅く、カテゴリごとにまとめる。C は大胆に、「送料無料まであといくら」を大きな数字ひとつで先に答える。どれにしますか？ 組み合わせても構いません。",
+"sheet-chat.11": "<span class=\"who\">デザインディレクター<\/span>3 つの方向性の比較ページをつくりました。見本はどれも仕上がったスマホの画面で、同じカートです。A は手堅く、1 行に 1 商品の明細。B も手堅く、カテゴリごとにまとめる。C は大胆に、「送料無料まであといくら」を大きな数字ひとつで先に答える。どれにしますか？ 組み合わせても構いません。",
 "sheet-chat.12": "<span class=\"who\">PM<\/span>C の大きな数字に、A の配色で。",
-"sheet-chat.13": "<span class=\"who\">デザインディレクター<\/span>記録しました。このプロダクトの決め手は「送料無料までの差額が画面でいちばん大きな数字」であること。今後の主要な画面すべてに入れます。",
+"sheet-chat.13": "<span class=\"who\">デザインディレクター<\/span>記録しました。まず「C の大きな数字＋A の配色」を 1 画面にしてお見せします。問題なければそれを基準画面として保存し、以降の画面はすべてこの仕上がりでつくります。このプロダクトの決め手は「送料無料までの差額が画面でいちばん大きな数字」であること。今後の主要な画面すべてに入れます。",
 "sheet-install.1": "閉じる",
 "sheet-install.2": "インストール",
 "sheet-install.3": "skill は harrychuang/cursor-skills の <code>uiux-director/<\/code> にあります。組み合わせて使う 3 つの skill と一緒にコピーします：",
@@ -1968,7 +1978,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "copy": "拷貝",
 "copied": "已拷貝",
 "selected": "已選取，請手動拷貝",
-"showAll": "顯示全部 17 項 ›",
+"showAll": "顯示全部 19 項 ›",
 "collapse": "收起",
 "title": "uiux-director 使用說明"
 },
@@ -1976,7 +1986,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "copy": "Copy",
 "copied": "Copied",
 "selected": "Selected — copy it manually",
-"showAll": "Show all 17 ›",
+"showAll": "Show all 19 ›",
 "collapse": "Show less",
 "title": "uiux-director guide"
 },
@@ -1984,7 +1994,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "copy": "コピー",
 "copied": "コピーしました",
 "selected": "選択しました。手動でコピーしてください",
-"showAll": "すべて表示（17 件）›",
+"showAll": "すべて表示（19 件）›",
 "collapse": "閉じる",
 "title": "uiux-director ガイド"
 }

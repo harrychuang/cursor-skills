@@ -45,3 +45,18 @@ Status is `active`, `planned` (agreed and not built yet; when it waits in a chan
 | Screen | Title (matches its entry label) | Way back or out | Empty state next step | Loading | Error state next step | Success next step | Confirmation |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | <screen> | <title> | <back control or close> | <what the user can do> | <skeleton \| spinner \| none needed> | <retry \| contact \| other> | <where the user goes next> | |
+
+## Transition
+
+Only while a redesign reaches people who already use the product, from the redesign until every aid is removed (uiux-director/references/redesign.md › People Who Already Use It). Delete this section when there is none. Each aid's end is a date; a later redesign replaces the section, and the earlier one stays in that redesign's archive.
+
+| Item | Answer | Confirmation |
+| --- | --- | --- |
+| Redesign | <YYYY-MM-DD, as on the Redesign: line> | |
+| Rollout | <all at once \| screen by screen: <order> \| part of the users first \| old and new side by side> | |
+| Compare with | <PRODUCT_BRIEF.md › Success Measures rows; baseline read before the switch: <YYYY-MM-DD> \| not yet> | |
+| Status | <running \| ended YYYY-MM-DD> | |
+
+| What returning users notice | Before | After | Aid | Aid ends | Confirmation |
+| --- | --- | --- | --- | --- | --- |
+| <a core task, a meaning, an entry, or the look> | <the earlier path, place, name, or meaning> | <the new one> | <none \| the aid, in one line> | <YYYY-MM-DD \| removed YYYY-MM-DD> | |

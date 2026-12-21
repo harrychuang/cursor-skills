@@ -131,7 +131,7 @@ test("every \"file › Heading\" reference names a heading that exists", () => {
 test("the checklist IDs are each defined once and are not renumbered", () => {
   const rows = (file, prefix) => [...read(file).matchAll(new RegExp(`^\\| (${prefix}\\d+) \\|`, "gm"))].map((match) => match[1]);
   const expected = (prefix, count) => Array.from({ length: count }, (_, index) => `${prefix}${index + 1}`);
-  assert.deepEqual(rows("references/visual-craft.md", "V"), expected("V", 14));
+  assert.deepEqual(rows("references/visual-craft.md", "V"), expected("V", 15));
   assert.deepEqual(rows("references/motion-design.md", "MO"), expected("MO", 10));
   assert.deepEqual(rows("references/color-system.md", "C"), expected("C", 9));
   assert.deepEqual(rows("references/component-library.md", "CL"), expected("CL", 3));
@@ -268,7 +268,7 @@ test("the reading list names real sections, keeps each list within its limit, an
   assert.ok(rows.length >= 14, `only ${rows.length} lists were found`);
   for (const row of rows) assert.ok(row.limit !== null && row.characters <= row.limit, `${row.list}: ${row.characters} characters, limit ${row.limit}`);
   const build = rows.find((row) => row.list === "build");
-  assert.ok(build.limit <= 90000, "the build list is limited to 90,000 characters");
+  assert.ok(build.limit <= 92000, "the build list is limited to 92,000 characters");
   assert.ok(build.characters < build.wholeFiles / 1.5, "the build list is well under the files it draws from");
 });
 

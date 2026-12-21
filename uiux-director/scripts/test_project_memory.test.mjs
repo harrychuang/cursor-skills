@@ -16,11 +16,16 @@ import {
   readLog,
   readDeclinedOffers,
   readPerson,
+  readRedesign,
+  readRedesignWaiting,
   readRoute,
   readTeam,
+  redesign,
   refreshBlock,
   rotate,
+  setRedesignLine,
   status,
+  verifyRedesign,
   verifyRotation,
 } from "./project-memory.mjs";
 
@@ -732,6 +737,198 @@ test("verifyRotation: passes a sound plan and catches a changed or dropped line"
   assert.ok(verifyRotation(lost).some((problem) => /^entries:/.test(problem)));
 });
 
+// ---------- Redesign ----------
+
+// A product with its documents in place, and a log of 24 entries, 4 answers and 3 open questions.
+const DOCUMENTS = {
+  "product-design/PRODUCT_BRIEF.md": "# Product Brief\n\n目標使用者：一年只買幾次禮物的顧客。\n",
+  "product-design/DESIGN_DIRECTION.md": "# Design Direction\n\n概念：安靜的帳本。\n",
+  "product-design/DESIGN_CONVENTIONS.md": "# Design Conventions\n\n| ID | Convention |\n",
+  "product-design/EXPERIENCE_MAP.md": "# Experience Map\n\n首頁 → 明細\n",
+  "product-design/color-system.html": "<!DOCTYPE html>\n<title>色彩</title>\n<p>#1F6F5C\u00a0主色</p>\n",
+};
+function productBeforeRedesign() {
+  const log = tableLog({ entries: dates(2026, 24), resolved: dates(2026, 4), open: ["PM", "PM", "engineering"] });
+  return project({ ...DOCUMENTS, "product-design/DECISION_LOG.md": log });
+}
+
+test("redesign: keeps the documents, moves the earlier log, and writes the line", () => {
+  const root = productBeforeRedesign();
+  const design = path.join(root, "product-design");
+  const logBefore = fs.readFileSync(path.join(design, "DECISION_LOG.md"), "utf8");
+  const { code, out } = run(["redesign", root, "--date", "2026-12-10"]);
+  assert.equal(code, 0, out);
+  assert.match(out, /copied 5 files to product-design\/archive\/2026-12-10\//);
+  assert.match(out, /moved 24 entries and 4 answered questions dated before 2026-12-10/);
+  assert.match(out, /wrote the line: Redesign: 2026-12-10 \(archive\/2026-12-10\/\)/);
+
+  for (const [name, text] of Object.entries(DOCUMENTS)) {
+    const file = path.basename(name);
+    assert.ok(fs.readFileSync(path.join(design, "archive/2026-12-10", file)).equals(Buffer.from(text)), `${file} is copied byte for byte`);
+    assert.equal(fs.readFileSync(path.join(design, file), "utf8"), text, `${file} stays where it was`);
+  }
+  assert.deepEqual(fs.readdirSync(path.join(design, "archive/2026-12-10")).sort(), Object.keys(DOCUMENTS).map((name) => path.basename(name)).sort());
+
+  const after = fs.readFileSync(path.join(design, "DECISION_LOG.md"), "utf8");
+  const archive = fs.readFileSync(path.join(design, "log/2026.md"), "utf8");
+  assert.deepEqual([readLog(after).entries, readLog(after).resolved, readLog(after).openQuestions.total], [0, 0, 3]);
+  assert.deepEqual([readLog(archive).entries, readLog(archive).resolved], [24, 4]);
+  dates(2026, 24).forEach((date, index) => assert.ok(archive.split("\n").includes(entryRow(date, index + 1)), `entry ${index + 1} is unchanged`));
+  dates(2026, 4).forEach((date, index) => assert.ok(archive.split("\n").includes(resolvedRow(date, index + 1)), `answer ${index + 1} is unchanged`));
+  for (const owner of ["PM", "engineering"]) assert.ok(after.includes(`| ${owner} |`), "open questions stay");
+  assert.ok(after.includes("\nEarlier entries: log/2026.md (24)\n"));
+  assert.ok(after.includes("\nEarlier answers: log/2026.md (4)\n"));
+  assert.ok(after.includes("Designer: none\n\nRedesign: 2026-12-10 (archive/2026-12-10/)\n\n<!--"), "the line sits after the other header lines");
+  assert.deepEqual(readRedesign(after), { date: "2026-12-10", folder: "archive/2026-12-10/" });
+  assert.equal(readRedesign(logBefore), null);
+});
+
+test("redesign: a second redesign on the same day gets its own folder and replaces the line", () => {
+  const root = productBeforeRedesign();
+  const logFile = path.join(root, "product-design/DECISION_LOG.md");
+  assert.equal(run(["redesign", root, "--date", "2026-12-10"]).code, 0);
+  // The boundary entry of the first redesign is dated that day, so the second one keeps it.
+  const boundary = "| 2026-12-10 | discover | 改版開始：舊文件在 `archive/2026-12-10/` | 客群改成幫爸媽採買的子女 | PM in the conversation |";
+  fs.writeFileSync(logFile, fs.readFileSync(logFile, "utf8").replace("| --- | --- | --- | --- | --- |\n\n## Open Questions", `| --- | --- | --- | --- | --- |\n${boundary}\n\n## Open Questions`));
+  assert.equal(readLog(fs.readFileSync(logFile, "utf8")).entries, 1);
+
+  const { code, out } = run(["redesign", root, "--date", "2026-12-10"]);
+  assert.equal(code, 0, out);
+  assert.match(out, /moved 0 entries and 0 answered questions/);
+  assert.ok(fs.existsSync(path.join(root, "product-design/archive/2026-12-10-2/DESIGN_DIRECTION.md")));
+  const after = fs.readFileSync(logFile, "utf8");
+  assert.equal(after.match(/^Redesign:/gm).length, 1);
+  assert.deepEqual(readRedesign(after), { date: "2026-12-10", folder: "archive/2026-12-10-2/" });
+  assert.ok(after.includes(boundary), "an entry of the redesign day stays");
+});
+
+test("redesign: a project with neither a brief nor a direction has nothing to redesign", () => {
+  const root = project({ "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 3) }), "product-design/EXPERIENCE_MAP.md": "地圖" });
+  const before = snapshot(root);
+  const { code, err } = run(["redesign", root, "--date", "2026-12-10"]);
+  assert.equal(code, 1);
+  assert.match(err, /nothing to redesign/);
+  assert.deepEqual(snapshot(root), before);
+});
+
+test("redesign: a failed check writes nothing and exits with 2", () => {
+  const root = productBeforeRedesign();
+  const before = snapshot(root);
+  const { code, out } = run(["redesign", root, "--date", "2026-12-10"], { checkRedesign: () => ["log/2026.md: a moved line is missing or changed"] });
+  assert.equal(code, 2);
+  assert.match(out, /redesign did not verify; nothing was written/);
+  assert.deepEqual(snapshot(root), before);
+  assert.ok(!fs.existsSync(path.join(root, "product-design/archive")));
+});
+
+test("verifyRedesign: catches a copy that differs and a row that went missing", () => {
+  const root = productBeforeRedesign();
+  const source = path.join(root, "product-design/DESIGN_DIRECTION.md");
+  const log = fs.readFileSync(path.join(root, "product-design/DECISION_LOG.md"), "utf8");
+  const rotation = planRotation(log, {}, (key, items) => items);
+  const copies = [{ file: "DESIGN_DIRECTION.md", source, bytes: fs.readFileSync(source) }];
+  assert.deepEqual(verifyRedesign({ rotation, copies }), []);
+  assert.ok(verifyRedesign({ rotation, copies: [{ ...copies[0], bytes: Buffer.from("別的內容") }] }).some((problem) => /copy differs/.test(problem)));
+  const moved = rotation.moves[0].item.text[0];
+  const dropped = { ...rotation, archives: { "log/2026.md": rotation.archives["log/2026.md"].replace(`${moved}\n`, "") } };
+  assert.ok(verifyRedesign({ rotation: dropped, copies }).length > 0);
+});
+
+test("redesign: --dry-run reports and writes nothing, and --json gives the fields", () => {
+  const root = productBeforeRedesign();
+  const before = snapshot(root);
+  const dry = run(["redesign", root, "--date", "2026-12-10", "--dry-run"]);
+  assert.equal(dry.code, 0);
+  assert.match(dry.out, /^nothing was written \(--dry-run\)/);
+  assert.match(dry.out, /would copy 5 files/);
+  assert.match(dry.out, /would move 24 entries and 4 answered questions/);
+  assert.deepEqual(snapshot(root), before);
+
+  const json = JSON.parse(run(["redesign", root, "--date=2026-12-10", "--json"]).out);
+  assert.equal(json.folder, "archive/2026-12-10/");
+  assert.deepEqual(json.copied, ["PRODUCT_BRIEF.md", "DESIGN_DIRECTION.md", "DESIGN_CONVENTIONS.md", "EXPERIENCE_MAP.md", "color-system.html"]);
+  assert.deepEqual(json.moved, { entries: 24, resolved: 4 });
+  assert.deepEqual(json.files, [{ file: "log/2026.md", entries: 24, resolved: 4 }]);
+  assert.equal(json.line, "Redesign: 2026-12-10 (archive/2026-12-10/)");
+  assert.equal(json.written, true);
+  assert.deepEqual(json.problems, []);
+});
+
+test("redesign: a date that is not YYYY-MM-DD, or --date on another command, stops with code 1", () => {
+  const root = productBeforeRedesign();
+  const before = snapshot(root);
+  for (const argv of [
+    ["redesign", root, "--date", "2026-02-30"],
+    ["redesign", root, "--date", "10/12/2026"],
+    ["redesign", root, "--date"],
+    ["status", root, "--date", "2026-12-10"],
+  ]) {
+    const { code, err } = run(argv);
+    assert.equal(code, 1, argv.join(" "));
+    assert.match(err, /Usage:/);
+  }
+  assert.deepEqual(snapshot(root), before);
+  assert.equal(redesign(root, { date: "2026-12-10", dryRun: true }).written, false);
+});
+
+test("setRedesignLine: goes after the last header line, or in place of an earlier one", () => {
+  const log = "# Decision Log\n\nDocument Language: en (English)\n\nDesigner: none\n\nScreen history: declined 2026-12-01\n\n<!--\nRedesign: in a comment is text\n-->\n\n## Entries\n";
+  const once = setRedesignLine(log, "Redesign: 2026-12-10 (archive/2026-12-10/)");
+  assert.ok(once.includes("Screen history: declined 2026-12-01\n\nRedesign: 2026-12-10 (archive/2026-12-10/)\n\n<!--"));
+  const twice = setRedesignLine(once, "Redesign: 2027-03-01 (archive/2027-03-01/)");
+  assert.equal(twice.match(/^Redesign: 2/gm).length, 1);
+  assert.deepEqual(readRedesign(twice), { date: "2027-03-01", folder: "archive/2027-03-01/" });
+  assert.ok(twice.includes("Redesign: in a comment is text"), "a comment is left alone");
+  assert.ok(setRedesignLine("# Decision Log\n\n## Entries\n", "Redesign: 2026-12-10 (archive/2026-12-10/)").startsWith("# Decision Log\n\nRedesign: 2026-12-10"));
+});
+
+test("status: counts the conventions a redesign has not settled", () => {
+  const rows = {
+    Layout: "| LAY-1 | 主要操作固定在底部 | 首頁 | — | PM in the conversation, 2026-11-02 | confirmed | 2026-11-02 |",
+    Wording: "| WORD-2 | 按鈕用動詞開頭 | 首頁 | — | 首頁, 2026-11-20; kept in redesign 2026-12-10 | confirmed | 2026-11-20 |",
+    "Color Use": "| COL-4 | 特價用淡色底標籤 | 商品卡 | — | PM in the conversation, 2026-12-10 | confirmed | 2026-12-10 |",
+    "Type Use": "| TYPE-1 | 金額用數字字體 | 明細 | — | designer (Amy), check 2026-10-01 | confirmed (designer) | 2026-10-01 |",
+    "Components And Patterns": "| COMP-3 | 輸入用底部面板 | 使用優惠券 | — | 首頁、明細 | unconfirmed | |",
+  };
+  let text = CONVENTIONS_TEMPLATE;
+  for (const [topic, row] of Object.entries(rows)) {
+    const head = `## ${topic}\n\n| ID | Convention | Example | Exceptions | Source | Confirmation | Since |\n| --- | --- | --- | --- | --- | --- | --- |\n`;
+    text = text.replace(head, `${head}${row}\n`);
+  }
+  text += "| COL-1 | 特價只用文字顏色 | 2026-12-10 | 改版 2026-12-10，由 COL-4 取代 |\n";
+  assert.equal(readRedesignWaiting(text, "2026-12-10"), 2, "LAY-1 and COMP-3; not the kept, the new, the designer's, or the retired");
+  assert.equal(readRedesignWaiting(text, null), 0);
+
+  const log = setRedesignLine(tableLog({ entries: dates(2026, 2) }), "Redesign: 2026-12-10 (archive/2026-12-10/)");
+  const root = project({ "product-design/DECISION_LOG.md": log, "product-design/DESIGN_CONVENTIONS.md": text });
+  const report = status(root);
+  assert.deepEqual(report.redesign, { date: "2026-12-10", folder: "archive/2026-12-10/", waiting: 2 });
+  assert.deepEqual(report.due, ["redesign-pass"]);
+  const { out } = run(["status", root]);
+  assert.match(out, /^redesign: 2026-12-10 \(archive\/2026-12-10\/\), 2 earlier conventions waiting for the pass$/m);
+  assert.match(out, /- redesign-pass: offer once to go through the earlier conventions/);
+  assert.equal(JSON.parse(run(["status", root, "--json"]).out).redesign.waiting, 2);
+});
+
+test("status: without a Redesign line nothing about a redesign is reported", () => {
+  const root = project({ "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 2) }), "product-design/DESIGN_CONVENTIONS.md": conventions({ Layout: ["confirmed"] }) });
+  const report = status(root);
+  assert.equal(report.redesign, null);
+  assert.ok(!report.due.includes("redesign-pass"));
+  assert.doesNotMatch(run(["status", root]).out, /^redesign:/m);
+});
+
+test("status: redesign-pass is due before the one pass, and not once every earlier convention is settled", () => {
+  const log = setRedesignLine(tableLog({ open: Array(8).fill("PM") }), "Redesign: 2026-12-10 (archive/2026-12-10/)");
+  const root = project({ "product-design/DECISION_LOG.md": log, "product-design/DESIGN_CONVENTIONS.md": conventions({ Layout: ["confirmed", "unconfirmed"] }) });
+  assert.deepEqual(status(root).due, ["redesign-pass", "confirm-open-questions"]);
+  const settled = conventions({ Layout: ["confirmed", "unconfirmed"] }).replaceAll("PM, 2026-12-08", "PM, 2026-12-08; kept in redesign 2026-12-10");
+  fs.writeFileSync(path.join(root, "product-design/DESIGN_CONVENTIONS.md"), settled);
+  assert.equal(status(root).redesign.waiting, 0);
+  assert.deepEqual(status(root).due, ["confirm-open-questions"]);
+  assert.match(run(["status", root]).out, /0 earlier conventions waiting/);
+});
+
 // ---------- The instruction block ----------
 
 test("readBlock: the states of a root instruction file", () => {
@@ -806,7 +1003,7 @@ test("refresh-block: --dry-run changes nothing", () => {
 test("every command stops with code 1 when there is no decision log", () => {
   const root = project({ "CLAUDE.md": `${block(null)}\n`, "product-design/DESIGN_DIRECTION.md": "方向" });
   const before = snapshot(root);
-  for (const command of ["status", "rotate", "refresh-block"]) {
+  for (const command of ["status", "rotate", "refresh-block", "redesign"]) {
     const { code, err } = run([command, root]);
     assert.equal(code, 1, command);
     assert.match(err, /No product-design\/DECISION_LOG\.md/);

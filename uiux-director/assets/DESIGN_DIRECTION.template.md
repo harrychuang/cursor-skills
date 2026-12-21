@@ -22,6 +22,20 @@ Written by uiux-director into the target project's product-design/ folder.
 | Themes | <light only \| light and dark \| dark only; who or what calls for it> |
 | Designer check | <waiting \| partly YYYY-MM-DD \| YYYY-MM-DD, by whom \| none: the team has no designer> |
 
+## Reference Screen
+
+The finished screen this direction is built to (design-direction.md › The Reference Screen). Screens built in this direction reach its finish: the same look of the top bar and navigation, the same icon family, type roles, and figure styling, and the signature drawn the same way, reusing the files in `product-design/direction-assets/`. Until one is saved, write "none yet" in At rest.
+
+| Item | Value |
+| --- | --- |
+| At rest | <reference-screens/YYYY-MM-DD-rest.png> |
+| Open | <reference-screens/YYYY-MM-DD-open.png: the demo with its primary action pressed> |
+| Source | <direction-comparison.html#candidate-b-name, or the 基準畫面 section of that page> |
+| Viewport | <e.g. 390 × 844, the primary device in the brief> |
+| Stands in | <none, or what stands in for what, e.g. the flat illustration direction-assets/hero.png for the 3D character> |
+
+Confirmation: <confirmed | unconfirmed>
+
 ## Concept And Signature
 
 What makes a screen recognizably this product once the logo is gone. A feeling word is recorded with what it means and the moves that carry it; the word alone is never the reason.

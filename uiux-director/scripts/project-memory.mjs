@@ -3,6 +3,7 @@
 // project memory (references/project-memory.md). Only Node built-ins, no network.
 //
 //   node project-memory.mjs status <project-root> [--json]
+//   node project-memory.mjs redesign <project-root> [--date <YYYY-MM-DD>] [--dry-run] [--json]
 //   node project-memory.mjs rotate <project-root> [--dry-run] [--json]
 //   node project-memory.mjs refresh-block <project-root> [--dry-run] [--json]
 //
@@ -13,9 +14,9 @@
 //                product-design/log/<YYYY>.md once the log passes its limits.
 // refresh-block  replaces a full instruction block written by an earlier version of the skill.
 //
-// It writes only product-design/DECISION_LOG.md, files in product-design/log/, and root
+// It writes only product-design/DECISION_LOG.md, files in product-design/log/ and archive/, and root
 // instruction files that already hold a block. Exit codes: 0 done, 1 wrong arguments or no
-// product-design/DECISION_LOG.md, 2 a rotation that did not verify (nothing written).
+// product-design/DECISION_LOG.md, 2 a rotation or redesign that did not verify (nothing written).
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -289,6 +290,33 @@ export function readConventions(text) {
   return result;
 }
 
+// After a redesign: the active conventions it has not settled yet. A row counts when its Since date
+// is before the redesign or missing, its Source does not say it was kept in this redesign, and it
+// is not the designer's to settle (references/redesign.md › Going Through The Earlier Rules).
+export function readRedesignWaiting(text, redesignDate) {
+  if (text === null || !redesignDate) return 0;
+  const parsed = splitSections(text);
+  let waiting = 0;
+  for (const section of parsed.sections) {
+    if (!TOPICS.some((name) => name.toLowerCase() === section.name.toLowerCase())) continue;
+    for (const row of sectionItems(parsed.lines, section).items) {
+      if (row.kind !== "row") continue;
+      const names = row.header ? cells(row.header.text).map((name) => name.replace(/\s*[（(].*$/, "").toLowerCase()) : [];
+      const values = cells(row.text[0]);
+      const cell = (name) => {
+        const column = names.indexOf(name);
+        return column >= 0 ? values[column] ?? "" : "";
+      };
+      if (/^confirmed\s*[（(]\s*designer/i.test(cell("confirmation"))) continue;
+      if (cell("source").includes(`redesign ${redesignDate}`)) continue;
+      const since = cell("since").match(/\b\d{4}-\d{2}-\d{2}\b/);
+      if (since && since[0] >= redesignDate) continue;
+      waiting++;
+    }
+  }
+  return waiting;
+}
+
 const columnNames = (item) => (item.header ? cells(item.header.text).map((name) => name.replace(/\s*[（(].*$/, "")) : []);
 
 // "Ken (kenlin)" -> ["ken", "kenlin"]: the name a person gave and, in parentheses,
@@ -486,7 +514,10 @@ export function status(root, { gitName } = {}) {
     resolvedKeep: RESOLVED_KEEP,
     archives: readArchives(designDir),
   };
-  const conventions = readConventions(readIfPresent(path.join(designDir, "DESIGN_CONVENTIONS.md")));
+  const conventionsText = readIfPresent(path.join(designDir, "DESIGN_CONVENTIONS.md"));
+  const conventions = readConventions(conventionsText);
+  const redesignLine = readRedesign(logText);
+  const redesign = redesignLine ? { ...redesignLine, waiting: readRedesignWaiting(conventionsText, redesignLine.date) } : null;
   const { members, ...team } = readTeam(logText);
   const person = readPerson({ members }, gitName === undefined ? gitUserName(root) : gitName);
   const freshness = readFreshness(root);
@@ -521,6 +552,7 @@ export function status(root, { gitName } = {}) {
 
   const due = [];
   if (log.entries > ENTRY_LIMIT || log.resolved > RESOLVED_LIMIT) due.push("rotate");
+  if (redesign && redesign.waiting > 0) due.push("redesign-pass");
   if (waitingForPm.total >= OPEN_PM_LIMIT) due.push("confirm-open-questions");
   if (instructionBlock.some((entry) => entry.state === "outdated")) due.push("refresh-block");
   for (const topic of TOPICS) if (conventions.byTopic[topic] >= TOPIC_LIMIT) due.push(`conventions-full:${topic}`);
@@ -530,10 +562,11 @@ export function status(root, { gitName } = {}) {
   if (library.state === "behind") due.push("component-guide-behind");
   if (!person.known) due.push("ask-role");
 
-  return { productDesign: designDir, documents, coreCharacters, log, conventions, waitingForPm, team, person, freshness, library, route, instructionBlock, due };
+  return { productDesign: designDir, documents, coreCharacters, log, conventions, redesign, waitingForPm, team, person, freshness, library, route, instructionBlock, due };
 }
 
 const DUE_TEXT = {
+  "redesign-pass": "offer once to go through the earlier conventions the redesign has not settled",
   rotate: "run `rotate`: the log is past its limit",
   "confirm-open-questions": "offer to go through what waits for the PM in one pass",
   "refresh-block": "run `refresh-block` and say in one sentence that the block was updated",
@@ -572,6 +605,10 @@ function formatStatus(report) {
     );
   } else {
     out.push("conventions: no DESIGN_CONVENTIONS.md yet");
+  }
+  if (report.redesign) {
+    const { date, folder, waiting } = report.redesign;
+    out.push(`redesign: ${date} (${folder}), ${waiting} earlier ${waiting === 1 ? "convention" : "conventions"} waiting for the pass`);
   }
   const waiting = report.waitingForPm;
   out.push(
@@ -715,7 +752,7 @@ function setPointer(lines, section, prefix, archives, countOf) {
 }
 
 // Works out the new text of the log and of each yearly file. Writes nothing.
-export function planRotation(logText, archiveTexts = {}) {
+export function planRotation(logText, archiveTexts = {}, select = null) {
   const parsed = splitSections(logText);
   const lines = [...parsed.lines];
   const before = readLog(logText);
@@ -727,7 +764,8 @@ export function planRotation(logText, archiveTexts = {}) {
     const section = findSection(parsed, key);
     if (!section) continue;
     const { items } = sectionItems(parsed.lines, section);
-    for (const item of pickOldest(items, limit, keep, DATE_OF[key])) moves.push({ key, heading: parsed.lines[section.heading], item });
+    const picked = select ? select(key, items) : pickOldest(items, limit, keep, DATE_OF[key]);
+    for (const item of picked) moves.push({ key, heading: parsed.lines[section.heading], item });
   }
   if (moves.length === 0) return { moves: [], before, logText, archives: {} };
 
@@ -806,18 +844,27 @@ export function verifyRotation(plan) {
   return problems;
 }
 
+// Writes every file to a temporary name first and renames them together. Each staged file is read
+// back and compared with what was meant to be written; a difference stops the write before any
+// rename. Folders it had to create are removed again when it stops.
 function writeAll(files) {
   const staged = [];
+  const created = [];
   try {
-    for (const [file, text] of files) {
-      fs.mkdirSync(path.dirname(file), { recursive: true });
+    for (const [file, content] of files) {
+      const folder = path.dirname(file);
+      if (!fs.existsSync(folder)) created.push(fs.mkdirSync(folder, { recursive: true }));
       const temporary = `${file}.tmp-${process.pid}`;
-      fs.writeFileSync(temporary, text);
+      fs.writeFileSync(temporary, content);
       staged.push([temporary, file]);
+      if (!fs.readFileSync(temporary).equals(Buffer.isBuffer(content) ? content : Buffer.from(content))) {
+        throw new Error(`${path.basename(file)} did not read back as written; nothing was written`);
+      }
     }
     for (const [temporary, file] of staged) fs.renameSync(temporary, file);
   } catch (error) {
     for (const [temporary] of staged) fs.rmSync(temporary, { force: true });
+    for (const folder of created.reverse()) if (folder) fs.rmSync(folder, { recursive: true, force: true });
     throw error;
   }
 }
@@ -856,6 +903,150 @@ function formatRotate(result, dryRun) {
   const out = [`${dryRun ? "would move" : "moved"} ${result.moved.entries} entries and ${result.moved.resolved} answered questions`];
   for (const archive of result.files) out.push(`  ${archive.file}: ${archive.entries} entries, ${archive.resolved} answered questions`);
   out.push(`DECISION_LOG.md ${dryRun ? "would keep" : "keeps"} ${result.kept.entries} entries and ${result.kept.resolved} answered questions`);
+  return out.join("\n");
+}
+
+// ---------- Redesign ----------
+
+// What a redesign keeps of the version before it, when the file exists. DECISION_LOG.md is not
+// copied: its rows move to log/<YYYY>.md, which is where earlier decisions are read from.
+export const REDESIGN_FILES = [
+  "PRODUCT_BRIEF.md",
+  "DESIGN_DIRECTION.md",
+  "DESIGN_CONVENTIONS.md",
+  "EXPERIENCE_MAP.md",
+  "PERSONAS.md",
+  "direction-comparison.html",
+  "color-system.html",
+];
+// Lines at the top of DECISION_LOG.md that read "Name: value", before its first comment or heading.
+const HEADER_LINE = /^(Document Language|Designer|Spec rules|Instruction block|Screen history|Skill offers declined|Redesign):/;
+const REDESIGN_LINE = /^Redesign:\s*(\d{4}-\d{2}-\d{2})\s*\(([^)]*)\)/;
+
+export function today() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+function isDate(text) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const [year, month, day] = text.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+// The Redesign: line, or null. Only the header lines count: the same words in a comment do not.
+export function readRedesign(logText) {
+  for (const line of headerRegion(logText ?? "")) {
+    const found = line.match(REDESIGN_LINE);
+    if (found) return { date: found[1], folder: found[2].trim() };
+  }
+  return null;
+}
+
+function headerRegion(text) {
+  const lines = text.split("\n");
+  const end = lines.findIndex((line, index) => index > 0 && (/^\s*<!--/.test(line) || /^##\s/.test(line)));
+  return lines.slice(0, end < 0 ? lines.length : end);
+}
+
+// Writes `line` among the header lines: in place of an earlier Redesign: line, or after the last
+// header line, or after the title.
+export function setRedesignLine(text, line) {
+  const lines = text.split("\n");
+  const region = headerRegion(text).length;
+  const existing = [];
+  let last = -1;
+  for (let index = 0; index < region; index++) {
+    if (/^Redesign:/.test(lines[index])) existing.push(index);
+    else if (HEADER_LINE.test(lines[index])) last = index;
+  }
+  if (existing.length > 0) {
+    lines[existing[0]] = line;
+    for (const index of existing.slice(1).reverse()) {
+      // A second Redesign: line goes, with the blank line before it.
+      lines.splice(lines[index - 1]?.trim() === "" ? index - 1 : index, lines[index - 1]?.trim() === "" ? 2 : 1);
+    }
+    return lines.join("\n");
+  }
+  const after = last >= 0 ? last : 0;
+  lines.splice(after + 1, 0, "", line);
+  return lines.join("\n");
+}
+
+// Every check a redesign makes before it writes: the rotation adds up, and each copy holds the
+// bytes of the file it copies.
+export function verifyRedesign(plan) {
+  const problems = plan.rotation.moves.length > 0 ? verifyRotation(plan.rotation) : [];
+  for (const copy of plan.copies) {
+    const source = fs.readFileSync(copy.source);
+    if (!source.equals(copy.bytes)) problems.push(`${copy.file}: the copy differs from product-design/${copy.file}`);
+  }
+  return problems;
+}
+
+export function redesign(root, { date = today(), dryRun = false, check = verifyRedesign } = {}) {
+  if (!isDate(date)) throw new UsageError(`--date must be a date written YYYY-MM-DD, not ${date}`);
+  const designDir = path.join(root, "product-design");
+  const logFile = path.join(designDir, "DECISION_LOG.md");
+  const logText = readIfPresent(logFile);
+  if (logText === null) throw new UsageError(`No product-design/DECISION_LOG.md in ${root}`);
+  const present = REDESIGN_FILES.filter((file) => fs.existsSync(path.join(designDir, file)));
+  if (!present.includes("PRODUCT_BRIEF.md") && !present.includes("DESIGN_DIRECTION.md")) {
+    throw new Error("nothing to redesign: product-design/ holds neither PRODUCT_BRIEF.md nor DESIGN_DIRECTION.md (a product without them starts with discover)");
+  }
+
+  let name = date;
+  for (let n = 2; fs.existsSync(path.join(designDir, "archive", name)); n++) name = `${date}-${n}`;
+  const folder = `archive/${name}/`;
+  const copies = present.map((file) => {
+    const source = path.join(designDir, file);
+    return { file, source, target: path.join(designDir, "archive", name, file), bytes: fs.readFileSync(source) };
+  });
+
+  const archiveTexts = {};
+  for (const archive of readArchives(designDir)) archiveTexts[archive.file] = fs.readFileSync(path.join(designDir, archive.file), "utf8");
+  const before = (key, items) => items.filter((item) => {
+    const when = DATE_OF[key](item);
+    return when !== null && when < date;
+  });
+  const rotation = planRotation(logText, archiveTexts, before);
+  const line = `Redesign: ${date} (${folder})`;
+  const newLog = setRedesignLine(rotation.moves.length > 0 ? rotation.logText : logText, line);
+
+  const files = Object.keys(rotation.archives).sort().map((file) => ({
+    file,
+    entries: rotation.moves.filter((move) => move.key === "entries" && `log/${move.item.year}.md` === file).length,
+    resolved: rotation.moves.filter((move) => move.key === "resolved" && `log/${move.item.year}.md` === file).length,
+  }));
+  const result = {
+    date,
+    folder,
+    copied: present,
+    moved: { entries: rotation.moves.filter((move) => move.key === "entries").length, resolved: rotation.moves.filter((move) => move.key === "resolved").length },
+    files,
+    line,
+    written: false,
+    problems: check({ rotation, copies }),
+  };
+  if (result.problems.length > 0 || dryRun) return result;
+  writeAll([
+    ...copies.map((copy) => [copy.target, copy.bytes]),
+    ...Object.entries(rotation.archives).map(([file, text]) => [path.join(designDir, file), text]),
+    [logFile, newLog],
+  ]);
+  result.written = true;
+  return result;
+}
+
+function formatRedesign(result, dryRun) {
+  if (result.problems.length > 0) return ["redesign did not verify; nothing was written:", ...result.problems.map((problem) => `  - ${problem}`)].join("\n");
+  const out = dryRun ? ["nothing was written (--dry-run)"] : [];
+  out.push(`${dryRun ? "would copy" : "copied"} ${result.copied.length} ${result.copied.length === 1 ? "file" : "files"} to product-design/${result.folder}: ${result.copied.join(", ")}`);
+  out.push(`${dryRun ? "would move" : "moved"} ${result.moved.entries} entries and ${result.moved.resolved} answered questions dated before ${result.date}`);
+  for (const archive of result.files) out.push(`  ${archive.file}: ${archive.entries} entries, ${archive.resolved} answered questions`);
+  out.push(`${dryRun ? "would write" : "wrote"} the line: ${result.line}`);
+  if (!dryRun) out.push(`next: append the entry that says the redesign began, names ${result.folder}, and gives the reason`);
   return out.join("\n");
 }
 
@@ -904,12 +1095,27 @@ const USAGE = [
   "  node project-memory.mjs status <project-root> [--json]",
   "  node project-memory.mjs rotate <project-root> [--dry-run] [--json]",
   "  node project-memory.mjs refresh-block <project-root> [--dry-run] [--json]",
+  "  node project-memory.mjs redesign <project-root> [--date <YYYY-MM-DD>] [--dry-run] [--json]",
 ].join("\n");
 
-export function main(argv, { check = verifyRotation, out = console.log, err = console.error } = {}) {
+export function main(argv, { check = verifyRotation, checkRedesign = verifyRedesign, out = console.log, err = console.error } = {}) {
   try {
-    const flags = new Set(argv.filter((arg) => arg.startsWith("--")));
-    const [command, root, ...extra] = argv.filter((arg) => !arg.startsWith("--"));
+    const flags = new Set();
+    const positional = [];
+    const values = { "--date": null };
+    for (let index = 0; index < argv.length; index++) {
+      const arg = argv[index];
+      const name = arg.split("=", 1)[0];
+      if (Object.hasOwn(values, name)) {
+        if (arg.includes("=")) values[name] = arg.slice(name.length + 1);
+        else if (index + 1 >= argv.length) throw new UsageError(`${name} needs a value`);
+        else values[name] = argv[++index];
+      } else if (arg.startsWith("--")) flags.add(arg);
+      else positional.push(arg);
+    }
+    const [command, root, ...extra] = positional;
+    const date = values["--date"];
+    if (date !== null && command !== "redesign") throw new UsageError(`--date does not apply to ${command}`);
     for (const flag of flags) if (!["--json", "--dry-run"].includes(flag)) throw new UsageError(`Unknown option ${flag}`);
     if (!command || !root || extra.length > 0) throw new UsageError("A command and one project root are needed");
     const json = flags.has("--json");
@@ -930,6 +1136,11 @@ export function main(argv, { check = verifyRotation, out = console.log, err = co
       const entries = refreshBlock(resolved, { dryRun });
       out(json ? JSON.stringify(entries, null, 2) : formatRefresh(entries, dryRun));
       return 0;
+    }
+    if (command === "redesign") {
+      const result = redesign(resolved, { date: date ?? today(), dryRun, check: checkRedesign });
+      out(json ? JSON.stringify(result, null, 2) : formatRedesign(result, dryRun));
+      return result.problems.length > 0 ? 2 : 0;
     }
     throw new UsageError(`Unknown command ${command}`);
   } catch (error) {

@@ -18,7 +18,7 @@ How to fill:
 - Status follows the newest Fix Log row for the finding: no row → 還沒選; fixed → 已修正; fixed with the PM's option (designer to confirm) → 已修正（等設計師確認）; deferred: … → 延後, with the reason. Only a fixed finding has an after screenshot.
 - Persona walkthroughs (uiux-director/references/persona-walkthrough.md): leave the 「Persona 體驗」 section out when none ran. Keep its simulation notice. One .persona block per persona; one .journey per task, with each step's screenshot persona-<id>-<task>-<step>.png, what the persona looked for and did, its thought labeled 模擬想法, and the outcome. Mark the step where the journey broke with .step--broke. A re-walk after a fix is another .journey placed right below the one it repeats, with journey--rewalk.
 - Keep the section order. Leave out a severity section that has no findings. No external resources: no web fonts, CDN files, or remote images.
-- The findings below are sample content for a small online shop, and their images do not exist in this template. Replace all of them.
+- The findings below are sample content for a stock watchlist, and their images do not exist in this template. Replace all of them.
 -->
 <style>
   :root {
@@ -269,10 +269,10 @@ How to fill:
 
   <header class="page-header">
     <p class="eyebrow">產品名稱 · UX 健檢報告</p>
-    <h1>UX 健檢：購物車與優惠券流程</h1>
+    <h1>UX 健檢：自選股與新增股票流程</h1>
     <dl class="meta">
       <dt>日期</dt><dd>2026-12-01</dd>
-      <dt>範圍</dt><dd>首頁、購物車、商品頁、我的</dd>
+      <dt>範圍</dt><dd>首頁、自選股、股票詳情、設定</dd>
       <dt>怎麼看的</dt><dd>在本機執行，以 375 × 812 的畫面實際操作並截圖</dd>
       <dt>Persona 體驗</dt><dd>有做：小美、阿德（AI 模擬，不等於真人測試）</dd>
       <dt>文字版</dt><dd><a href="2026-12-01-review.md">2026-12-01-review.md</a>（之後的 AI 與修正都以它為準）</dd>
@@ -283,7 +283,7 @@ How to fill:
 
   <section class="summary" aria-labelledby="summary-title">
     <h2 id="summary-title">摘要</h2>
-    <p class="summary-text">最大的問題是「使用優惠券」藏在「我的」頁，第一次用的人找不到。把入口移到購物車頁之後，核心任務從 3 步變成 2 步。</p>
+    <p class="summary-text">最大的問題是「新增股票」藏在設定頁，第一次用的人找不到。把入口移到自選股頁之後，核心任務從 3 步變成 2 步。</p>
     <ul class="counts">
       <li><span class="tag tag--p0">P0</span><strong>1</strong></li>
       <li><span class="tag tag--p1">P1</span><strong>2</strong></li>
@@ -305,14 +305,14 @@ How to fill:
         </thead>
         <tbody>
           <tr>
-            <td>使用優惠券</td><td>核心</td>
-            <td>首頁 → 購物車（「使用優惠券」在頁首）</td>
+            <td>新增一檔股票</td><td>核心</td>
+            <td>首頁 → 自選股（「新增股票」在頁首）</td>
             <td class="steps">3 → 2</td><td class="steps">2</td>
             <td><span class="tag tag--fixed">修正後通過</span></td>
           </tr>
           <tr>
-            <td>查看訂單到貨日</td><td>核心</td>
-            <td>首頁（最近的訂單在第一屏）</td>
+            <td>查看今日損益</td><td>核心</td>
+            <td>首頁（損益在第一屏）</td>
             <td class="steps">0</td><td class="steps">2</td>
             <td><span class="tag tag--fixed">通過</span></td>
           </tr>
@@ -326,12 +326,12 @@ How to fill:
     <p class="notice">AI 模擬體驗，不等於真人測試。每一步的想法是依畫面與 persona 的情境推測的。</p>
 
     <article class="persona" id="persona-xiaomei">
-      <h3>小美：通勤時用手機購物的上班族</h3>
+      <h3>小美：盤中用手機看盤的上班族</h3>
       <p class="persona-context">代表主要使用者 · 手機、單手、通勤時 · 第一次用這個 App</p>
 
       <div class="journey">
         <div class="journey-head">
-          <span class="journey-task">任務 1：使用優惠券</span>
+          <span class="journey-task">任務 1：新增一檔股票</span>
           <span class="tag tag--p0">第 3 步放棄</span>
           <span>2026-12-01 · 產生 <a href="#P0-1">P0-1</a></span>
         </div>
@@ -339,27 +339,27 @@ How to fill:
           <li class="step">
             <figure class="step-shot"><img src="2026-12-01-review/persona-xiaomei-1-1.png" alt="第 1 步：首頁，375 × 812" width="375" height="812"></figure>
             <p class="step-meta">第 1 步 · 首頁 · 前進</p>
-            <p class="step-did">找購物車，點了底部的「購物車」</p>
-            <p class="thought"><span>模擬想法：</span>「要用優惠券應該先去購物車。」</p>
+            <p class="step-did">找自選股，點了底部的「自選股」</p>
+            <p class="thought"><span>模擬想法：</span>「要加股票應該先去自選股。」</p>
           </li>
           <li class="step">
-            <figure class="step-shot"><img src="2026-12-01-review/persona-xiaomei-1-2.png" alt="第 2 步：購物車頁，375 × 812" width="375" height="812"></figure>
-            <p class="step-meta">第 2 步 · 購物車 · 猶豫</p>
-            <p class="step-did">找輸入優惠碼的地方，往下捲到底沒看到，點了底部的「我的」</p>
-            <p class="thought"><span>模擬想法：</span>「怎麼沒有優惠券？只好去「我的」看看。」</p>
+            <figure class="step-shot"><img src="2026-12-01-review/persona-xiaomei-1-2.png" alt="第 2 步：自選股頁，375 × 812" width="375" height="812"></figure>
+            <p class="step-meta">第 2 步 · 自選股 · 猶豫</p>
+            <p class="step-did">找加號，往下捲到底沒看到，點了右上角的齒輪</p>
+            <p class="thought"><span>模擬想法：</span>「怎麼沒有加號？只好去設定看看。」</p>
           </li>
           <li class="step step--broke">
-            <figure class="step-shot"><img src="2026-12-01-review/persona-xiaomei-1-3.png" alt="第 3 步：「我的」頁，375 × 812" width="375" height="812"></figure>
-            <p class="step-meta">第 3 步 · 我的 · 放棄</p>
-            <p class="step-did">看完「我的」頁的前兩項都不像，沒有再往下找</p>
-            <p class="thought"><span>模擬想法：</span>「這裡都是訂單和帳號資料，應該不能在這裡用優惠券吧。」</p>
+            <figure class="step-shot"><img src="2026-12-01-review/persona-xiaomei-1-3.png" alt="第 3 步：設定頁，375 × 812" width="375" height="812"></figure>
+            <p class="step-meta">第 3 步 · 設定 · 放棄</p>
+            <p class="step-did">看完設定頁的前兩項都不像，沒有再往下找</p>
+            <p class="thought"><span>模擬想法：</span>「這裡都是帳號設定，應該不能加股票吧。」</p>
           </li>
         </ol>
       </div>
 
       <div class="journey journey--rewalk">
         <div class="journey-head">
-          <span class="journey-task">任務 1：使用優惠券 · 修正後重走</span>
+          <span class="journey-task">任務 1：新增一檔股票 · 修正後重走</span>
           <span class="tag tag--fixed">2 步完成</span>
           <span>2026-12-02</span>
         </div>
@@ -367,13 +367,13 @@ How to fill:
           <li class="step">
             <figure class="step-shot"><img src="2026-12-01-review/persona-xiaomei-1-1-2026-12-02.png" alt="第 1 步：首頁，375 × 812" width="375" height="812"></figure>
             <p class="step-meta">第 1 步 · 首頁 · 前進</p>
-            <p class="step-did">點了底部的「購物車」</p>
-            <p class="thought"><span>模擬想法：</span>「先去購物車。」</p>
+            <p class="step-did">點了底部的「自選股」</p>
+            <p class="thought"><span>模擬想法：</span>「先去自選股。」</p>
           </li>
           <li class="step">
-            <figure class="step-shot"><img src="2026-12-01-review/persona-xiaomei-1-2-2026-12-02.png" alt="第 2 步：購物車頁，頁首有「使用優惠券」，375 × 812" width="375" height="812"></figure>
-            <p class="step-meta">第 2 步 · 購物車 · 完成</p>
-            <p class="step-did">點了頁首的「使用優惠券」</p>
+            <figure class="step-shot"><img src="2026-12-01-review/persona-xiaomei-1-2-2026-12-02.png" alt="第 2 步：自選股頁，頁首有「新增股票」，375 × 812" width="375" height="812"></figure>
+            <p class="step-meta">第 2 步 · 自選股 · 完成</p>
+            <p class="step-did">點了頁首的「新增股票」</p>
             <p class="thought"><span>模擬想法：</span>「在這裡，一眼就看到了。」</p>
           </li>
         </ol>
@@ -381,21 +381,21 @@ How to fill:
     </article>
 
     <article class="persona" id="persona-ade">
-      <h3>阿德：逢年過節才上來買禮物的退休長輩</h3>
+      <h3>阿德：每週看一次的退休投資人</h3>
       <p class="persona-context">代表次要使用者 · 平板、在家 · 小字看得吃力</p>
 
       <div class="journey">
         <div class="journey-head">
-          <span class="journey-task">任務 2：查看訂單到貨日</span>
+          <span class="journey-task">任務 2：查看今日損益</span>
           <span class="tag tag--fixed">1 步完成</span>
           <span>2026-12-01</span>
         </div>
         <ol class="steps-list">
           <li class="step">
-            <figure class="step-shot"><img src="2026-12-01-review/persona-ade-2-1.png" alt="第 1 步：首頁，最近的訂單在第一屏，375 × 812" width="375" height="812"></figure>
+            <figure class="step-shot"><img src="2026-12-01-review/persona-ade-2-1.png" alt="第 1 步：首頁，損益在第一屏，375 × 812" width="375" height="812"></figure>
             <p class="step-meta">第 1 步 · 首頁 · 完成</p>
-            <p class="step-did">在第一屏看到預計到貨日</p>
-            <p class="thought"><span>模擬想法：</span>「日期夠大，看得清楚。」</p>
+            <p class="step-did">在第一屏看到今日損益</p>
+            <p class="thought"><span>模擬想法：</span>「數字夠大，看得清楚。」</p>
           </li>
         </ol>
       </div>
@@ -411,20 +411,20 @@ How to fill:
         <span class="tag tag--p0">P0</span>
         <span class="tag tag--fixed">已修正</span>
       </div>
-      <h3>「使用優惠券」只能從「我的」頁進去</h3>
+      <h3>「新增股票」只能從設定頁進去</h3>
       <div class="finding-main">
         <div class="shots">
           <figure class="shot">
             <figcaption>修正前</figcaption>
             <div class="shot-frame">
-              <img src="2026-12-01-review/before-P0-1.png" alt="修正前：「我的」頁，「我的優惠券」在清單第五項，375 × 812" width="375" height="812">
+              <img src="2026-12-01-review/before-P0-1.png" alt="修正前：設定頁，「新增股票」在清單第五項，375 × 812" width="375" height="812">
               <span class="shot-mark" style="left: 4%; top: 46%; width: 92%; height: 8%" aria-hidden="true"></span>
             </div>
           </figure>
           <figure class="shot">
             <figcaption>修正後</figcaption>
             <div class="shot-frame">
-              <img src="2026-12-01-review/after-P0-1.png" alt="修正後：購物車頁頁首的「使用優惠券」按鈕，375 × 812" width="375" height="812">
+              <img src="2026-12-01-review/after-P0-1.png" alt="修正後：自選股頁頁首的「新增股票」按鈕，375 × 812" width="375" height="812">
               <span class="shot-mark" style="left: 64%; top: 7%; width: 32%; height: 6%" aria-hidden="true"></span>
             </div>
           </figure>
@@ -432,23 +432,23 @@ How to fill:
         <div class="finding-body">
           <div>
             <h4>為什麼要改</h4>
-            <p>第一次用的人在購物車頁找不到輸入優惠碼的地方，以為不能用優惠券就離開。</p>
-            <p class="basis">依據：核心任務最多 2 步，目前要 3 步（首頁 → 我的 → 我的優惠券），而且入口只在「我的」頁；Persona 體驗中，小美在任務 1 第 3 步放棄。</p>
+            <p>第一次用的人在自選股頁找不到新增的地方，以為不能加股票就離開。</p>
+            <p class="basis">依據：核心任務最多 2 步，目前要 3 步（首頁 → 設定 → 新增股票），而且入口只在設定頁；Persona 體驗中，小美在任務 1 第 3 步放棄。</p>
           </div>
           <div>
             <h4>建議怎麼改</h4>
-            <p>在購物車頁頁首放「使用優惠券」，「我的」頁的入口保留。</p>
+            <p>在自選股頁頁首放「新增股票」，設定頁的入口保留。</p>
           </div>
           <dl class="facts">
             <dt>改動範圍</dt><dd>只動畫面</dd>
-            <dt>位置</dt><dd><code>src/pages/Cart.tsx</code>、<code>src/pages/Account.tsx</code></dd>
+            <dt>位置</dt><dd><code>src/pages/Watchlist.tsx</code>、<code>src/pages/Settings.tsx</code></dd>
           </dl>
           <div class="fix-record">
             <h4>修正紀錄</h4>
             <dl class="facts">
               <dt>日期</dt><dd>2026-12-02</dd>
-              <dt>改了什麼</dt><dd>購物車頁頁首多了「使用優惠券」按鈕</dd>
-              <dt>檔案</dt><dd><code>src/pages/Cart.tsx</code></dd>
+              <dt>改了什麼</dt><dd>自選股頁頁首多了「新增股票」按鈕</dd>
+              <dt>檔案</dt><dd><code>src/pages/Watchlist.tsx</code></dd>
               <dt>怎麼驗證</dt><dd>以 375 寬實際看過；核心任務 3 → 2 步</dd>
             </dl>
           </div>
@@ -466,13 +466,13 @@ How to fill:
         <span class="tag tag--p1">P1</span>
         <span class="tag tag--deferred">延後：需工程確認</span>
       </div>
-      <h3>送出訂單後沒有下一步</h3>
+      <h3>送出委託後沒有下一步</h3>
       <div class="finding-main">
         <div class="shots">
           <figure class="shot">
             <figcaption>修正前</figcaption>
             <div class="shot-frame">
-              <img src="2026-12-01-review/before-P1-1.png" alt="修正前：訂單送出後只剩一行「已送出」，沒有任何按鈕，375 × 812" width="375" height="812">
+              <img src="2026-12-01-review/before-P1-1.png" alt="修正前：委託送出後只剩一行「已送出」，沒有任何按鈕，375 × 812" width="375" height="812">
               <span class="shot-mark" style="left: 6%; top: 38%; width: 88%; height: 10%" aria-hidden="true"></span>
             </div>
           </figure>
@@ -480,16 +480,16 @@ How to fill:
         <div class="finding-body">
           <div>
             <h4>為什麼要改</h4>
-            <p>送出後畫面停住，使用者不知道要繼續逛還是去看訂單，常常直接按返回，重複送出訂單。</p>
+            <p>送出後畫面停住，使用者不知道要回自選股還是去看委託，常常直接按返回，重複送出。</p>
             <p class="basis">依據：迷路檢查第 4 項「成功、空白、錯誤狀態都要給下一步」。</p>
           </div>
           <div>
             <h4>建議怎麼改</h4>
-            <p>成功畫面加「查看訂單」與「繼續購物」兩個按鈕。</p>
+            <p>成功畫面加「查看委託」與「回自選股」兩個按鈕。</p>
           </div>
           <dl class="facts">
             <dt>改動範圍</dt><dd>需工程確認：送出後的導向寫在事件處理裡</dd>
-            <dt>位置</dt><dd><code>src/pages/Checkout.tsx</code></dd>
+            <dt>位置</dt><dd><code>src/pages/Order.tsx</code></dd>
           </dl>
           <div class="fix-record">
             <h4>修正紀錄</h4>
@@ -509,13 +509,13 @@ How to fill:
         <span class="tag tag--p1">P1</span>
         <span class="tag tag--open">還沒選</span>
       </div>
-      <h3>同一個功能有兩個名字：「收藏」與「我的清單」</h3>
+      <h3>同一個功能有兩個名字：「自選股」與「我的清單」</h3>
       <div class="finding-main">
         <div class="shots">
           <figure class="shot">
             <figcaption>修正前</figcaption>
             <div class="shot-frame">
-              <img src="2026-12-01-review/before-P1-2.png" alt="修正前：底部分頁寫「收藏」，頁面標題寫「我的清單」，375 × 812" width="375" height="812">
+              <img src="2026-12-01-review/before-P1-2.png" alt="修正前：底部分頁寫「自選股」，頁面標題寫「我的清單」，375 × 812" width="375" height="812">
               <span class="shot-mark" style="left: 4%; top: 5%; width: 50%; height: 6%" aria-hidden="true"></span>
             </div>
           </figure>
@@ -523,16 +523,16 @@ How to fill:
         <div class="finding-body">
           <div>
             <h4>為什麼要改</h4>
-            <p>使用者按了「收藏」卻看到「我的清單」，會懷疑自己是不是點錯。</p>
+            <p>使用者按了「自選股」卻看到「我的清單」，會懷疑自己是不是點錯。</p>
             <p class="basis">依據：迷路檢查第 1 項「頁面標題要和打開它的按鈕同名」與第 5 項「同一個概念全產品只用一個名字」。</p>
           </div>
           <div>
             <h4>建議怎麼改</h4>
-            <p>頁面標題改成「收藏」。</p>
+            <p>頁面標題改成「自選股」。</p>
           </div>
           <dl class="facts">
             <dt>改動範圍</dt><dd>只動畫面</dd>
-            <dt>位置</dt><dd><code>src/pages/Favorites.tsx</code></dd>
+            <dt>位置</dt><dd><code>src/pages/Watchlist.tsx</code></dd>
           </dl>
         </div>
       </div>
@@ -578,7 +578,7 @@ How to fill:
   <section aria-labelledby="questions-title">
     <h2 id="questions-title">要先回答的問題</h2>
     <ul class="plain-list">
-      <li>商品頁的「加入收藏」要放在頁首還是頁尾？（影響 P1-3）</li>
+      <li>股票詳情頁的「加入自選」要放在頁首還是頁尾？（影響 P1-3）</li>
     </ul>
   </section>
 
@@ -590,7 +590,7 @@ How to fill:
   <section aria-labelledby="limits-title">
     <h2 id="limits-title">這次沒檢查到的</h2>
     <ul class="plain-list">
-      <li>需要真實信用卡的付款畫面沒有實際操作，只讀了程式碼。</li>
+      <li>需要登入券商帳戶的下單畫面沒有實際操作，只讀了程式碼。</li>
     </ul>
   </section>
 

@@ -22,13 +22,27 @@ Written by uiux-director into the target project's product-design/ folder.
 | Themes | <light only \| light and dark \| dark only; who or what calls for it> |
 | Designer check | <waiting \| partly YYYY-MM-DD \| YYYY-MM-DD, by whom \| none: the team has no designer> |
 
+## Reference Screen
+
+The finished screen this direction is built to (design-direction.md › The Reference Screen). Screens built in this direction reach its finish: the same look of the top bar and navigation, the same icon family, type roles, and figure styling, and the signature drawn the same way, reusing the files in `product-design/direction-assets/`. Until one is saved, write "none yet" in At rest.
+
+| Item | Value |
+| --- | --- |
+| At rest | <reference-screens/YYYY-MM-DD-rest.png> |
+| Open | <reference-screens/YYYY-MM-DD-open.png: the demo with its primary action pressed> |
+| Source | <direction-comparison.html#candidate-b-name, or the 基準畫面 section of that page> |
+| Viewport | <e.g. 390 × 844, the primary device in the brief> |
+| Stands in | <none, or what stands in for what, e.g. the flat illustration direction-assets/hero.png for the 3D character> |
+
+Confirmation: <confirmed | unconfirmed>
+
 ## Concept And Signature
 
 What makes a screen recognizably this product once the logo is gone. A feeling word is recorded with what it means and the moves that carry it; the word alone is never the reason.
 
 | Item | Answer | Confirmation |
 | --- | --- | --- |
-| Design concept | <one sentence that names what the screen is like and what it puts first, e.g. 「一張不用戴眼鏡也看得懂的結帳單：先回答還差多少免運」; not a style name> | |
+| Design concept | <one sentence that names what the screen is like and what it puts first, e.g. 「一張不用戴眼鏡也看得懂的月結單：先回答這個月領了多少」; not a style name> | |
 
 ### Intended Feel
 
@@ -44,7 +58,7 @@ One or two. Each is a treatment of the product's own content, passes the removal
 
 | Signature element | Appears | Never appears | Source or audience reason | Confirmation |
 | --- | --- | --- | --- | --- |
-| <e.g. the gap to free shipping as the single largest figure, tabular, unit in small text> | <core-task screens> | <e.g. settings, forms, rows with more than one figure> | | |
+| <e.g. the month's dividend as the single largest figure, tabular, unit in small text> | <core-task screens> | <e.g. settings, forms, rows with more than one figure> | | |
 
 ## Design Principles
 
@@ -132,7 +146,7 @@ Domain meanings that the M3 roles do not cover. Never reuse `error` or `primary`
 
 | Role | Value or alias | Domain meaning | Source | Confirmation |
 | --- | --- | --- | --- | --- |
-| <e.g. sale> | | | <URL or brand guide> | |
+| <e.g. price-rise> | | | <URL or brand guide> | |
 
 ### Typescale
 

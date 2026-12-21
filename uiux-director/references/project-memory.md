@@ -28,6 +28,7 @@ Everything else in `product-design/` is read only when the work needs it:
 
 | File | Read it when |
 | --- | --- |
+| `archive/<YYYY-MM-DD>/` | Someone asks how the product was before a redesign, or how it changed across one ([redesign.md](redesign.md) › After A Redesign); a redesign lists what returning users will notice (redesign.md › People Who Already Use It) |
 | `log/<YYYY>.md` | Someone asks why or when something was decided, or a current entry appears to contradict an earlier decision |
 | `reviews/`, the latest report | `review`, `fix`, `designer-check`, `handoff` |
 | `designer-checks/`, the latest page | `designer-check`, `handoff` |
@@ -65,6 +66,7 @@ It prints the size of each core document, the rows in the log by kind and owner,
 | `due` | Do |
 | --- | --- |
 | `rotate` | Run `rotate <project root>` before the work. It moves the oldest rows, text unchanged, to `log/<YYYY>.md`. Say nothing unless it fails; the move shows in the diff |
+| `redesign-pass` | After the result, offer to go through the earlier conventions a redesign has not settled ([redesign.md](redesign.md) › Going Through The Earlier Rules). The line `redesign:` gives the count to say. Before `confirm-open-questions` when both are due |
 | `refresh-block` | Run `refresh-block <project root>`, then say once, in one sentence after the Check sentence: 「已把 `CLAUDE.md` 裡的設計文件區塊更新成新版。」 |
 | `documents-behind` | Say in one sentence, with the count and the date, that the documents are behind the code; check any `EXPERIENCE_MAP.md` entry against the code before relying on it; offer `review` to catch up; never block on it |
 | `confirm-open-questions` | After the result, offer the one pass (Keeping The Log Small, Open Questions In One Pass). The line `waiting for the PM` gives the count to say |

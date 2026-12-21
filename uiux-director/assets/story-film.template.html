@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="__LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<meta name="uiux-director-film" content="seconds=__SECONDS__;fps=30">
+<style>
+  /* A story film made by uiux-director's scripts/story-film.mjs (references/story-film.md).
+     One stage of 1920 by 1080: the decisions on the left as a conversation, the product's own
+     pictures on the right, the day's clock along the bottom, the record's count at the top.
+     Every value of color and type comes from the product (the style block below). */
+  :root {
+    --md-sys-color-background: #f3f4f5;
+    --md-sys-color-surface: #ffffff;
+    --md-sys-color-surface-high: #e3e6e9;
+    --md-sys-color-on-background: #16191c;
+    --md-sys-color-on-surface-variant: #454b51;
+    --md-sys-color-outline: #6c737a;
+    --md-sys-color-primary: #454b51;
+    --story-attention: #d6453d;
+    --story-waiting: #e0a800;
+    --story-wait-background: #f1dd9c;
+    --story-wait-text: #16191c;
+    --story-ok-background: #e1e3e5;
+    --story-ok-text: #16191c;
+    --font: system-ui, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    --font-display: var(--font);
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --ink: var(--md-sys-color-on-background);
+    --track: 0.04em;
+    --track-wide: 0.16em;
+  }
+  html:not([lang|="zh"]):not([lang|="ja"]) { --track: 0; --track-wide: 0.02em; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--md-sys-color-background); }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0;
+    background: var(--md-sys-color-background); color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+  #overlay { position: absolute; inset: 0; }
+  .el { position: absolute; white-space: nowrap; }
+  .shadow { box-shadow: 0 18px 50px color-mix(in srgb, var(--ink) 13%, transparent), 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent); }
+
+  /* The canvas: the product's pictures. */
+  .pic { border-radius: 16px; overflow: hidden; background: var(--md-sys-color-surface); }
+  .pic img, .tile img, .pic canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
+  .pic img.contain { object-fit: contain; }
+  .tile { border-radius: 22px; overflow: hidden; background: var(--md-sys-color-surface); box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 12%, transparent); }
+  .browser { border-radius: 16px; overflow: hidden; background: var(--md-sys-color-surface); }
+  .browser .bar { position: absolute; left: 0; right: 0; top: 0; height: 40px; background: var(--md-sys-color-surface-high); display: flex; align-items: center; gap: 9px; padding: 0 18px; box-sizing: border-box; }
+  .browser .bar i { width: 12px; height: 12px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 18%, var(--md-sys-color-surface-high)); display: block; }
+  .browser .bar span { margin-left: 18px; font: 400 15px var(--font); color: var(--md-sys-color-outline); }
+  .browser .view { position: absolute; left: 0; right: 0; top: 40px; bottom: 0; overflow: hidden; }
+  .browser .strip { position: absolute; left: 0; top: 0; width: 100%; }
+  .browser .strip img { position: static; display: block; width: 100%; }
+  .divider { position: absolute; top: 0; bottom: 0; width: 4px; background: var(--md-sys-color-surface); box-shadow: 0 0 12px color-mix(in srgb, var(--ink) 30%, transparent); }
+  .stamp { font: 500 19px var(--font); letter-spacing: var(--track-wide); padding: 7px 16px 8px; border-radius: 999px;
+    background: color-mix(in srgb, var(--ink) 84%, transparent); color: var(--md-sys-color-background); box-shadow: 0 0 0 1px color-mix(in srgb, var(--md-sys-color-background) 30%, transparent); }
+  .stamp b { font: 400 17px var(--font-mono); letter-spacing: 0; margin-right: 10px; opacity: 0.82; }
+  .ring-badge { width: 40px; height: 40px; border-radius: 50%; color: var(--md-sys-color-background); font: 600 21px/40px var(--font-display); text-align: center; }
+  .flash { border-radius: 16px; background: var(--md-sys-color-surface); }
+  .tap-dot { width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 88%, transparent); box-shadow: 0 0 0 2.5px var(--md-sys-color-background); }
+  .tap-ring { width: 80px; height: 80px; border-radius: 50%; border: 3px solid var(--md-sys-color-background); box-sizing: border-box; }
+  .clip-cursor { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 88%, transparent);
+    box-shadow: 0 0 0 2.5px var(--md-sys-color-background), 0 3px 10px color-mix(in srgb, var(--ink) 28%, transparent); }
+
+  /* The conversation: who decided, what the AI did, what uiux-director wrote down. */
+  .msg { width: 600px; white-space: normal; }
+  .who { font: 400 17px var(--font); letter-spacing: var(--track-wide); color: var(--md-sys-color-outline); margin: 0 0 10px 4px; display: flex; align-items: center; gap: 10px; }
+  .who .cat { font: 500 14px var(--font); letter-spacing: var(--track); color: var(--md-sys-color-on-surface-variant); border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); border-radius: 999px; padding: 1px 10px 2px; }
+  .who .time, .ai .time { font: 400 16px var(--font-mono); letter-spacing: 0; color: var(--md-sys-color-outline); }
+  .who .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+  .who .sq, .hud .sq { width: 10px; height: 10px; border-radius: 3px; background: var(--md-sys-color-primary); }
+  .who.record { color: var(--story-ok-text); }
+  .bubble { position: relative; display: inline-block; max-width: 600px; box-sizing: border-box; background: var(--ink); color: var(--md-sys-color-background);
+    font: 400 30px/1.5 var(--font); letter-spacing: var(--track); padding: 18px 28px 20px; border-radius: 18px 18px 18px 6px; }
+  .bubble .rest { color: transparent; }
+  .badge { position: absolute; right: -14px; top: -14px; width: 34px; height: 34px; border-radius: 50%; color: var(--md-sys-color-background); font: 600 19px/34px var(--font-display); text-align: center; }
+  .note { position: relative; background: var(--md-sys-color-surface); border-left: 6px solid var(--md-sys-color-primary); border-radius: 6px 18px 18px 6px; padding: 16px 26px 18px;
+    font: 400 25px/1.6 var(--font); letter-spacing: var(--track); color: var(--ink); box-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 8%, transparent); }
+  .note .k { font: 500 17px var(--font); letter-spacing: var(--track-wide); color: var(--story-ok-text); margin-bottom: 4px; }
+  .note s { color: var(--md-sys-color-outline); text-decoration-thickness: 2px; }
+  .chip { display: inline-block; margin-top: 10px; font: 500 17px var(--font); letter-spacing: var(--track); padding: 4px 14px 5px; border-radius: 999px; }
+  .chip.ok { background: var(--story-ok-background); color: var(--story-ok-text); }
+  .chip.wait { background: var(--story-wait-background); color: var(--story-wait-text); }
+  .ai { font: 400 22px/1.5 var(--font); letter-spacing: var(--track); color: var(--md-sys-color-outline); padding-left: 4px; }
+  .ai .tri { display: inline-block; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 12px solid var(--md-sys-color-outline); margin-right: 12px; }
+  .ai .time { margin-left: 12px; }
+
+  /* Top and bottom. */
+  .hud { font: 400 16px var(--font); letter-spacing: var(--track-wide); color: var(--story-ok-text); display: flex; align-items: center; gap: 14px; }
+  .hud .sq { width: 12px; height: 12px; }
+  .hud .num { position: relative; display: inline-block; width: 64px; height: 44px; overflow: hidden; font: 300 40px/44px var(--font-display); color: var(--ink); }
+  .hud .num span { position: absolute; left: 0; top: 0; }
+  .hud .lbl { color: var(--md-sys-color-outline); }
+  .hud .wait, .fly { font: 500 15px var(--font); letter-spacing: var(--track); padding: 4px 12px; border-radius: 999px; background: var(--story-wait-background); color: var(--story-wait-text); }
+  .fly { font-size: 19px; padding: 6px 16px; box-shadow: 0 6px 18px color-mix(in srgb, var(--ink) 18%, transparent); }
+  .chapter { font: 300 15px var(--font-display); letter-spacing: 0.28em; color: var(--ink); }
+  .chapter .name { font: 400 17px var(--font); letter-spacing: var(--track-wide); margin-left: 18px; }
+  .chapter .line { display: inline-block; width: 34px; height: 1px; background: var(--ink); opacity: 0.35; vertical-align: middle; margin: 0 0 3px 18px; }
+  .tl-hour { font: 400 14px var(--font-mono); color: var(--md-sys-color-outline); }
+  .tl-now { font: 500 19px var(--font-mono); color: var(--ink); }
+  .title { font: 300 100px/1.05 var(--font-display); letter-spacing: 0.01em; color: var(--ink); white-space: normal; }
+  .subtitle { font: 300 34px/1.4 var(--font); letter-spacing: var(--track-wide); color: var(--ink); white-space: normal; }
+  .big { font: 300 150px/1 var(--font-display); letter-spacing: -0.01em; color: var(--ink); }
+  .label { font: 500 30px var(--font); letter-spacing: var(--track-wide); color: var(--ink); }
+  .cap { font: 400 22px/1.6 var(--font); letter-spacing: var(--track); color: var(--md-sys-color-outline); white-space: normal; }
+  .closing { font: 300 46px/1.4 var(--font); letter-spacing: var(--track-wide); color: var(--ink); white-space: normal; }
+
+  /* Playing it in a browser: the keys sit outside the stage, so a picture of the stage never holds them. */
+  .keys { position: fixed; right: 16px; bottom: 12px; font: 500 13px/1.4 var(--font); color: var(--md-sys-color-outline); }
+  [data-render] .keys { display: none; }
+</style>
+<!-- The product's own colors and faces, from the film file's style (references/story.md › The Project's Look). -->
+<style id="project-style">__STYLE__</style>
+</head>
+<body>
+<div id="stage"><div id="overlay"></div></div>
+<div class="keys" id="keys"></div>
+<script type="application/json" id="film-data">__FILM_DATA__</script>
+<script>
+  // Every frame is a function of the time t: window.__film.seek(t) draws the film at t, which is
+  // what scripts/story-film.mjs calls before photographing each frame. Opened in a browser, the
+  // page plays itself: space pauses, ← → move five seconds, Home starts again. #t=12.5 shows one moment.
+  (function () {
+    var film = JSON.parse(document.getElementById('film-data').textContent);
+    var words = film.labels;
+    var W = 1920, H = 1080, FPS = 30, BEAT = film.beat, S16 = BEAT / 4;
+    var CX = 760, CY = 130, CW = 1040, CH = 760, MX = CX + CW / 2, MY = CY + CH / 2, MAXW = 1040, MAXH = 700;
+    var END = film.seconds;
+    var stage = document.getElementById('stage');
+    var overlay = document.getElementById('overlay');
+    var css = getComputedStyle(document.documentElement);
+    var color = function (name) { return css.getPropertyValue(name).trim(); };
+    var INK = color('--ink') || color('--md-sys-color-on-background'), ACCENT = color('--md-sys-color-primary'), ATTENTION = color('--story-attention');
+
+    var clamp = function (x, lo, hi) { return Math.min(hi === undefined ? 1 : hi, Math.max(lo === undefined ? 0 : lo, x)); };
+    var lerp = function (a, b, u) { return a + (b - a) * u; };
+    var prog = function (t, t0, d) { return d <= 0 ? (t >= t0 ? 1 : 0) : clamp((t - t0) / d); };
+    var ease = {
+      out: function (u) { return 1 - Math.pow(1 - u, 3); },
+      io: function (u) { return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; },
+      inn: function (u) { return u * u * u; },
+      back: function (u) { var c = 1.9; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); },
+    };
+    var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+    var lines = function (s) { return esc(s).replace(/\n/g, '<br>'); };
+
+    // ---------- elements on the stage ----------
+    var els = [];
+    var pending = [];
+    function el(o) {
+      var node = document.createElement('div');
+      node.className = 'el ' + (o.cls || '');
+      node.style.cssText = 'z-index:' + (o.z || 10) + ';display:none;' + (o.css || '');
+      node.innerHTML = o.html || '';
+      (o.parent || overlay).appendChild(node);
+      var e = { node: node, t0: o.t0, t1: o.t1 === undefined ? Infinity : o.t1, fin: o.fin === undefined ? 0.55 : o.fin, fout: o.fout === undefined ? 0.4 : o.fout, rise: o.rise === undefined ? 12 : o.rise, fn: o.fn };
+      els.push(e);
+      return e;
+    }
+    function update(e, t) {
+      var on = t >= e.t0 && t < e.t1;
+      e.node.style.display = on ? '' : 'none';
+      if (!on) return;
+      var u = e.fin ? ease.out(prog(t, e.t0, e.fin)) : 1, out = e.fout ? 1 - prog(t, e.t1 - e.fout, e.fout) : 1;
+      e.node.style.opacity = Math.min(u, out);
+      e.node.style.transform = e.rise ? 'translate3d(0,' + ((1 - u) * e.rise) + 'px,0)' : '';
+      if (e.fn) e.fn(t, e.node, u);
+    }
+    // Keyframes [t, {cx, cy, s, o, r, e}]: each stretch eases by the later key's e.
+    function track(keys) {
+      return function (t) {
+        if (t <= keys[0][0]) return Object.assign({}, keys[0][1]);
+        for (var i = 1; i < keys.length; i++) {
+          if (t < keys[i][0]) {
+            var a = keys[i - 1], b = keys[i], u = (b[1].e || ease.io)(prog(t, a[0], b[0] - a[0])), out = {};
+            ['cx', 'cy', 's', 'o', 'r'].forEach(function (k) { var x = a[1][k] === undefined ? b[1][k] : a[1][k], y = b[1][k] === undefined ? a[1][k] : b[1][k]; if (x !== undefined) out[k] = lerp(x, y, u); });
+            return out;
+          }
+        }
+        return Object.assign({}, keys[keys.length - 1][1]);
+      };
+    }
+    // A block placed by its center, moved by its keys; extras run after the move.
+    function box(o) {
+      var keys = o.keys, place = track(keys), extras = [];
+      var e = el({ html: o.html, cls: o.cls, css: 'left:' + (-o.w / 2) + 'px;top:' + (-o.h / 2) + 'px;width:' + o.w + 'px;height:' + o.h + 'px;' + (o.css || ''), t0: o.t0, t1: o.t1, fin: 0, fout: 0, rise: 0, z: o.z || 6,
+        fn: function (t, node) {
+          var p = place(t);
+          node.style.transform = 'translate3d(' + p.cx + 'px,' + p.cy + 'px,0) scale(' + (p.s === undefined ? 1 : p.s) + ') rotate(' + (p.r || 0) + 'deg)';
+          node.style.opacity = p.o === undefined ? 1 : p.o;
+          for (var i = 0; i < extras.length; i++) extras[i](t, node, p);
+        } });
+      e.keys = keys; e.extras = extras; e.w = o.w; e.h = o.h;
+      e.at = function (t) { return place(t); };
+      return e;
+    }
+    var popIn = function (t, cx, cy, s) { s = s || 1; return [[t, { cx: cx, cy: cy, s: s * 0.92, o: 0 }], [t + 0.45, { cx: cx, cy: cy, s: s, o: 1, e: ease.back }]]; };
+    function leave(e, t, fade) {
+      var p = e.at(t);
+      e.keys.push([t, p], [t + (fade === undefined ? 0.35 : fade), Object.assign({}, p, { o: 0, e: ease.inn })]);
+      e.t1 = t + (fade === undefined ? 0.35 : fade) + 0.02;
+    }
+    function stamp(time, text, x, y, t0, t1, z) {
+      return el({ html: (time ? '<b>' + esc(time) + '</b>' : '') + esc(text), cls: 'stamp', css: 'left:' + x + 'px;top:' + y + 'px;', t0: t0, t1: t1, fin: 0.35, fout: 0.3, rise: 8, z: z || 12 });
+    }
+
+    // ---------- pictures ----------
+    function size(ref, maxW, maxH) {
+      var info = film.images[ref.src] || film.clips[ref.src], crop = ref.crop || [0, 0, 1, 1];
+      var w = info.width * crop[2], h = info.height * crop[3], k = Math.min(maxW / w, maxH / h);
+      return { w: Math.round(w * k), h: Math.round(h * k) };
+    }
+    function img(ref, extra) {
+      var info = film.images[ref.src], style = '';
+      if (ref.crop) { var c = ref.crop; style = 'object-view-box:inset(' + (c[1] * 100) + '% ' + ((1 - c[0] - c[2]) * 100) + '% ' + ((1 - c[1] - c[3]) * 100) + '% ' + (c[0] * 100) + '%);'; }
+      return '<img ' + (extra || '') + ' src="' + esc(info.url) + '" style="' + style + '" alt="">';
+    }
+
+    // ---------- the conversation on the left ----------
+    var CHAT = { x: 110, bottom: 915, top: 190, gap: 26 };
+    var chat = [];
+    function post(html, t, cls) {
+      var m = { h: 0 };
+      m.e = el({ html: html, cls: 'msg ' + (cls || ''), css: 'left:' + CHAT.x + 'px;bottom:' + (H - CHAT.bottom) + 'px;', t0: t, t1: Infinity, fin: 0.35, fout: 0.35, rise: 0, z: 20,
+        fn: function (tt, n, u) {
+          var off = 0;
+          for (var i = 0; i < chat.length; i++) { var o = chat[i]; if (o === m || o.e.t0 <= m.e.t0 || tt < o.e.t0 || tt >= o.e.t1) continue; off += (o.h + CHAT.gap) * ease.out(prog(tt, o.e.t0, 0.42)); }
+          var top = CHAT.bottom - off - m.h;
+          n.style.opacity = (+n.style.opacity) * clamp(1 - (CHAT.top - top) / 90);
+          n.style.transform = 'translate3d(0,' + (-off + (1 - u) * 22) + 'px,0)';
+          if (m.fn) m.fn(tt, n);
+        } });
+      chat.push(m);
+      return m;
+    }
+    function who(item) { return item.by ? words.decision.replace('{by}', item.by) : words.decision.replace('{by}', film.people.decider); }
+    function say(item) {
+      var chars = Array.from(item.text), start = item.t0 + 0.18, dur = Math.min(chars.length / 24, 1.4);
+      var html = '<div class="who"><span class="dot"></span>' + esc(who(item)) + (item.category ? '<span class="cat">' + esc(item.category) + '</span>' : '') + (item.time ? '<span class="time">' + esc(item.time) + '</span>' : '') + '</div>' +
+        '<div class="bubble"><span class="txt"><span class="rest">' + lines(item.text) + '</span></span>' + (item.badge ? '<span class="badge" style="background:' + (item.tone === 'keep' ? ACCENT : ATTENTION) + '">' + esc(item.badge) + '</span>' : '') + '</div>';
+      var m = post(html, item.t0), shown = -1;
+      m.fn = function (tt, n) {
+        var k = Math.round(chars.length * clamp((tt - start) / dur));
+        if (k !== shown) { shown = k; n.querySelector('.txt').innerHTML = lines(chars.slice(0, k).join('')) + '<span class="rest">' + lines(chars.slice(k).join('')) + '</span>'; }
+      };
+    }
+    var notes = [];
+    function note(item) {
+      var chip = item.status === 'confirmed' ? ['ok', item.chip || words.confirmed] : item.status === 'unconfirmed' ? ['wait', item.chip || words.waiting] : null;
+      var html = '<div class="who record"><span class="sq"></span>' + esc(film.people.recorder) + (item.time ? '<span class="time">' + esc(item.time) + '</span>' : '') + '</div>' +
+        '<div class="note">' + (item.label ? '<div class="k">' + esc(item.label) + '</div>' : '') + lines(item.text) + (chip ? '<br><span class="chip ' + chip[0] + '">' + esc(chip[1]) + '</span>' : '') + '</div>';
+      var m = post(html, item.t0);
+      if (chip && chip[0] === 'wait') notes.push(m);
+      return m;
+    }
+    // A decision that confirms what waited: the latest waiting note's chip turns, with a small pulse.
+    function confirmLast(at, text) {
+      var m = notes.pop();
+      if (!m) return;
+      m.fn = function (tt, n) {
+        var c = n.querySelector('.chip');
+        if (!c) return;
+        var done = tt >= at;
+        c.className = 'chip ' + (done ? 'ok' : 'wait');
+        c.textContent = done ? text : (c.dataset.wait || (c.dataset.wait = c.textContent));
+        c.style.transform = 'scale(' + (1 + 0.18 * Math.sin(Math.PI * prog(tt, at, 0.35))) + ')';
+      };
+    }
+    function ai(item) { post('<div class="ai"><span class="tri"></span>' + esc(film.people.ai) + '　' + esc(item.text) + (item.time ? '<span class="time">' + esc(item.time) + '</span>' : '') + '</div>', item.t0); }
+
+    // ---------- the record's count, top right ----------
+    var records = [[0, 0]], pulses = [];
+    var HUD = { x: 1752, y: 68 };
+    function hud(t0, t1) {
+      if (records.length < 2) return;
+      records.sort(function (a, b) { return a[0] - b[0]; });
+      var first = pulses.length ? Math.min.apply(null, pulses) : Infinity;
+      el({ html: '<span class="sq"></span>' + esc(film.people.recorder) + '<span class="lbl">' + esc(words.record) + '</span><span class="num"><span class="a"></span><span class="b"></span></span><span class="wait">' + esc(words.waiting) + '</span>',
+        cls: 'hud', css: 'right:120px;top:46px;', t0: t0, t1: t1, fin: 0.5, fout: 0.4, rise: 0, z: 25,
+        fn: function (t, n) {
+          var i = 0; while (i + 1 < records.length && records[i + 1][0] <= t) i++;
+          var k = records[i][0], v = records[i][1], prev = i ? records[i - 1][1] : v, u = ease.out(prog(t, k, 0.3)), f = function (x) { return String(x).padStart(2, '0'); };
+          var a = n.querySelector('.a'), b = n.querySelector('.b');
+          if (a.textContent !== f(prev)) a.textContent = f(prev);
+          if (b.textContent !== f(v)) b.textContent = f(v);
+          a.style.transform = 'translateY(' + (-u * 44) + 'px)'; b.style.transform = 'translateY(' + ((1 - u) * 44) + 'px)';
+          var w = n.querySelector('.wait'), p = 0;
+          pulses.forEach(function (q) { if (t >= q && t < q + 0.4) p = Math.max(p, Math.sin(Math.PI * (t - q) / 0.4)); });
+          w.style.opacity = t >= first ? 1 : 0; w.style.transform = 'scale(' + (1 + 0.3 * p) + ')';
+        } });
+    }
+    function fly(t0, x, y) {
+      var t1 = t0 + 1.3;
+      pulses.push(t1);
+      el({ html: esc(words.waiting), cls: 'fly', css: 'left:-46px;top:-18px;', t0: t0, t1: t1 + 0.05, fin: 0, fout: 0, rise: 0, z: 26,
+        fn: function (t, n) {
+          var u = ease.io(prog(t, t0 + 0.55, t1 - t0 - 0.55)), pop = ease.back(prog(t, t0, 0.4));
+          n.style.transform = 'translate3d(' + lerp(x, HUD.x, u) + 'px,' + (lerp(y, HUD.y, u) - Math.sin(Math.PI * u) * 120) + 'px,0) scale(' + (pop * (1 - 0.45 * u)) + ')';
+        } });
+    }
+
+    // ---------- the day's clock along the bottom ----------
+    var TL = { x0: 200, x1: 1720, y: 1004 };
+    var clock = [];
+    var mins = function (hhmm) { var p = hhmm.split(':'); return +p[0] * 60 + +p[1]; };
+    function timeline(t0, t1) {
+      var tl = film.timeline;
+      if (!tl) return;
+      var x = function (hhmm) { return TL.x0 + ((mins(hhmm) - tl.m0) / (tl.m1 - tl.m0)) * (TL.x1 - TL.x0); };
+      clock.sort(function (a, b) { return a[0] - b[0]; });
+      el({ css: 'left:' + TL.x0 + 'px;top:' + TL.y + 'px;width:' + (TL.x1 - TL.x0) + 'px;height:2px;background:color-mix(in srgb,' + INK + ' 14%,transparent);transform-origin:0 50%;', t0: t0, t1: t1, fin: 0, fout: 0.5, rise: 0, z: 2,
+        fn: function (t, n) { n.style.transform = 'scaleX(' + ease.out(prog(t, t0, 1.1)) + ')'; } });
+      for (var h = Math.ceil(tl.m0 / 60); h * 60 < tl.m1; h++) {
+        var hx = x(h + ':00'), ht = t0 + 0.15 + (h - Math.ceil(tl.m0 / 60)) * 0.07;
+        el({ css: 'left:' + hx + 'px;top:' + (TL.y - 4) + 'px;width:1px;height:10px;background:color-mix(in srgb,' + INK + ' 24%,transparent);', t0: ht, t1: t1, fin: 0.3, fout: 0.5, rise: 0, z: 2 });
+        el({ html: h + ':00', cls: 'tl-hour', css: 'left:' + (hx - 30) + 'px;top:' + (TL.y + 22) + 'px;width:60px;text-align:center;', t0: ht, t1: t1, fin: 0.4, fout: 0.5, rise: 0, z: 2 });
+      }
+      if (clock.length === 0) return;
+      var idx = function (t) { var i = 0; while (i + 1 < clock.length && clock[i + 1][0] <= t) i++; return i; };
+      var pos = function (t) { var i = idx(t), k = clock[i][0], hhmm = clock[i][1], prev = i ? clock[i - 1][1] : hhmm; return lerp(x(prev), x(hhmm), ease.io(prog(t, k, 0.6))); };
+      var T = Math.max(t0 + 0.5, clock[0][0]);
+      el({ css: 'left:' + TL.x0 + 'px;top:' + TL.y + 'px;width:1px;height:2px;background:' + INK + ';transform-origin:0 50%;', t0: T, t1: t1, fin: 0.3, fout: 0.5, rise: 0, z: 3,
+        fn: function (t, n) { n.style.transform = 'scaleX(' + Math.max(0, pos(t) - TL.x0) + ')'; } });
+      el({ css: 'left:-7px;top:' + (TL.y - 6) + 'px;width:14px;height:14px;border-radius:50%;background:' + INK + ';box-shadow:0 0 0 4px var(--md-sys-color-background);', t0: T, t1: t1, fin: 0.3, fout: 0.5, rise: 0, z: 4,
+        fn: function (t, n) { n.style.transform = 'translate3d(' + pos(t) + 'px,0,0)'; } });
+      el({ cls: 'tl-now', css: 'left:-50px;top:' + (TL.y - 46) + 'px;width:100px;text-align:center;', t0: T, t1: t1, fin: 0.3, fout: 0.5, rise: 0, z: 4,
+        fn: function (t, n) { var hhmm = clock[idx(t)][1]; if (n.textContent !== hhmm) n.textContent = hhmm; n.style.transform = 'translate3d(' + pos(t) + 'px,0,0)'; } });
+      marks.forEach(function (m) {
+        var rec = m[2] === 'record', mx = x(m[1]), mt = Math.max(m[0], T);
+        el({ css: 'left:' + (mx - 4) + 'px;top:' + (TL.y + (rec ? 9 : -13)) + 'px;width:8px;height:8px;border-radius:' + (rec ? 2 : 4) + 'px;background:' + (rec ? ACCENT : INK) + ';', t0: mt, t1: t1, fin: 0, fout: 0.5, rise: 0, z: 3,
+          fn: function (t, n) { n.style.transform = 'scale(' + ease.back(prog(t, mt, 0.35)) + ')'; } });
+      });
+    }
+    var marks = [];
+
+    // ---------- the canvas on the right ----------
+    // What the canvas holds now, and how to take it away: one or more blocks, stamps, and marks.
+    var current = null;
+    function make(kind) { return { kind: kind, blocks: [], stamps: [], marks: [], rect: null, tiles: null }; }
+    function clear(t, fade) {
+      if (!current) return;
+      current.blocks.forEach(function (b) { if (b.t1 > t) leave(b, t, fade); });
+      current.stamps.concat(current.marks).forEach(function (e) { if (e.t1 > t) e.t1 = t + 0.3; });
+      if (current.tiles) current.tiles.forEach(function (tile, k) { if (tile.t1 > t) { var tt = t + ((k * 5) % 11) * 0.025, p = tile.at(tt); tile.keys.push([tt, p], [tt + 0.32, { cx: p.cx, cy: p.cy + 30, s: 0.7, o: 0, e: ease.inn }]); tile.t1 = tt + 0.34; } });
+      current = null;
+    }
+    function rectOf(ref, browser) {
+      var s = size(ref, MAXW, browser ? MAXH - 40 : MAXH);
+      return { w: s.w, h: s.h + (browser ? 40 : 0), cx: MX, cy: MY, left: MX - s.w / 2, top: MY - (s.h + (browser ? 40 : 0)) / 2 };
+    }
+    function picture(ref, t0, z, keys) {
+      var r = rectOf(ref);
+      var b = box({ html: img(ref), cls: 'pic shadow', w: r.w, h: r.h, t0: t0, t1: Infinity, z: z || 7, keys: keys || popIn(t0, r.cx, r.cy) });
+      return { block: b, rect: r };
+    }
+    function label(item, rect, t0, bottom) {
+      if (!item.label && !item.time) return null;
+      return stamp(item.time || '', item.label || '', rect.left + 22, bottom ? rect.top + rect.h - 62 : rect.top + 22, t0, Infinity);
+    }
+    function show(item) {
+      var T = item.t0, refs = item.refs, how = item.transition || (current ? 'fade' : 'pop');
+      if (item.frame === 'browser') return browser(item);
+      var ref = refs[0], prev = current, r = rectOf(ref), keys;
+      if (how === 'cut') keys = [[T, { cx: r.cx, cy: r.cy, s: 1, o: 1 }]];
+      else if (how === 'fade' || how === 'wipe' || how === 'flip' || how === 'shrink') keys = [[T, { cx: r.cx, cy: r.cy, s: 1, o: how === 'fade' ? 0 : 1 }], [T + 0.4, { cx: r.cx, cy: r.cy, s: 1, o: 1 }]];
+      else keys = popIn(T, r.cx, r.cy);
+      var made = picture(ref, T, how === 'shrink' ? 6 : 8, keys), next = make('picture');
+      next.blocks.push(made.block); next.rect = made.rect;
+      var b = made.block, t1 = T;
+      if (how === 'wipe' && prev) {
+        var w0 = T + 0.1;
+        b.node.insertAdjacentHTML('beforeend', '<div class="divider"></div>');
+        b.extras.push(function (t, node) {
+          // The whole block is uncovered from the left, so nothing of it hides the earlier picture before the line passes.
+          var u = ease.io(prog(t, w0, 0.9));
+          node.style.clipPath = u >= 1 ? '' : 'inset(0 0 0 ' + (100 * (1 - u)) + '%)';
+          var d = node.querySelector('.divider'); d.style.left = (100 * (1 - u)) + '%'; d.style.opacity = u > 0 && u < 1 ? 1 : 0;
+        });
+        t1 = T + 1.02;
+      } else if (how === 'flip' && prev) {
+        b.extras.push(function (t, node) { var u = prog(t, T + 0.22, 0.22); node.style.transform += ' perspective(900px) rotateY(' + ((u - 1) * 90) + 'deg)'; node.style.opacity = t < T + 0.22 ? 0 : 1; });
+        prev.blocks.forEach(function (pb) { pb.extras.push(function (t, node) { if (t >= T) node.style.transform += ' perspective(900px) rotateY(' + (prog(t, T, 0.22) * 90) + 'deg)'; }); });
+        t1 = T + 0.22;
+      } else if (how === 'shrink' && prev && prev.blocks.length) {
+        // The earlier picture shrinks into a corner of the new one and stays there, marked "before".
+        prev.blocks.slice(1).forEach(function (pb) { if (pb.t1 > T) leave(pb, T, 0.3); });
+        var old = prev.blocks[0], p = old.at(T), sx = made.rect.left + old.w * 0.25 + 18, sy = made.rect.top + old.h * 0.25 + 18;
+        old.keys.push([T + 0.25, p], [T + 1.05, { cx: sx, cy: sy, s: 0.5, o: 1, e: ease.io }]);
+        old.node.style.zIndex = 9;
+        prev.stamps.forEach(function (e) { if (e.t1 > T) e.t1 = T + 0.3; });
+        prev.marks.forEach(function (e) { if (e.t1 > T) e.t1 = T + 0.3; });
+        next.blocks.push(old);
+        next.stamps.push(stamp('', words.before, sx - old.w * 0.25 + 14, sy - old.h * 0.25 + 14, T + 1.1, Infinity, 13));
+        current = next;
+        var s2 = label(item, made.rect, T + 1.1, true);
+        if (s2) next.stamps.push(s2);
+        return;
+      }
+      clear(t1, how === 'pop' || how === 'fade' ? 0.3 : 0.02);
+      current = next;
+      var s = label(item, made.rect, T + (how === 'wipe' ? 0.9 : 0.4));
+      if (s) next.stamps.push(s);
+    }
+    function browser(item) {
+      var T = item.t0, refs = item.refs, first = rectOf(refs[0], true), next = make('browser');
+      var strip = refs.map(function (ref) { return img(ref); }).join('');
+      var b = box({ html: '<div class="bar"><i></i><i></i><i></i><span>' + esc(item.address || film.title) + '</span></div><div class="view"><div class="strip">' + strip + '</div></div>', cls: 'browser shadow', w: first.w, h: first.h, t0: T, t1: Infinity, z: 7,
+        keys: [[T, { cx: first.cx, cy: first.cy + 80, s: 1, o: 0 }], [T + 0.5, { cx: first.cx, cy: first.cy, s: 1, o: 1, e: ease.out }]] });
+      var viewH = first.h - 40, steps = refs.length - 1, span = item.t1 - T;
+      b.extras.push(function (t, node) {
+        var y = 0;
+        for (var k = 1; k <= steps; k++) y += ease.io(prog(t, T + (span * k) / (steps + 1) - 0.4, 0.8)) * viewH;
+        node.querySelector('.strip').style.transform = 'translateY(' + (-y) + 'px)';
+      });
+      clear(T, 0.3);
+      next.blocks.push(b); next.rect = first;
+      current = next;
+      var s = label(item, first, T + 0.5);
+      if (s) { s.node.style.top = (first.top + 62) + 'px'; next.stamps.push(s); }
+    }
+    function grid(item) {
+      var T = item.t0, n = item.refs.length, cols = Math.min(4, n), rows = Math.ceil(n / cols), pitch = rows <= 3 ? 250 : 190, side = pitch - 14;
+      clear(T, 0.3);
+      var next = make('grid');
+      next.tiles = item.refs.map(function (ref, i) {
+        var cx = MX + ((i % cols) - (cols - 1) / 2) * pitch, cy = MY + (Math.floor(i / cols) - (rows - 1) / 2) * pitch;
+        var tile = box({ html: img(ref, 'class="o"') + '<img class="n" style="opacity:0" alt="">', cls: 'tile', w: side, h: side, t0: T, t1: Infinity, z: 6, keys: popIn(T + 0.1 + i * S16 * 0.5, cx, cy) });
+        tile.home = [cx, cy];
+        return tile;
+      });
+      next.rect = { left: MX - (cols * pitch) / 2, top: MY - (rows * pitch) / 2, w: cols * pitch, h: rows * pitch, cx: MX, cy: MY };
+      current = next;
+      var s = label(item, next.rect, T + 0.6);
+      if (s) { s.node.style.top = (next.rect.top - 52) + 'px'; next.stamps.push(s); }
+    }
+    function flip(item) {
+      if (!current || !current.tiles) return;
+      item.flips.forEach(function (f, k) {
+        var tile = current.tiles[f.index], at = item.t0 + k * S16, ref = f.ref;
+        if (!tile) return;
+        var n = tile.node.querySelector('.n'), info = film.images[ref.src];
+        n.src = info.url;
+        if (ref.crop) n.style.objectViewBox = 'inset(' + (ref.crop[1] * 100) + '% ' + ((1 - ref.crop[0] - ref.crop[2]) * 100) + '% ' + ((1 - ref.crop[1] - ref.crop[3]) * 100) + '% ' + (ref.crop[0] * 100) + '%)';
+        var before = tile.flipAt === undefined ? null : tile.flipAt;
+        tile.flipAt = at;
+        tile.extras.push(function (t, node) {
+          if (before !== null && t < at) return;
+          var u = prog(t, at, 0.42), deg = u < 0.5 ? u * 180 : (u - 1) * 180;
+          node.style.transform += ' perspective(900px) rotateY(' + deg + 'deg)';
+          node.querySelector('.o').style.opacity = u < 0.5 ? 1 : 0;
+          node.querySelector('.n').style.opacity = u < 0.5 ? 0 : 1;
+        });
+        current.marks.forEach(function (m) { if (m.tile === f.index && m.t1 > at) m.t1 = at + 0.1; });
+      });
+    }
+    function ring(item) {
+      if (!current) return;
+      var T = item.t0, tone = item.tone === 'keep' ? ACCENT : ATTENTION, cx, cy, rx, ry;
+      if (item.tile !== undefined && current.tiles && current.tiles[item.tile]) {
+        var tile = current.tiles[item.tile]; cx = tile.home[0]; cy = tile.home[1]; rx = tile.w / 2 + 22; ry = tile.h / 2 + 14;
+      } else if (item.area && current.rect) {
+        var r = current.rect, a = item.area; cx = r.left + (a[0] + a[2] / 2) * r.w; cy = r.top + (a[1] + a[3] / 2) * r.h; rx = (a[2] * r.w) / 2 + 18; ry = (a[3] * r.h) / 2 + 14;
+      } else return;
+      var w = rx * 2 + 20, h = ry * 2 + 20;
+      var e = el({ html: '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" style="overflow:visible"><ellipse cx="' + (w / 2) + '" cy="' + (h / 2) + '" rx="' + rx + '" ry="' + ry + '" fill="none" stroke="' + tone + '" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-8 ' + (w / 2) + ' ' + (h / 2) + ')"/></svg>',
+        css: 'left:' + (cx - w / 2) + 'px;top:' + (cy - h / 2) + 'px;', t0: T, t1: Infinity, fin: 0, fout: 0.25, rise: 0, z: 10,
+        fn: function (t, n) { n.querySelector('ellipse').setAttribute('stroke-dashoffset', String(100 * (1 - ease.out(prog(t, T, 0.45))))); } });
+      e.tile = item.tile;
+      current.marks.push(e);
+      if (item.number !== undefined) {
+        var badge = el({ html: esc(item.number), cls: 'ring-badge', css: 'left:' + (cx + rx * 0.62) + 'px;top:' + (cy - ry * 0.95 - 4) + 'px;background:' + tone + ';', t0: T + 0.3, t1: Infinity, fin: 0, fout: 0.25, rise: 0, z: 11,
+          fn: function (t, n) { n.style.transform = 'scale(' + ease.back(prog(t, T + 0.3, 0.35)) + ')'; } });
+        badge.tile = item.tile;
+        current.marks.push(badge);
+      }
+    }
+    function cycle(item) {
+      var T = item.t0;
+      item.refs.forEach(function (ref, k) {
+        var t0 = T + k * BEAT, r = rectOf(ref), last = k === item.refs.length - 1;
+        var made = picture(ref, t0, 8 + k, [[t0, { cx: r.cx, cy: r.cy, s: k ? 1.03 : 0.96, o: k ? 1 : 0 }], [t0 + 0.3, { cx: r.cx, cy: r.cy, s: 1, o: 1, e: ease.out }]]);
+        made.block.extras.push(function (t, node) { var beat = ((t - t0) / BEAT) % 1; node.style.transform += ' scale(' + (1 + 0.008 * Math.max(0, 1 - beat * 4)) + ')'; });
+        if (k === 0) clear(t0 + 0.3, 0.2);
+        else current.blocks.forEach(function (b) { if (b.t1 > t0) b.t1 = t0 + 0.32; });
+        if (k > 0) current.stamps.forEach(function (e) { if (e.t1 > t0) e.t1 = t0; });
+        current = current && k > 0 ? current : make('picture');
+        current.blocks.push(made.block); current.rect = made.rect;
+        var words2 = item.labels && item.labels[k];
+        if (words2 || (k === 0 && item.time)) current.stamps.push(stamp(k === 0 ? item.time || '' : '', words2 || item.label || '', r.left + 22, r.top + 22, t0 + 0.15, last ? Infinity : t0 + BEAT, 13));
+      });
+    }
+    function flash(item) {
+      if (!current || !current.rect) return;
+      var r = current.rect;
+      el({ cls: 'flash', css: 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.w + 'px;height:' + r.h + 'px;', t0: item.t0, t1: item.t0 + 0.45, fin: 0, fout: 0.4, rise: 0, z: 9 });
+    }
+    function tap(item) {
+      if (!current || !current.rect) return;
+      var r = current.rect, x = r.left + item.at[0] * r.w, y = r.top + item.at[1] * r.h, T = item.t0;
+      el({ cls: 'tap-dot', css: 'left:' + (x - 11) + 'px;top:' + (y - 11) + 'px;', t0: T, t1: T + 1.1, fin: 0.2, fout: 0.3, rise: 0, z: 12,
+        fn: function (t, n) { n.style.transform = 'scale(' + (t >= T + 0.3 && t < T + 0.55 ? 0.75 : 1) + ')'; } });
+      el({ cls: 'tap-ring', css: 'left:' + (x - 40) + 'px;top:' + (y - 40) + 'px;', t0: T + 0.3, t1: T + 1.1, fin: 0, fout: 0, rise: 0, z: 12,
+        fn: function (t, n) { var u = ease.out(prog(t, T + 0.3, 0.8)); n.style.transform = 'scale(' + (0.4 + u * 1.8) + ')'; n.style.opacity = 1 - u; } });
+    }
+    function clip(item) {
+      var T = item.t0, info = film.clips[item.ref.src], r = rectOf(item.ref);
+      clear(T, 0.3);
+      var b = box({ html: '<img alt=""><div class="clip-cursor"></div>', cls: 'pic shadow', w: r.w, h: r.h, t0: T, t1: Infinity, z: 7, keys: [[T, { cx: r.cx, cy: r.cy, s: 1, o: 0 }], [T + 0.4, { cx: r.cx, cy: r.cy, s: 1, o: 1 }]] });
+      var image = b.node.querySelector('img'), dot = b.node.querySelector('.clip-cursor'), shown = -1;
+      b.extras.push(function (t) {
+        var local = t - T, k = 0;
+        while (k + 1 < info.frames.length && info.frames[k + 1].t <= local) k++;
+        if (k !== shown) { shown = k; image.src = info.frames[k].url; pending.push(image.decode().catch(function () {})); }
+        var c = null;
+        for (var i = 0; i < info.cursor.length; i++) if (info.cursor[i].t <= local) c = info.cursor[i];
+        dot.style.display = c ? '' : 'none';
+        if (c) { dot.style.left = (100 * c.x / info.width) + '%'; dot.style.top = (100 * c.y / info.height) + '%'; dot.style.transform = 'scale(' + (c.down ? 0.78 : 1) + ')'; }
+      });
+      current = make('clip');
+      current.blocks.push(b); current.rect = r;
+      var s = label(item, r, T + 0.5);
+      if (s) current.stamps.push(s);
+    }
+
+    // ---------- the film, in order ----------
+    function chapterLabel(c) {
+      el({ html: esc(c.number) + '<span class="line"></span><span class="name">' + esc(c.title) + '</span>', cls: 'chapter', css: 'left:112px;top:58px;', t0: c.t0, t1: c.t1, fin: 0.4, fout: 0.3, rise: 0, z: 25 });
+    }
+    function intro() {
+      var T0 = film.intro.t0, T1 = film.intro.t1;
+      el({ html: esc(film.title), cls: 'title', css: 'left:160px;width:1600px;text-align:center;top:300px;', t0: T0 + 0.3, t1: T1, fin: 0.9, fout: 0.45, rise: 20 });
+      if (film.subtitle) el({ html: esc(film.subtitle), cls: 'subtitle', css: 'left:260px;width:1400px;text-align:center;top:452px;', t0: T0 + BEAT * 3, t1: T1, fin: 0.7, fout: 0.45, rise: 10 });
+      var roles = [['<i style="display:inline-block;width:14px;height:14px;border-radius:50%;background:' + INK + '"></i>', film.people.decider, words.deciderDoes],
+        ['<i style="display:inline-block;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:14px solid var(--md-sys-color-outline)"></i>', film.people.ai, words.aiDoes],
+        ['<i style="display:inline-block;width:14px;height:14px;border-radius:4px;background:' + ACCENT + '"></i>', film.people.recorder, words.recorderDoes]];
+      var R = T0 + BEAT * 6;
+      el({ html: roles.map(function (r) { return '<span class="r" style="display:inline-block;margin:0 38px;opacity:0">' + r[0] + '<span style="margin-left:16px;font:500 26px var(--font);letter-spacing:var(--track-wide);color:' + INK + '">' + esc(r[1]) + '</span><span style="margin-left:14px;font:300 26px var(--font);letter-spacing:var(--track-wide);color:var(--md-sys-color-outline)">' + esc(r[2]) + '</span></span>'; }).join(''),
+        css: 'left:0;width:' + W + 'px;text-align:center;top:640px;', t0: R, t1: T1, fin: 0, fout: 0.45, rise: 0,
+        fn: function (t, n) { n.querySelectorAll('.r').forEach(function (r, i) { var u = ease.out(prog(t, R + i * BEAT, 0.45)); r.style.opacity = u; r.style.transform = 'translateY(' + ((1 - u) * 14) + 'px)'; }); } });
+      if (film.disclosure) el({ html: esc(film.disclosure), cls: 'cap', css: 'left:0;width:' + W + 'px;text-align:center;top:722px;font-size:18px;', t0: T0 + BEAT * 9, t1: T1, fin: 0.5, fout: 0.45, rise: 0 });
+    }
+    function totals() {
+      var T = film.totals.t0, OUT = film.totals.t1, n = film.totals.items.length, pitch = n <= 3 ? 440 : 400;
+      film.totals.items.forEach(function (item, k) {
+        var x = W / 2 + (k - (n - 1) / 2) * pitch, t0 = T + k * S16 * 2;
+        el({ html: '0', cls: 'big', css: 'left:' + (x - 200) + 'px;width:400px;text-align:center;top:300px;' + (k === 0 ? 'color:' + ACCENT : ''), t0: t0, t1: OUT, fin: 0.3, fout: 0.4, rise: 16,
+          fn: function (t, node) { var v = Math.round(item.value * ease.out(prog(t, t0, 0.8))); if (node.textContent !== String(v)) node.textContent = String(v); } });
+        el({ html: esc(item.label), cls: 'label', css: 'left:' + (x - 200) + 'px;width:400px;text-align:center;top:474px;', t0: t0 + 0.15, t1: OUT, fin: 0.4, fout: 0.4, rise: 10 });
+        if (item.caption) el({ html: esc(item.caption), cls: 'cap', css: 'left:' + (x - 200) + 'px;width:400px;text-align:center;top:528px;', t0: t0 + 0.3, t1: OUT, fin: 0.4, fout: 0.4, rise: 8 });
+      });
+      if (film.timeline) el({ html: '<i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + INK + ';margin-right:10px"></i>' + esc(words.legendDecider.replace('{by}', film.people.decider)) + '<i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:' + ACCENT + ';margin:0 10px 0 36px"></i>' + esc(words.legendRecorder.replace('{by}', film.people.recorder)),
+        cls: 'cap', css: 'left:0;width:' + W + 'px;text-align:center;top:' + (TL.y - 92) + 'px;font-size:19px;', t0: T + BEAT * 2, t1: film.end.t1, fin: 0.5, fout: 0.5, rise: 0 });
+    }
+    function ending() {
+      var T = film.end.t0, E = film.end.t1;
+      if (film.closing) el({ html: esc(film.closing), cls: 'closing', css: 'left:160px;width:1600px;text-align:center;top:392px;', t0: T, t1: E, fin: 0.8, fout: 0.6, rise: 14 });
+      el({ html: esc(film.title), css: 'left:0;width:' + W + 'px;text-align:center;top:540px;font:300 40px var(--font-display);letter-spacing:0.04em;color:' + INK + ';', t0: T + 0.7, t1: E, fin: 0.8, fout: 0.6, rise: 10 });
+      if (film.date) el({ html: esc(film.date), cls: 'cap', css: 'left:0;width:' + W + 'px;text-align:center;top:604px;font-size:20px;', t0: T + 1.0, t1: E, fin: 0.8, fout: 0.6, rise: 8 });
+      if (film.disclosure) el({ html: esc(film.disclosure), cls: 'cap', css: 'left:0;width:' + W + 'px;text-align:center;top:652px;font-size:16px;', t0: T + 1.3, t1: E, fin: 0.8, fout: 0.6, rise: 0 });
+    }
+
+    intro();
+    film.chapters.forEach(chapterLabel);
+    film.items.forEach(function (item) {
+      var clocked = item.kind === 'say' || item.kind === 'ai' || item.kind === 'note' || item.kind === 'record';
+      if (item.time && clocked) clock.push([item.t0, item.time]);
+      if (item.kind === 'say') {
+        say(item);
+        if (item.time) marks.push([item.t0, item.time, 'say']);
+        if (item.confirms) confirmLast(item.t0 + 0.18 + Math.min(Array.from(item.text).length / 24, 1.4), item.confirms);
+      } else if (item.kind === 'ai') {
+        ai(item);
+        if (item.open) fly(item.t0 + 0.25, current && current.rect ? current.rect.cx + 260 : MX, current && current.rect ? current.rect.cy + 220 : MY);
+      } else if (item.kind === 'note') {
+        note(item);
+        if (item.status === 'unconfirmed' && item.open !== false) fly(item.t0 + 0.25, current && current.rect ? current.rect.cx + 260 : MX, current && current.rect ? current.rect.cy + 220 : MY);
+      }
+      else if (item.kind === 'show') show(item);
+      else if (item.kind === 'grid') grid(item);
+      else if (item.kind === 'flip') flip(item);
+      else if (item.kind === 'mark') ring(item);
+      else if (item.kind === 'cycle') cycle(item);
+      else if (item.kind === 'flash') flash(item);
+      else if (item.kind === 'tap') tap(item);
+      else if (item.kind === 'clip') clip(item);
+      (item.records || []).forEach(function (n, k) {
+        var at = item.t0 + (item.kind === 'record' ? 0 : 0.5) + k * 0.15;
+        records.push([at, n]);
+        if (item.time) marks.push([at, item.time, 'record']);
+      });
+    });
+    clear(film.totals.t0, 0.4);
+    chat.forEach(function (m) { if (m.e.t1 === Infinity) m.e.t1 = film.totals.t0; });
+    hud(film.chapters.length ? film.chapters[0].t0 : 0, film.totals.t0);
+    timeline(film.intro.t1 - BEAT, film.end.t1 - 0.4);
+    totals();
+    ending();
+    els.forEach(function (e) { if (e.t1 === Infinity) e.t1 = END; });
+
+    // ---------- drawing a moment, and playing ----------
+    var rendering = /(^|[#&])render\b/.test(location.hash);
+    if (rendering) document.body.setAttribute('data-render', '');
+    function seek(t) {
+      pending = [];
+      for (var i = 0; i < els.length; i++) update(els[i], t);
+      return pending.length ? Promise.all(pending).then(function () { return t; }) : t;
+    }
+    function fit() {
+      var k = rendering ? 1 : Math.min(window.innerWidth / W, window.innerHeight / H);
+      stage.style.transform = 'scale(' + k + ')';
+      stage.style.left = rendering ? '0' : Math.round((window.innerWidth - W * k) / 2) + 'px';
+      stage.style.top = rendering ? '0' : Math.round((window.innerHeight - H * k) / 2) + 'px';
+    }
+    window.__film = { ready: false, seek: seek, seconds: END, fps: FPS };
+    var loads = Array.prototype.map.call(document.images, function (image) { return image.complete ? image.decode().catch(function () {}) : new Promise(function (done) { image.onload = image.onerror = done; }); });
+    Object.keys(film.images).forEach(function (key) { var image = new Image(); image.src = film.images[key].url; loads.push(image.decode().catch(function () {})); });
+    // Messages are measured once, so that any moment can be drawn first.
+    function measure() {
+      chat.forEach(function (m) { var n = m.e.node; n.style.display = ''; n.style.visibility = 'hidden'; m.h = n.offsetHeight; n.style.visibility = ''; n.style.display = 'none'; });
+    }
+    Promise.all([document.fonts.ready].concat(loads)).then(function () {
+      measure();
+      fit();
+      window.addEventListener('resize', fit);
+      var at = location.hash.match(/t=([\d.]+)/), start = at ? +at[1] : 0;
+      Promise.resolve(seek(start)).then(function () {
+        window.__film.ready = true;
+        if (rendering || at) return;
+        play(start);
+      });
+    });
+    var playing = false, origin = 0, from = 0, frame = null;
+    function play(t) {
+      from = t; origin = performance.now(); playing = true;
+      cancelAnimationFrame(frame);
+      (function tick() {
+        var now = from + (performance.now() - origin) / 1000;
+        if (now >= END) { seek(END - 1 / FPS); playing = false; return; }
+        seek(now);
+        frame = requestAnimationFrame(tick);
+      })();
+    }
+    var keys = document.getElementById('keys');
+    keys.textContent = words.keys;
+    document.addEventListener('keydown', function (event) {
+      var now = playing ? from + (performance.now() - origin) / 1000 : from;
+      if (event.key === ' ') { event.preventDefault(); if (playing) { playing = false; cancelAnimationFrame(frame); from = now; } else play(now); }
+      else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { var t = clamp(now + (event.key === 'ArrowRight' ? 5 : -5), 0, END - 0.01); if (playing) play(t); else { from = t; seek(t); } }
+      else if (event.key === 'Home') play(0);
+    });
+  })();
+</script>
+</body>
+</html>

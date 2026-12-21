@@ -75,7 +75,7 @@ From `anti-ai-style` (tell IDs kept), `design-system-governance`, the token chec
 | ID | Problem | Impact on users | Recommendation | Change scope | Where | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | P1-<n> | <e.g. 23 hex colors written directly in screens> | <colors drift between screens; dark mode cannot work> | <replace with --md-sys-* roles from the Token Plan> | UI-only | <files> | token check |
-| P1-<n> | <e.g. on the cart every figure has the same size and weight> | <users cannot find how much more gets them free shipping, the answer they came for> | <make the free-shipping gap the lead figure, as the recorded signature says> | UI-only | <screen> | V1 One lead |
+| P1-<n> | <e.g. on the holdings screen every figure has the same size and weight> | <users cannot find this month's dividend, the answer they came for> | <make the month's dividend the lead figure, as the recorded signature says> | UI-only | <screen> | V1 One lead |
 
 ## Open Questions
 
@@ -98,7 +98,7 @@ For the designer: <n findings need the designer's decision (list the IDs). `desi
 
 ## Limits
 
-<What was not checked: states that could not be reached, screens not rendered, platforms not run, flows behind sign-in. When the screens could not be rendered, say that the visual craft checks (V1–V14) were not run, and why. For motion, say how far it was checked: seen frame by frame, seen only at its end state, or, when the product could not be run, not seen playing, with the checks that were made from source. When `DESIGN_DIRECTION.md` records no design principles, say that the design principle check did not apply.>
+<What was not checked: states that could not be reached, screens not rendered, platforms not run, flows behind sign-in. When the screens could not be rendered, say that the visual craft checks (V1–V15) were not run, and why. For motion, say how far it was checked: seen frame by frame, seen only at its end state, or, when the product could not be run, not seen playing, with the checks that were made from source. When `DESIGN_DIRECTION.md` records no design principles, say that the design principle check did not apply.>
 ```
 
 The reference question in Next Step is asked at hand-back, after the report is written. It is not one of the review's three confirmation questions and does not delay the report.
@@ -119,16 +119,16 @@ The Basis column says why the finding is a problem beyond one person's taste. Na
 
 | Basis | Example |
 | --- | --- |
-| Depth threshold | Core task: 3 steps, the threshold is 2 (Home → Settings → Add address) |
+| Depth threshold | Core task: 3 steps, the threshold is 2 (Home → Settings → Add stock) |
 | Wayfinding check | Wayfinding check 4, next step from end states ([experience-review.md](experience-review.md)) |
 | Recorded direction | `DESIGN_DIRECTION.md` › Density Profile: compact, but this list uses 24px row padding |
 | Token check | 23 literal colors in screens; the Token Plan defines `--md-sys-color-*` roles |
 | `anti-ai-style` | Tell ID and its rule |
-| Design principle | `Principle 2 寧可多一步，不要猜`: removing an item from the cart happens at once with no confirmation ([design-principles.md](design-principles.md) › Principles In Review). Say what on the screen goes against it; when the principle is `unconfirmed`, say so and rank the finding P2 |
+| Design principle | `Principle 2 寧可多一步，不要猜`: removing a holding happens at once with no confirmation ([design-principles.md](design-principles.md) › Principles In Review). Say what on the screen goes against it; when the principle is `unconfirmed`, say so and rank the finding P2 |
 | Craft check | `V5 Alignment`: the price column is left-aligned and decimals do not line up ([visual-craft.md](visual-craft.md) › The Craft Checklist). Name the element that fails |
 | Motion check | `MO8 Reduced motion`: the add sheet still slides its full height with reduce-motion on ([motion-design.md](motion-design.md) › The Motion Checklist). Name the element or the change that fails |
 | PM reference or research | The convention, with the reference or source link from `PRODUCT_BRIEF.md` |
-| Persona walkthrough | Persona walkthrough: 小美, task 1 (use a coupon), step 3: gave up on the settings screen ([persona-walkthrough.md](persona-walkthrough.md)) |
+| Persona walkthrough | Persona walkthrough: 小美, task 1 (add a stock), step 3: gave up on the settings screen ([persona-walkthrough.md](persona-walkthrough.md)) |
 
 Visual and token findings keep their Source column, which names the same thing. A finding without any of these is a suggestion: say so in the Basis cell and rank it P2.
 

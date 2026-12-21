@@ -53,7 +53,11 @@ Limit: 25,000 characters
 | The instruction block is to be written or refreshed, or the person asks about it. Not for a missing block when the log holds `Instruction block: declined` | proactive-use.md › The Block In The Instruction Files |
 | The status check's `due` lists `component-guide` or `component-guide-behind`, or UI is composed before the documents exist in a project with a component library | component-library.md › Finding The Library; component-library.md › Learning The Library; component-library.md › Keeping It Current |
 | The person asks to look for inspiration or for how other products do it (找靈感, 參考別人怎麼做, Mobbin, Pinterest) | inspiration-research.md |
+| In a project with a brief, the request asks for a redesign, or would change the concept, the audience or purpose, or three or more design decisions | redesign.md › Is It A Redesign |
+| The status check lists `redesign-pass`, or a convention recorded before the `Redesign:` date disagrees with the new direction | redesign.md › Going Through The Earlier Rules; redesign.md › Before The Pass Is Done |
+| `EXPERIENCE_MAP.md` › Transition holds an aid past its end, or an aid is to be built or removed | redesign.md › Temporary Aids |
 | A Reason is written from someone's plain words and the design term for it is not clear | design-terms.md |
+| `DESIGN_DIRECTION.md` › Reference Screen names no screenshots and the PM agreed to make one, or a reference screen is to be replaced | design-direction.md › The Reference Screen |
 
 ## discover
 
@@ -69,6 +73,7 @@ Includes: Every Mode
 
 | When | Read |
 | --- | --- |
+| The brief already exists and the PM chose a redesign | redesign.md |
 | The brief is confirmed and the direction step starts | list: direction |
 | The direction is chosen and the experience map step starts | list: map |
 
@@ -76,7 +81,7 @@ Includes: Every Mode
 
 Step 4 of Discover, and any later request that drafts or redrafts the direction: candidates, principles, typefaces, motion character, tokens, colors.
 
-Limit: 128,000 characters
+Limit: 133,500 characters
 Includes: Every Mode
 
 - design-direction.md
@@ -86,6 +91,7 @@ Includes: Every Mode
 - design-principles.md › Confirming
 - visual-craft.md › Feeling Words Into Moves
 - visual-craft.md › Concept And Signature
+- visual-craft.md › The Craft Checklist
 - visual-craft.md › Craft Moves
 - typeface-plan.md
 - motion-design.md › What Motion Is For
@@ -139,7 +145,7 @@ No cases of its own.
 
 ## build
 
-Limit: 90,000 characters
+Limit: 92,000 characters
 Includes: Every Mode
 
 - build-rules.md › The Reply
@@ -164,6 +170,7 @@ Includes: Every Mode
 
 | When | Read |
 | --- | --- |
+| Design evidence exists or comparison is requested | acceptance.md |
 | A token has to be added, or a token's value changed | md3-token-method.md › Changing Tokens While Building |
 | The project has no token system | md3-token-method.md |
 | No design principles are recorded | design-principles.md › Without Recorded Principles |
@@ -202,6 +209,7 @@ Includes: Every Mode
 
 | When | Read |
 | --- | --- |
+| Design evidence exists or comparison is requested | acceptance.md |
 | The PM chose a persona walkthrough | persona-walkthrough.md |
 | `anti-ai-style` is not installed | visual-craft.md › Baseline Rules |
 | No design principles are recorded | design-principles.md › Without Recorded Principles |
@@ -211,7 +219,7 @@ Includes: Every Mode
 
 ## fix
 
-Limit: 70,000 characters
+Limit: 72,000 characters
 Includes: Every Mode
 
 - review-report-template.md › Change Scope
@@ -233,6 +241,7 @@ Includes: Every Mode
 
 | When | Read |
 | --- | --- |
+| Design evidence exists or comparison is requested | acceptance.md |
 | A selected finding came from a persona walkthrough | persona-walkthrough.md › After A Fix |
 | The decisions come from a designer check page | designer-check.md › Record |
 | A fix builds or changes motion | motion-design.md › Patterns; motion-design.md › Craft Rules; motion-design.md › Reduced Motion And Safety; motion-design.md › Building It |
@@ -284,19 +293,21 @@ Includes: Every Mode
 
 ## story
 
-Limit: 41,000 characters
+Limit: 39,000 characters
 Includes: Every Mode
 
 - story.md › Making A Story
-- story.md › The Product's Style
-- story.md › The Film
+- story.md › The Project's Look
 - screen-history.md › Reading The History
 
 | When | Read |
 | --- | --- |
 | No snapshot of the subject is kept, or the snapshots start later than the feature did | story.md › Without Snapshots |
 | The older screens are to be rebuilt from git | screen-history.md › Keeping A Snapshot |
-| A video or pictures of the slides are asked for, or the offer of a video is accepted | story.md › The Video |
+| A video is asked for, or the offer of a video is accepted | story.md › The Video; story-film.md › The Format; story-film.md › Making The Film; story-film.md › Writing The Film; story-film.md › Rendering |
+| Pictures or a recording of the slides themselves are asked for | story.md › The Video |
+| The film is to show the product as it runs today | story-film.md › A Clip Of The Product |
+| Existing story.mjs project or original player requested | story-legacy.md |
 
 ## question
 

@@ -3,7 +3,7 @@
 // product-design/history/ and the log entries of their dates into a story file, builds one
 // self-contained page to present from, in the product's own colors, type, shape, and motion, and
 // photographs that page or films it. What goes into a story, and how its sentences are written, is
-// in references/story.md; this script does the mechanical part.
+// in references/story-legacy.md; this script does the mechanical part.
 //
 //   node story.mjs draft <project root> (--feature "<name>" | --screen "<name>") [--state "<state>"] [--name <slug>] [--log]
 //   node story.mjs build <project root> <story.json>
@@ -1881,7 +1881,7 @@ const excerpt = (text) => {
 
 // What draft found of the product's style, in one line, and the fonts the page cannot carry.
 function formatStyle(result) {
-  if (!result.style) return ["style: no --md-sys-* tokens were found in the project's style sheets; fill style from DESIGN_DIRECTION.md › Material Design 3 Token Plan, or leave it out for a neutral page (story.md › The Product's Style)"];
+  if (!result.style) return ["style: no --md-sys-* tokens were found in the project's style sheets; fill style from DESIGN_DIRECTION.md › Material Design 3 Token Plan, or leave it out for a neutral page (story-legacy.md › The Product's Style)"];
   const style = result.style;
   const schemes = ["light", "dark"].filter((scheme) => style[scheme]);
   const parts = [`${schemes.join(" and ")} colors`];
@@ -1924,7 +1924,7 @@ function formatDraft(result) {
     }
   }
   if (result.long) lines.push(`long: ${result.steps.length} steps; a talk holds about ${LONG_STORY}, so leave out the steps a viewer would not notice`);
-  lines.push(`next: fill title, subtitle, why, decidedBy, status, now, and open${result.fromLog > 0 ? ", and the headline of each step without a picture," : ""} in that file from the entries above; said and saidBy where an entry keeps a person's own words, and at, basis, options, and convention where the documents give them; then run build (story.md › Writing The Story)`);
+  lines.push(`next: fill title, subtitle, why, decidedBy, status, now, and open${result.fromLog > 0 ? ", and the headline of each step without a picture," : ""} in that file from the entries above; said and saidBy where an entry keeps a person's own words, and at, basis, options, and convention where the documents give them; then run build (story-legacy.md › Writing The Story)`);
   return lines.join("\n");
 }
 

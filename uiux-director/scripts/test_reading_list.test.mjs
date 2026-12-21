@@ -281,7 +281,7 @@ test("check: an entry that names nothing, a list that does not exist, and a miss
 
 // ---------- The skill's own list ----------
 
-test("the skill: a build prints what a build needs, within 90,000 characters", () => {
+test("the skill: a build prints what a build needs, within 92,000 characters", () => {
   const skill = loadSkill();
   const result = collect(skill, "build");
   const names = labels(result);
@@ -290,8 +290,8 @@ test("the skill: a build prints what a build needs, within 90,000 characters", (
   const out = format(skill, "build", [], SCRIPT);
   assert.ok(out.includes("\n## The Reply\n") && out.includes("\n## The Craft Checklist\n"));
   assert.ok(!out.includes("\n## Candidate Directions And The Comparison Page\n") && !out.includes("\n## First Touch\n"));
-  assert.ok(result.characters <= 90000, `build holds ${result.characters} characters`);
-  assert.equal(skill.lists.find((list) => list.name === "build").limit, 90000);
+  assert.ok(result.characters <= 92000, `build holds ${result.characters} characters`);
+  assert.equal(skill.lists.find((list) => list.name === "build").limit, 92000);
 });
 
 test("the skill: fix after build repeats nothing and still prints what only fix needs", () => {

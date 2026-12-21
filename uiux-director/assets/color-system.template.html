@@ -19,7 +19,7 @@ How to fill:
 - Color vision: every entry in cvd. A pair that is not clear says which non-color cue the product uses.
 - Preview: the .preview--light and .preview--dark blocks hold the role values from themes.light.roles and themes.dark.roles; the preview markup uses only var(--md-sys-color-*). Replace the sample screen with the product's core-task screen when it differs.
 - Leave out the dark column, the dark contrast table, and the dark preview when DESIGN_DIRECTION.md records no dark theme.
-- No external resources. The values below are a sample for a shopping cart (primary #1f3a68, sale #c62828, in-stock #1b7a3a), produced by the script. Replace all of them.
+- No external resources. The values below are a sample for a stock watchlist (primary #1f3a68, price-rise #c62828, price-fall #1b7a3a), produced by the script. Replace all of them.
 -->
 <style>
   :root {
@@ -154,14 +154,14 @@ How to fill:
     --md-sys-color-inverse-primary: #b3c5fe;
     --md-sys-color-scrim: #000000;
     --md-sys-color-shadow: #000000;
-    --md-sys-color-sale: #ba1920;
-    --md-sys-color-on-sale: #ffffff;
-    --md-sys-color-sale-container: #ffdad4;
-    --md-sys-color-on-sale-container: #3b0a00;
-    --md-sys-color-in-stock: #026d2f;
-    --md-sys-color-on-in-stock: #ffffff;
-    --md-sys-color-in-stock-container: #9df6ac;
-    --md-sys-color-on-in-stock-container: #002105;
+    --md-sys-color-price-rise: #ba1920;
+    --md-sys-color-on-price-rise: #ffffff;
+    --md-sys-color-price-rise-container: #ffdad4;
+    --md-sys-color-on-price-rise-container: #3b0a00;
+    --md-sys-color-price-fall: #026d2f;
+    --md-sys-color-on-price-fall: #ffffff;
+    --md-sys-color-price-fall-container: #9df6ac;
+    --md-sys-color-on-price-fall-container: #002105;
   }
   .preview--dark {
     --md-sys-color-primary: #b3c5fe;
@@ -198,14 +198,14 @@ How to fill:
     --md-sys-color-inverse-primary: #485d8f;
     --md-sys-color-scrim: #000000;
     --md-sys-color-shadow: #000000;
-    --md-sys-color-sale: #ffb4a8;
-    --md-sys-color-on-sale: #690007;
-    --md-sys-color-sale-container: #930012;
-    --md-sys-color-on-sale-container: #ffdad4;
-    --md-sys-color-in-stock: #81da92;
-    --md-sys-color-on-in-stock: #003915;
-    --md-sys-color-in-stock-container: #005321;
-    --md-sys-color-on-in-stock-container: #9df6ac;
+    --md-sys-color-price-rise: #ffb4a8;
+    --md-sys-color-on-price-rise: #690007;
+    --md-sys-color-price-rise-container: #930012;
+    --md-sys-color-on-price-rise-container: #ffdad4;
+    --md-sys-color-price-fall: #81da92;
+    --md-sys-color-on-price-fall: #003915;
+    --md-sys-color-price-fall-container: #005321;
+    --md-sys-color-on-price-fall-container: #9df6ac;
   }
   .preview-label { margin: 0 0 6px; color: var(--page-muted); font-size: 13px; font-weight: 600; }
   .demo {
@@ -228,8 +228,8 @@ How to fill:
   .demo-name { font-weight: 600; }
   .demo-sub { color: var(--md-sys-color-on-surface-variant); font-size: 13px; }
   .demo-price { text-align: right; font-weight: 600; }
-  .demo-sale { color: var(--md-sys-color-sale); text-align: right; font-size: 13px; }
-  .demo-instock { color: var(--md-sys-color-in-stock); text-align: right; font-size: 13px; }
+  .demo-up { color: var(--md-sys-color-price-rise); text-align: right; font-size: 13px; }
+  .demo-down { color: var(--md-sys-color-price-fall); text-align: right; font-size: 13px; }
   .demo-error { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); font-size: 13px; }
   .demo-input { margin-bottom: 12px; padding: 8px 12px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--md-sys-color-outline); color: var(--md-sys-color-on-surface-variant); font-size: 14px; }
   .demo-actions { display: flex; gap: 8px; }
@@ -252,7 +252,7 @@ How to fill:
     <p class="eyebrow">產品名稱 · 色彩系統</p>
     <h1>色彩系統</h1>
     <dl class="meta">
-      <dt>依據</dt><dd>DESIGN_DIRECTION.md（2026-12-02 確認的「一眼對帳」方向）</dd>
+      <dt>依據</dt><dd>DESIGN_DIRECTION.md（2026-12-02 確認的「盤中速覽」方向）</dd>
       <dt>色階來源</dt><dd>uiux-director color-check.mjs（以 CIELAB LCh 近似 HCT：tone 精確，色相與彩度可能和 Material Theme Builder 略有差異）</dd>
       <dt>深色模式</dt><dd>有規劃</dd>
       <dt>產生日期</dt><dd>2026-12-02</dd>
@@ -275,9 +275,9 @@ How to fill:
       <div class="panel key">
         <span class="key-swatch key-swatch--pair"><span style="background: #c62828"></span><span style="background: #1b7a3a"></span></span>
         <div>
-          <h3>特價與庫存色 <code>#c62828</code> ／ <code>#1b7a3a</code></h3>
-          <p>來源：台灣購物網站慣例用紅色標特價（紅色在這裡代表優惠，不是錯誤），綠色標有貨；用延伸角色 sale、in-stock，不挪用 error。</p>
-          <p>紅綠在色盲下分不出來，所以特價一定寫出「特價」並畫掉原價，有貨一定寫出「有貨」。</p>
+          <h3>漲跌色 <code>#c62828</code> ／ <code>#1b7a3a</code></h3>
+          <p>來源：台股慣例紅漲綠跌，與歐美相反；用延伸角色 price-rise、price-fall，不挪用 error。</p>
+          <p>紅綠在色盲下分不出來，所以價格旁一定加 ▲ ▼ 與正負號。</p>
         </div>
       </div>
     </div>
@@ -396,7 +396,7 @@ How to fill:
         </ol>
       </div>
       <div class="palette">
-        <p class="palette-name">sale（特價，延伸色）<span class="palette-meta">色相 33.8° · 彩度 72.5 · 來源 #c62828</span></p>
+        <p class="palette-name">price-rise（上漲，延伸色）<span class="palette-meta">色相 33.8° · 彩度 72.5 · 來源 #c62828</span></p>
         <ol class="tones">
           <li class="tone" style="background: #000000; color: #ffffff"><span class="tone-num">0</span><span class="tone-hex">#000000</span></li>
           <li class="tone" style="background: #3b0a00; color: #ffffff"><span class="tone-num">10</span><span class="tone-hex">#3b0a00</span></li>
@@ -414,7 +414,7 @@ How to fill:
         </ol>
       </div>
       <div class="palette">
-        <p class="palette-name">in-stock（有貨，延伸色）<span class="palette-meta">色相 146.7° · 彩度 49.9 · 來源 #1b7a3a</span></p>
+        <p class="palette-name">price-fall（下跌，延伸色）<span class="palette-meta">色相 146.7° · 彩度 49.9 · 來源 #1b7a3a</span></p>
         <ol class="tones">
           <li class="tone" style="background: #000000; color: #ffffff"><span class="tone-num">0</span><span class="tone-hex">#000000</span></li>
           <li class="tone" style="background: #002105; color: #ffffff"><span class="tone-num">10</span><span class="tone-hex">#002105</span></li>
@@ -456,8 +456,8 @@ How to fill:
           <tr><td><code>outline-variant</code></td><td><span class="role-swatch" style="background: #c3c6d5"></span><code>#c3c6d5</code></td><td><span class="role-swatch" style="background: #434653"></span><code>#434653</code></td><td>分隔線（裝飾，不要求對比）</td></tr>
           <tr><td><code>error</code></td><td><span class="role-swatch" style="background: #b4271f"></span><code>#b4271f</code></td><td><span class="role-swatch" style="background: #ffb4a5"></span><code>#ffb4a5</code></td><td>錯誤</td></tr>
           <tr><td><code>error-container</code></td><td><span class="role-swatch" style="background: #ffdad3"></span><code>#ffdad3</code></td><td><span class="role-swatch" style="background: #93000b"></span><code>#93000b</code></td><td>錯誤訊息底色</td></tr>
-          <tr><td><code>sale</code></td><td><span class="role-swatch" style="background: #ba1920"></span><code>#ba1920</code></td><td><span class="role-swatch" style="background: #ffb4a8"></span><code>#ffb4a8</code></td><td>特價（台灣購物慣例：紅）</td></tr>
-          <tr><td><code>in-stock</code></td><td><span class="role-swatch" style="background: #026d2f"></span><code>#026d2f</code></td><td><span class="role-swatch" style="background: #81da92"></span><code>#81da92</code></td><td>有貨（綠）</td></tr>
+          <tr><td><code>price-rise</code></td><td><span class="role-swatch" style="background: #ba1920"></span><code>#ba1920</code></td><td><span class="role-swatch" style="background: #ffb4a8"></span><code>#ffb4a8</code></td><td>上漲（台股慣例：紅）</td></tr>
+          <tr><td><code>price-fall</code></td><td><span class="role-swatch" style="background: #026d2f"></span><code>#026d2f</code></td><td><span class="role-swatch" style="background: #81da92"></span><code>#81da92</code></td><td>下跌（台股慣例：綠）</td></tr>
         </tbody>
       </table>
     </div>
@@ -481,10 +481,10 @@ How to fill:
           <tr><td><span class="sample" style="background: #ffd8ed; color: #330c26">Aa 文字</span></td><td><code>on-tertiary-container</code></td><td><code>tertiary-container</code></td><td class="num">13.34:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
           <tr><td><span class="sample" style="background: #b4271f; color: #ffffff">Aa 文字</span></td><td><code>on-error</code></td><td><code>error</code></td><td class="num">6.46:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
           <tr><td><span class="sample" style="background: #ffdad3; color: #380c00">Aa 文字</span></td><td><code>on-error-container</code></td><td><code>error-container</code></td><td class="num">13.29:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
-          <tr><td><span class="sample" style="background: #ba1920; color: #ffffff">Aa 文字</span></td><td><code>on-sale</code></td><td><code>sale</code></td><td class="num">6.47:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
-          <tr><td><span class="sample" style="background: #ffdad4; color: #3b0a00">Aa 文字</span></td><td><code>on-sale-container</code></td><td><code>sale-container</code></td><td class="num">13.2:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
-          <tr><td><span class="sample" style="background: #026d2f; color: #ffffff">Aa 文字</span></td><td><code>on-in-stock</code></td><td><code>in-stock</code></td><td class="num">6.5:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
-          <tr><td><span class="sample" style="background: #9df6ac; color: #002105">Aa 文字</span></td><td><code>on-in-stock-container</code></td><td><code>in-stock-container</code></td><td class="num">13.29:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #ba1920; color: #ffffff">Aa 文字</span></td><td><code>on-price-rise</code></td><td><code>price-rise</code></td><td class="num">6.47:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #ffdad4; color: #3b0a00">Aa 文字</span></td><td><code>on-price-rise-container</code></td><td><code>price-rise-container</code></td><td class="num">13.2:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #026d2f; color: #ffffff">Aa 文字</span></td><td><code>on-price-fall</code></td><td><code>price-fall</code></td><td class="num">6.5:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #9df6ac; color: #002105">Aa 文字</span></td><td><code>on-price-fall-container</code></td><td><code>price-fall-container</code></td><td class="num">13.29:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
           <tr><td><span class="sample" style="background: #f8f9ff; color: #191b23">Aa 文字</span></td><td><code>on-surface</code></td><td><code>surface</code></td><td class="num">16.35:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
           <tr><td><span class="sample" style="background: #ffffff; color: #191b23">Aa 文字</span></td><td><code>on-surface</code></td><td><code>surface-container-lowest</code></td><td class="num">17.18:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
           <tr><td><span class="sample" style="background: #f1f3ff; color: #191b23">Aa 文字</span></td><td><code>on-surface</code></td><td><code>surface-container-low</code></td><td class="num">15.55:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
@@ -495,8 +495,8 @@ How to fill:
           <tr><td><span class="sample" style="background: #dfe2ed; color: #434653">Aa 文字</span></td><td><code>on-surface-variant</code></td><td><code>surface-container-highest</code></td><td class="num">7.25:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
           <tr><td><span class="sample" style="background: #2e3039; color: #eef0fc">Aa 文字</span></td><td><code>inverse-on-surface</code></td><td><code>inverse-surface</code></td><td class="num">11.58:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
           <tr><td><span class="sample" style="background: #f8f9ff; color: #485d8f">Aa 文字</span></td><td><code>primary</code></td><td><code>surface</code></td><td class="num">6.17:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
-          <tr><td><span class="sample" style="background: #f8f9ff; color: #ba1920">Aa 文字</span></td><td><code>sale</code></td><td><code>surface</code></td><td class="num">6.15:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
-          <tr><td><span class="sample" style="background: #f8f9ff; color: #026d2f">Aa 文字</span></td><td><code>in-stock</code></td><td><code>surface</code></td><td class="num">6.19:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #f8f9ff; color: #ba1920">Aa 文字</span></td><td><code>price-rise</code></td><td><code>surface</code></td><td class="num">6.15:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #f8f9ff; color: #026d2f">Aa 文字</span></td><td><code>price-fall</code></td><td><code>surface</code></td><td class="num">6.19:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
           <tr><td><span class="sample" style="background: #f8f9ff; color: #737784">Aa 文字</span></td><td><code>outline</code></td><td><code>surface</code></td><td class="num">4.25:1</td><td>3:1 非文字</td><td><span class="tag tag--pass">通過</span></td></tr>
             </tbody>
           </table>
@@ -516,10 +516,10 @@ How to fill:
           <tr><td><span class="sample" style="background: #643953; color: #ffd8ed">Aa 文字</span></td><td><code>on-tertiary-container</code></td><td><code>tertiary-container</code></td><td class="num">7.24:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
           <tr><td><span class="sample" style="background: #ffb4a5; color: #690000">Aa 文字</span></td><td><code>on-error</code></td><td><code>error</code></td><td class="num">7.7:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
           <tr><td><span class="sample" style="background: #93000b; color: #ffdad3">Aa 文字</span></td><td><code>on-error-container</code></td><td><code>error-container</code></td><td class="num">7.22:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
-          <tr><td><span class="sample" style="background: #ffb4a8; color: #690007">Aa 文字</span></td><td><code>on-sale</code></td><td><code>sale</code></td><td class="num">7.7:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
-          <tr><td><span class="sample" style="background: #930012; color: #ffdad4">Aa 文字</span></td><td><code>on-sale-container</code></td><td><code>sale-container</code></td><td class="num">7.22:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
-          <tr><td><span class="sample" style="background: #81da92; color: #003915">Aa 文字</span></td><td><code>on-in-stock</code></td><td><code>in-stock</code></td><td class="num">7.75:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
-          <tr><td><span class="sample" style="background: #005321; color: #9df6ac">Aa 文字</span></td><td><code>on-in-stock-container</code></td><td><code>in-stock-container</code></td><td class="num">7.18:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #ffb4a8; color: #690007">Aa 文字</span></td><td><code>on-price-rise</code></td><td><code>price-rise</code></td><td class="num">7.7:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #930012; color: #ffdad4">Aa 文字</span></td><td><code>on-price-rise-container</code></td><td><code>price-rise-container</code></td><td class="num">7.22:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #81da92; color: #003915">Aa 文字</span></td><td><code>on-price-fall</code></td><td><code>price-fall</code></td><td class="num">7.75:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #005321; color: #9df6ac">Aa 文字</span></td><td><code>on-price-fall-container</code></td><td><code>price-fall-container</code></td><td class="num">7.18:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
           <tr><td><span class="sample" style="background: #11131b; color: #dfe2ed">Aa 文字</span></td><td><code>on-surface</code></td><td><code>surface</code></td><td class="num">14.34:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
           <tr><td><span class="sample" style="background: #0b0e17; color: #dfe2ed">Aa 文字</span></td><td><code>on-surface</code></td><td><code>surface-container-lowest</code></td><td class="num">14.91:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
           <tr><td><span class="sample" style="background: #191b23; color: #dfe2ed">Aa 文字</span></td><td><code>on-surface</code></td><td><code>surface-container-low</code></td><td class="num">13.28:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
@@ -530,8 +530,8 @@ How to fill:
           <tr><td><span class="sample" style="background: #32343d; color: #c3c6d5">Aa 文字</span></td><td><code>on-surface-variant</code></td><td><code>surface-container-highest</code></td><td class="num">7.29:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
           <tr><td><span class="sample" style="background: #dfe2ed; color: #2e3039">Aa 文字</span></td><td><code>inverse-on-surface</code></td><td><code>inverse-surface</code></td><td class="num">10.16:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
           <tr><td><span class="sample" style="background: #11131b; color: #b3c5fe">Aa 文字</span></td><td><code>primary</code></td><td><code>surface</code></td><td class="num">10.89:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
-          <tr><td><span class="sample" style="background: #11131b; color: #ffb4a8">Aa 文字</span></td><td><code>sale</code></td><td><code>surface</code></td><td class="num">10.9:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
-          <tr><td><span class="sample" style="background: #11131b; color: #81da92">Aa 文字</span></td><td><code>in-stock</code></td><td><code>surface</code></td><td class="num">10.93:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #11131b; color: #ffb4a8">Aa 文字</span></td><td><code>price-rise</code></td><td><code>surface</code></td><td class="num">10.9:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
+          <tr><td><span class="sample" style="background: #11131b; color: #81da92">Aa 文字</span></td><td><code>price-fall</code></td><td><code>surface</code></td><td class="num">10.93:1</td><td>4.5:1 文字</td><td><span class="tag tag--pass">通過</span></td></tr>
           <tr><td><span class="sample" style="background: #11131b; color: #8d909e">Aa 文字</span></td><td><code>outline</code></td><td><code>surface</code></td><td class="num">5.84:1</td><td>3:1 非文字</td><td><span class="tag tag--pass">通過</span></td></tr>
             </tbody>
           </table>
@@ -545,7 +545,7 @@ How to fill:
     <p class="section-note">模擬紅色盲、綠色盲、藍色盲看到的樣子，比較兩個顏色的色差（CIEDE2000）：20 以上分得出來，10 到 20 勉強，10 以下分不出來。這是常用的經驗值。</p>
     <div class="panel">
       <div class="cvd-row">
-        <p class="cvd-title">淺色：sale ／ in-stock　<span class="tag tag--fail">分不出來</span></p>
+        <p class="cvd-title">淺色：price-rise ／ price-fall　<span class="tag tag--fail">分不出來</span></p>
         <div class="cvd-grid">
           <div class="cvd-cell"><p class="cvd-label">一般視覺</p><div class="cvd-pair"><span style="background: #ba1920"></span><span style="background: #026d2f"></span></div><p class="cvd-delta">色差 64.2</p><span class="tag tag--pass">分得出來</span></div>
           <div class="cvd-cell"><p class="cvd-label">紅色盲</p><div class="cvd-pair"><span style="background: #51481e"></span><span style="background: #6e6229"></span></div><p class="cvd-delta">色差 9.7</p><span class="tag tag--fail">分不出來</span></div>
@@ -554,7 +554,7 @@ How to fill:
         </div>
       </div>
       <div class="cvd-row">
-        <p class="cvd-title">深色：sale ／ in-stock　<span class="tag tag--fail">分不出來</span></p>
+        <p class="cvd-title">深色：price-rise ／ price-fall　<span class="tag tag--fail">分不出來</span></p>
         <div class="cvd-grid">
           <div class="cvd-cell"><p class="cvd-label">一般視覺</p><div class="cvd-pair"><span style="background: #ffb4a8"></span><span style="background: #81da92"></span></div><p class="cvd-delta">色差 48.5</p><span class="tag tag--pass">分得出來</span></div>
           <div class="cvd-cell"><p class="cvd-label">紅色盲</p><div class="cvd-pair"><span style="background: #c4bea7"></span><span style="background: #dccc8d"></span></div><p class="cvd-delta">色差 11</p><span class="tag tag--weak">勉強</span></div>
@@ -562,7 +562,7 @@ How to fill:
           <div class="cvd-cell"><p class="cvd-label">藍色盲</p><div class="cvd-pair"><span style="background: #ffaab1"></span><span style="background: #73d7c7"></span></div><p class="cvd-delta">色差 50</p><span class="tag tag--pass">分得出來</span></div>
         </div>
       </div>
-      <p class="cue">非顏色線索：特價寫出「特價」並畫掉原價，有貨寫出「有貨」，不只靠紅綠。</p>
+      <p class="cue">非顏色線索：上漲寫 ▲ 與「+」，下跌寫 ▼ 與「−」，不只靠紅綠。</p>
     </div>
   </section>
 
@@ -574,15 +574,15 @@ How to fill:
         <p class="preview-label">淺色</p>
         <!-- preview:start -->
         <div class="demo">
-          <div class="demo-bar"><p class="demo-title">購物車</p><span class="demo-link">編輯</span></div>
-          <div class="demo-chips"><span class="demo-chip demo-chip--on">全部</span><span class="demo-chip">廚房</span><span class="demo-chip">餐桌</span></div>
+          <div class="demo-bar"><p class="demo-title">自選股</p><span class="demo-link">編輯</span></div>
+          <div class="demo-chips"><span class="demo-chip demo-chip--on">全部</span><span class="demo-chip">半導體</span><span class="demo-chip">ETF</span></div>
           <ul class="demo-list">
-            <li class="demo-row"><span><span class="demo-name">亞麻餐墊</span> <span class="demo-sub">2 入</span></span><span class="demo-price">420</span><span class="demo-sub">餐桌</span><span class="demo-sale">特價（原價 <s>560</s>）</span></li>
-            <li class="demo-row"><span><span class="demo-name">手沖濾杯</span> <span class="demo-sub">陶瓷</span></span><span class="demo-price">680</span><span class="demo-sub">廚房</span><span class="demo-instock">有貨</span></li>
+            <li class="demo-row"><span><span class="demo-name">台積電</span> <span class="demo-sub">2330</span></span><span class="demo-price">1,085.00</span><span class="demo-sub">半導體</span><span class="demo-up">▲ +15.00（+1.40%）</span></li>
+            <li class="demo-row"><span><span class="demo-name">鴻海</span> <span class="demo-sub">2317</span></span><span class="demo-price">203.50</span><span class="demo-sub">電子代工</span><span class="demo-down">▼ −2.50（−1.21%）</span></li>
           </ul>
-          <p class="demo-error">庫存暫時無法更新，稍後會自動重試。</p>
-          <div class="demo-input">搜尋商品名稱</div>
-          <div class="demo-actions"><button class="demo-button" type="button">去結帳</button><button class="demo-button demo-button--tonal" type="button">繼續購物</button></div>
+          <p class="demo-error">報價暫時無法更新，稍後會自動重試。</p>
+          <div class="demo-input">搜尋股票代號或名稱</div>
+          <div class="demo-actions"><button class="demo-button" type="button">新增股票</button><button class="demo-button demo-button--tonal" type="button">排序</button></div>
         </div>
         <!-- preview:end -->
       </div>
@@ -590,15 +590,15 @@ How to fill:
         <p class="preview-label">深色</p>
         <!-- preview:start -->
         <div class="demo">
-          <div class="demo-bar"><p class="demo-title">購物車</p><span class="demo-link">編輯</span></div>
-          <div class="demo-chips"><span class="demo-chip demo-chip--on">全部</span><span class="demo-chip">廚房</span><span class="demo-chip">餐桌</span></div>
+          <div class="demo-bar"><p class="demo-title">自選股</p><span class="demo-link">編輯</span></div>
+          <div class="demo-chips"><span class="demo-chip demo-chip--on">全部</span><span class="demo-chip">半導體</span><span class="demo-chip">ETF</span></div>
           <ul class="demo-list">
-            <li class="demo-row"><span><span class="demo-name">亞麻餐墊</span> <span class="demo-sub">2 入</span></span><span class="demo-price">420</span><span class="demo-sub">餐桌</span><span class="demo-sale">特價（原價 <s>560</s>）</span></li>
-            <li class="demo-row"><span><span class="demo-name">手沖濾杯</span> <span class="demo-sub">陶瓷</span></span><span class="demo-price">680</span><span class="demo-sub">廚房</span><span class="demo-instock">有貨</span></li>
+            <li class="demo-row"><span><span class="demo-name">台積電</span> <span class="demo-sub">2330</span></span><span class="demo-price">1,085.00</span><span class="demo-sub">半導體</span><span class="demo-up">▲ +15.00（+1.40%）</span></li>
+            <li class="demo-row"><span><span class="demo-name">鴻海</span> <span class="demo-sub">2317</span></span><span class="demo-price">203.50</span><span class="demo-sub">電子代工</span><span class="demo-down">▼ −2.50（−1.21%）</span></li>
           </ul>
-          <p class="demo-error">庫存暫時無法更新，稍後會自動重試。</p>
-          <div class="demo-input">搜尋商品名稱</div>
-          <div class="demo-actions"><button class="demo-button" type="button">去結帳</button><button class="demo-button demo-button--tonal" type="button">繼續購物</button></div>
+          <p class="demo-error">報價暫時無法更新，稍後會自動重試。</p>
+          <div class="demo-input">搜尋股票代號或名稱</div>
+          <div class="demo-actions"><button class="demo-button" type="button">新增股票</button><button class="demo-button demo-button--tonal" type="button">排序</button></div>
         </div>
         <!-- preview:end -->
       </div>

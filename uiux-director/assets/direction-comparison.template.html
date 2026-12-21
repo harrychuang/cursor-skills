@@ -15,6 +15,9 @@ How to fill:
 - Each candidate's header shows its name, a stance tag (穩健 for the steadier option, 大膽 for the bolder one; at least one of each), a one-sentence design concept, and one or two signature elements (references/visual-craft.md › Concept And Signature).
 - Each candidate is one CSS block (.candidate--a, .candidate--b, .candidate--c) holding its --md-sys-* values and the --md-comp-* slots that alias them, including the motion duration and easing tokens it uses.
 - Every demo shows the same content and the same primary action. Each demo has its own markup between its "demo:start" and "demo:end" comments and chooses its own composition: what leads, how the content is grouped, how the key figure is shown. At least one candidate differs from the others in composition, and candidates never differ in hue alone.
+- Each demo is a finished screen, not a sketch: the PM's choice confirms what it shows, and screens are later built to its finish (references/design-direction.md › Build the demo). Draw the whole screen at the primary device's proportion (the examples are 360 wide with aspect-ratio 9 / 19): on a phone the status bar area, then the top bar with its actions, the content running to the bottom edge (a long list scrolls under the navigation), and the product's navigation, whose items are the same in every candidate while its look is the candidate's own. Icons are the <symbol>s at the top of <body>, used with <use href="#i-…">: replace or add symbols so every icon comes from one family, or use the project's own icon files. Draw what the content has: a chart as inline SVG from the sample data; a photo or an illustration as the product's own file copied to product-design/direction-assets/ and loaded as direction-assets/<file>. Nothing is a placeholder: no empty box, no letter in a square, no emoji, no line of text where a chart or an image belongs.
+- The notice in the page header says which content is sample data and that screens built in the chosen direction reach the finish of its demo. When the real material of an element does not exist yet (a 3D model, an illustration, a photo), the nearest real asset the product has stands in, and the notice names it, for example 「角色目前用平面插圖代替，正式版是 3D 模型。」 Never call a demo a sketch or not the final design.
+- Before showing the page, render each demo at the device's width at rest and open, run checks V1–V11 and V13 of references/visual-craft.md › The Craft Checklist on both, and fix every failure. Two finished candidates are better than three rough ones.
 - Demo markup and demo CSS use only var(--md-sys-*) and var(--md-comp-*) for color, type, spacing, shape, and motion: no hex values, no --md-ref-*, no literal durations or easing curves (a 0s step for visibility is structure), and no px values except the demo's width and 1px hairlines. Relative units for structure (em, %, fr), font weights, and calc() over tokens are fine.
 - Each demo plays one change that belongs to the core task when the viewer presses its primary action, in that candidate's own motion (references/motion-design.md): entering and leaving have separate --md-comp-* slots, and leaving is never longer than entering. The three examples open the same "add" panel as an inline panel, a bottom sheet, and a full-screen step. Replace them with the change that matters in this product, and list each candidate's motion character under 動效.
 - Nothing moves until the viewer presses something: no entrance animation, no autoplay, no loop. Every transition names the properties it animates, never the "all" keyword, and uses transform, opacity, or, for an expanding panel, grid-template-rows. With reduce-motion on, the change happens at once. A layer above the screen is separated by a surface tone, not by a translucent scrim.
@@ -26,8 +29,8 @@ How to fill:
 - In each of the two font stacks, put the intended faces first (a Latin or figure face when there is one, then the Chinese face) and the fallbacks for each platform after them; always name the Chinese fallbacks, because the generic family at the end does not choose them. Each candidate's 字型 row names the intended faces with the reason, each name spelled as in the stack and inside <span data-face> (one face for both roles), <span data-face="brand">, or <span data-face="plain">; system-ui and other generic families are named in words, not marked. The 這台電腦顯示 row under it is written by the page when it is opened: it says whether this computer has each marked face and which face stands in when it does not, so leave its text as it is. When a candidate is about a kind of typeface and that row reports a stand-in of another kind, fix the stack before showing the page.
 - Do not use the M3 baseline primary color or the M3 default typeface unless the direction records evidence or the PM's choice (see references/md3-token-method.md).
 - Long names: the list and grouped examples truncate them with an ellipsis; the large-type example wraps them, so enlarged text is never cut off.
-- The three examples below show one shopping cart three ways: list-led, grouped, and summary-led. Replace all of them, values and markup.
-- After the PM chooses, fill the dated line marked "chosen" in the page header and remove the comment marks around it (references/design-direction.md › Let the PM choose, step 5).
+- The three examples below show one stock watchlist of twelve stocks three ways: list-led with a trend per row, grouped with a floating add button, and summary-led with today's trend. Replace all of them, values, markup, and icons.
+- After the PM chooses, fill the dated line marked "chosen" in the page header and remove the comment marks around it (references/design-direction.md › Let the PM choose, step 5). For a mix, first add one more <section class="candidate"> before the others, named 選定的組合, and show it to the PM. Then save the chosen demo's screenshots as the reference screen (references/design-direction.md › The Reference Screen).
 -->
 <style>
   :root {
@@ -192,6 +195,15 @@ How to fill:
     --md-sys-shape-corner-full: 999px;
     --md-sys-state-hover-state-layer-opacity: 8%;
     --md-sys-state-pressed-state-layer-opacity: 10%;
+    --md-sys-spacing-gap-stack-none: 0px;
+    --md-sys-size-icon-extra-small: 16px;
+    --md-sys-size-icon-small: 20px;
+    --md-sys-size-icon-medium: 24px;
+    --md-sys-size-stroke-thin: 1.5;
+    --md-sys-size-stroke-regular: 1.75;
+    --md-sys-size-stroke-bold: 2;
+    --md-sys-typescale-label-medium-size: 12px;
+    --md-sys-typescale-label-medium-line-height: 16px;
   }
 
   /* ---------- Candidate A (list-led, compact, sharp): example values, replace ---------- */
@@ -203,8 +215,8 @@ How to fill:
     --md-sys-color-on-surface: #191c21;
     --md-sys-color-on-surface-variant: #4a4f58;
     --md-sys-color-outline-variant: #d3d6dd;
-    --md-sys-color-sale: #c62828;
-    --md-sys-color-in-stock: #1b7a3a;
+    --md-sys-color-price-rise: #c62828;
+    --md-sys-color-price-fall: #1b7a3a;
     --md-sys-typescale-plain-font: system-ui, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
     --md-sys-typescale-brand-font: system-ui, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
     --md-sys-typescale-title-medium-size: 16px;
@@ -244,6 +256,23 @@ How to fill:
     --md-comp-add-panel-enter-easing: var(--md-sys-motion-easing-standard);
     --md-comp-add-panel-exit-duration: var(--md-sys-motion-duration-short3);
     --md-comp-add-panel-exit-easing: var(--md-sys-motion-easing-standard-accelerate);
+    --md-comp-add-panel-container-color: var(--md-sys-color-surface-container);
+    --md-comp-appbar-padding-vertical: var(--md-sys-spacing-inset-vertical-xs);
+    --md-comp-icon-size: var(--md-sys-size-icon-small);
+    --md-comp-icon-stroke-width: var(--md-sys-size-stroke-regular);
+    --md-comp-icon-linecap: square;
+    --md-comp-icon-linejoin: miter;
+    --md-comp-chart-stroke-width: var(--md-sys-size-stroke-thin);
+    --md-comp-nav-container-color: var(--md-sys-color-surface);
+    --md-comp-nav-divider-color: var(--md-sys-color-outline-variant);
+    --md-comp-nav-active-color: var(--md-sys-color-primary);
+    --md-comp-nav-active-icon-color: var(--md-sys-color-primary);
+    --md-comp-nav-indicator-color: var(--md-sys-color-surface);
+    --md-comp-nav-indicator-padding-horizontal: var(--md-sys-spacing-inset-horizontal-sm);
+    --md-comp-nav-padding-vertical: var(--md-sys-spacing-inset-vertical-2xs);
+    --md-comp-nav-gap: var(--md-sys-spacing-gap-stack-none);
+    --md-comp-nav-label-size: var(--md-sys-typescale-label-medium-size);
+    --md-comp-nav-label-line-height: var(--md-sys-typescale-label-medium-line-height);
   }
 
   /* ---------- Candidate B (grouped, regular, round): example values, replace ---------- */
@@ -256,8 +285,10 @@ How to fill:
     --md-sys-color-on-surface: #1b1d1b;
     --md-sys-color-on-surface-variant: #4c514e;
     --md-sys-color-outline-variant: #d5d9d5;
-    --md-sys-color-sale: #c3261f;
-    --md-sys-color-in-stock: #237a43;
+    --md-sys-color-secondary-container: #cfe5e2;
+    --md-sys-color-on-secondary-container: #0e3a3e;
+    --md-sys-color-price-rise: #c3261f;
+    --md-sys-color-price-fall: #237a43;
     --md-sys-typescale-plain-font: system-ui, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
     --md-sys-typescale-brand-font: system-ui, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
     --md-sys-typescale-headline-large-size: 32px;
@@ -308,6 +339,26 @@ How to fill:
     --md-comp-add-panel-enter-easing: var(--md-sys-motion-easing-emphasized-decelerate);
     --md-comp-add-panel-exit-duration: var(--md-sys-motion-duration-short4);
     --md-comp-add-panel-exit-easing: var(--md-sys-motion-easing-emphasized-accelerate);
+    --md-comp-appbar-padding-vertical: var(--md-sys-spacing-inset-vertical-sm);
+    --md-comp-icon-size: var(--md-sys-size-icon-medium);
+    --md-comp-icon-stroke-width: var(--md-sys-size-stroke-bold);
+    --md-comp-icon-linecap: round;
+    --md-comp-icon-linejoin: round;
+    --md-comp-chart-stroke-width: var(--md-sys-size-stroke-bold);
+    --md-comp-fab-shape: var(--md-sys-shape-corner-large);
+    --md-comp-fab-container-color: var(--md-sys-color-primary);
+    --md-comp-fab-label-color: var(--md-sys-color-on-primary);
+    --md-comp-sheet-handle-color: var(--md-sys-color-on-surface-variant);
+    --md-comp-nav-container-color: var(--md-sys-color-surface-container);
+    --md-comp-nav-divider-color: var(--md-sys-color-surface-container);
+    --md-comp-nav-active-color: var(--md-sys-color-on-surface);
+    --md-comp-nav-active-icon-color: var(--md-sys-color-on-secondary-container);
+    --md-comp-nav-indicator-color: var(--md-sys-color-secondary-container);
+    --md-comp-nav-indicator-padding-horizontal: var(--md-sys-spacing-inset-horizontal-md);
+    --md-comp-nav-padding-vertical: var(--md-sys-spacing-inset-vertical-sm);
+    --md-comp-nav-gap: var(--md-sys-spacing-gap-stack-2xs);
+    --md-comp-nav-label-size: var(--md-sys-typescale-label-medium-size);
+    --md-comp-nav-label-line-height: var(--md-sys-typescale-label-medium-line-height);
   }
 
   /* ---------- Candidate C (summary-led, spacious, serif lead): example values, replace ---------- */
@@ -319,8 +370,9 @@ How to fill:
     --md-sys-color-on-surface: #201b17;
     --md-sys-color-on-surface-variant: #52463e;
     --md-sys-color-outline-variant: #ddd3ca;
-    --md-sys-color-sale: #b3261e;
-    --md-sys-color-in-stock: #1e6b39;
+    --md-sys-color-primary-container: #edd3bf;
+    --md-sys-color-price-rise: #b3261e;
+    --md-sys-color-price-fall: #1e6b39;
     --md-sys-typescale-plain-font: system-ui, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
     --md-sys-typescale-brand-font: "Songti TC", "PMingLiU", "Noto Serif TC", serif;
     --md-sys-typescale-display-small-size: 44px;
@@ -331,6 +383,8 @@ How to fill:
     --md-sys-typescale-body-large-plus-line-height: 30px;
     --md-sys-typescale-label-large-plus-size: 15px;
     --md-sys-typescale-label-large-plus-line-height: 22px;
+    --md-sys-typescale-label-large-size: 14px;
+    --md-sys-typescale-label-large-line-height: 20px;
     --md-sys-motion-duration-short4: 200ms;
     --md-sys-motion-duration-medium2: 300ms;
     --md-sys-motion-duration-long1: 450ms;
@@ -370,42 +424,166 @@ How to fill:
     --md-comp-add-panel-enter-easing: var(--md-sys-motion-easing-standard-decelerate);
     --md-comp-add-panel-exit-duration: var(--md-sys-motion-duration-medium2);
     --md-comp-add-panel-exit-easing: var(--md-sys-motion-easing-standard-accelerate);
+    --md-comp-appbar-padding-vertical: var(--md-sys-spacing-inset-vertical-sm);
+    --md-comp-icon-size: var(--md-sys-size-icon-medium);
+    --md-comp-icon-stroke-width: var(--md-sys-size-stroke-thin);
+    --md-comp-icon-linecap: round;
+    --md-comp-icon-linejoin: round;
+    --md-comp-chart-stroke-width: var(--md-sys-size-stroke-bold);
+    --md-comp-trend-area-color: var(--md-sys-color-primary-container);
+    --md-comp-trend-line-color: var(--md-sys-color-primary);
+    --md-comp-nav-container-color: var(--md-sys-color-surface);
+    --md-comp-nav-divider-color: var(--md-sys-color-outline-variant);
+    --md-comp-nav-active-color: var(--md-sys-color-primary);
+    --md-comp-nav-active-icon-color: var(--md-sys-color-primary);
+    --md-comp-nav-indicator-color: var(--md-sys-color-surface);
+    --md-comp-nav-indicator-padding-horizontal: var(--md-sys-spacing-inset-horizontal-sm);
+    --md-comp-nav-padding-vertical: var(--md-sys-spacing-inset-vertical-xs);
+    --md-comp-nav-gap: var(--md-sys-spacing-gap-stack-none);
+    --md-comp-nav-label-size: var(--md-sys-typescale-label-large-size);
+    --md-comp-nav-label-line-height: var(--md-sys-typescale-label-large-line-height);
   }
 
   /* ---------- Demo: uses only var(--md-sys-*) and var(--md-comp-*) ---------- */
   .swatch--primary { background: var(--md-sys-color-primary); }
   .swatch--surface-container { background: var(--md-sys-color-surface-container); }
   .swatch--on-surface { background: var(--md-sys-color-on-surface); }
-  .swatch--sale { background: var(--md-sys-color-sale); }
-  .swatch--in-stock { background: var(--md-sys-color-in-stock); }
+  .swatch--price-rise { background: var(--md-sys-color-price-rise); }
+  .swatch--price-fall { background: var(--md-sys-color-price-fall); }
 
-  /* Pieces every composition shares */
+  /* Pieces every composition shares. The demo is the whole screen as it ships: the device's status bar, the product's
+     top bar, the content running to the bottom edge, and the product's navigation. */
   .demo {
     max-width: 360px;
+    aspect-ratio: 9 / 19;
+    display: flex;
+    flex-direction: column;
     background: var(--md-sys-color-surface);
     color: var(--md-sys-color-on-surface);
     font-family: var(--md-sys-typescale-plain-font);
     font-size: var(--md-comp-body-text-size);
     line-height: var(--md-comp-body-text-line-height);
-    border-radius: var(--md-comp-screen-shape);
-    padding: var(--md-comp-screen-padding-vertical) var(--md-comp-screen-padding-horizontal);
-    display: flex;
-    flex-direction: column;
-    gap: var(--md-comp-section-gap);
     font-variant-numeric: tabular-nums;
-    position: relative;
+    border-radius: var(--md-comp-screen-shape);
     overflow: hidden;
   }
 
-  .demo-bar { display: flex; align-items: baseline; justify-content: space-between; gap: var(--md-comp-list-item-gap); }
+  .demo-icon {
+    flex: none;
+    width: var(--md-comp-icon-size);
+    height: var(--md-comp-icon-size);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--md-comp-icon-stroke-width);
+    stroke-linecap: var(--md-comp-icon-linecap);
+    stroke-linejoin: var(--md-comp-icon-linejoin);
+  }
+
+  .demo-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--md-sys-spacing-inset-vertical-xs) var(--md-sys-spacing-inset-horizontal-md) var(--md-sys-spacing-inset-vertical-2xs);
+    font-size: var(--md-sys-typescale-label-medium-size);
+    line-height: var(--md-sys-typescale-label-medium-line-height);
+    font-weight: 600;
+  }
+  .demo-status-icons { display: flex; gap: var(--md-sys-spacing-gap-stack-2xs); }
+  .demo-status .demo-icon {
+    width: var(--md-sys-size-icon-extra-small);
+    height: var(--md-sys-size-icon-extra-small);
+    stroke-width: var(--md-sys-size-stroke-bold);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .demo-screen { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+  .demo-appbar {
+    display: flex;
+    align-items: center;
+    gap: var(--md-comp-list-item-gap);
+    padding: var(--md-comp-appbar-padding-vertical) var(--md-comp-screen-padding-horizontal);
+  }
   .demo-title {
+    flex: 1;
+    min-width: 0;
     margin: 0;
     font-family: var(--md-sys-typescale-brand-font);
     font-size: var(--md-comp-screen-title-size);
     line-height: var(--md-comp-screen-title-line-height);
     font-weight: 600;
   }
+  .demo-icon-button {
+    display: inline-grid;
+    place-items: center;
+    margin: calc(var(--md-sys-spacing-inset-vertical-xs) * -1) 0;
+    padding: var(--md-sys-spacing-inset-vertical-xs);
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: none;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  /* The content scrolls under a fixed top bar and navigation, as on the device. */
+  .demo-content {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--md-comp-section-gap);
+    padding: 0 var(--md-comp-screen-padding-horizontal) var(--md-comp-screen-padding-vertical);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .demo-content::-webkit-scrollbar { display: none; }
+  .demo-content > * { flex: none; }
+
+  .demo-nav {
+    display: flex;
+    margin: 0;
+    padding: var(--md-comp-nav-padding-vertical) var(--md-sys-spacing-inset-horizontal-sm) 0;
+    list-style: none;
+    background: var(--md-comp-nav-container-color);
+    border-top: 1px solid var(--md-comp-nav-divider-color);
+  }
+  .demo-tab {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--md-comp-nav-gap);
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: var(--md-comp-nav-label-size);
+    line-height: var(--md-comp-nav-label-line-height);
+  }
+  .demo-tab-indicator {
+    display: grid;
+    place-items: center;
+    padding: var(--md-sys-spacing-inset-vertical-2xs) var(--md-comp-nav-indicator-padding-horizontal);
+    border-radius: var(--md-sys-shape-corner-full);
+  }
+  .demo-tab[aria-current] { color: var(--md-comp-nav-active-color); font-weight: 600; }
+  .demo-tab[aria-current] .demo-tab-indicator { background: var(--md-comp-nav-indicator-color); color: var(--md-comp-nav-active-icon-color); }
+  .demo-home {
+    display: flex;
+    justify-content: center;
+    padding: var(--md-sys-spacing-inset-vertical-xs) 0;
+    background: var(--md-comp-nav-container-color);
+  }
+  .demo-home::before {
+    content: "";
+    width: calc(var(--md-sys-spacing-gap-stack-2xl) * 4);
+    height: var(--md-sys-spacing-gap-stack-2xs);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-on-surface);
+  }
+
   .demo-text-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--md-sys-spacing-gap-stack-2xs);
     border: 0;
     background: none;
     padding: 0;
@@ -414,15 +592,17 @@ How to fill:
     font-size: var(--md-comp-button-label-size);
     line-height: var(--md-comp-button-label-line-height);
     font-weight: 600;
+    white-space: nowrap;
   }
+  .demo-text-button .demo-icon { width: var(--md-sys-size-icon-small); height: var(--md-sys-size-icon-small); }
   .demo-supporting {
     margin: 0;
     color: var(--md-sys-color-on-surface-variant);
     font-size: var(--md-comp-supporting-text-size);
     line-height: var(--md-comp-supporting-text-line-height);
   }
-  .demo-sale { color: var(--md-sys-color-sale); }
-  .demo-instock { color: var(--md-sys-color-in-stock); }
+  .demo-rise { color: var(--md-sys-color-price-rise); }
+  .demo-fall { color: var(--md-sys-color-price-fall); }
   .demo-flat { color: var(--md-sys-color-on-surface-variant); }
   .demo-filled-button {
     border: 0;
@@ -435,9 +615,8 @@ How to fill:
     line-height: var(--md-comp-button-label-line-height);
     font-weight: 600;
   }
-  .demo-filled-button--inline { align-self: flex-start; }
 
-  /* Composition: list-led. One line per item, columns aligned. */
+  /* Composition: list-led. One line per item, columns aligned, each row with its intraday trend. */
   .demo-inline-summary { display: flex; align-items: baseline; justify-content: space-between; gap: var(--md-comp-list-item-gap); margin: 0; }
   .demo-inline-total { font-weight: 600; }
   .demo-table { width: 100%; border-collapse: collapse; }
@@ -446,6 +625,7 @@ How to fill:
     padding: var(--md-comp-list-item-padding-vertical) 0 var(--md-comp-list-item-padding-vertical) var(--md-comp-list-item-gap);
     border-top: 1px solid var(--md-sys-color-outline-variant);
     text-align: right;
+    vertical-align: middle;
     white-space: nowrap;
     font-weight: 400;
   }
@@ -458,8 +638,17 @@ How to fill:
   }
   .demo-table tbody th { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .demo-table .demo-price { font-weight: 600; }
+  .demo-spark {
+    display: block;
+    width: calc(var(--md-sys-size-icon-medium) * 1.5);
+    height: var(--md-sys-size-icon-extra-small);
+    fill: none;
+    stroke: currentColor;
+  }
+  .demo-spark polyline { stroke-width: var(--md-comp-chart-stroke-width); stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .demo-spark line { stroke: var(--md-sys-color-outline-variant); stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
 
-  /* Composition: grouped. The user's categories, each with a subtotal. */
+  /* Composition: grouped. The user's categories, each with a subtotal; the add button floats over the list. */
   .demo-summary { display: flex; flex-direction: column; }
   .demo-total {
     margin: 0;
@@ -500,8 +689,25 @@ How to fill:
     font-size: var(--md-comp-supporting-text-size);
     line-height: var(--md-comp-supporting-text-line-height);
   }
+  .demo-fab {
+    position: sticky;
+    bottom: 0;
+    align-self: flex-end;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--md-sys-spacing-gap-stack-xs);
+    border: 0;
+    border-radius: var(--md-comp-fab-shape);
+    padding: var(--md-sys-spacing-inset-vertical-md) var(--md-sys-spacing-inset-horizontal-md) var(--md-sys-spacing-inset-vertical-md) var(--md-sys-spacing-inset-horizontal-sm);
+    background: var(--md-comp-fab-container-color);
+    color: var(--md-comp-fab-label-color);
+    font: inherit;
+    font-size: var(--md-comp-button-label-size);
+    line-height: var(--md-comp-button-label-line-height);
+    font-weight: 600;
+  }
 
-  /* Composition: summary-led. One figure and one plain sentence first. */
+  /* Composition: summary-led. One figure, one plain sentence, and today's trend first. */
   .demo-statement {
     display: flex;
     flex-direction: column;
@@ -520,6 +726,20 @@ How to fill:
   .demo-lead-unit { font-size: 0.6em; margin-right: 0.2em; }
   .demo-unit { color: var(--md-sys-color-on-surface-variant); font-weight: 400; }
   .demo-sentence { margin: 0; text-wrap: balance; }
+  .demo-trend { display: block; width: 100%; height: auto; margin-top: var(--md-sys-spacing-gap-stack-xs); }
+  .demo-trend-area { fill: var(--md-comp-trend-area-color); }
+  .demo-trend-line { fill: none; stroke: var(--md-comp-trend-line-color); stroke-width: var(--md-comp-chart-stroke-width); stroke-linejoin: round; stroke-linecap: round; }
+  .demo-trend-base { stroke: var(--md-sys-color-on-surface-variant); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+  .demo-trend-end { fill: var(--md-comp-trend-line-color); }
+  .demo-trend-axis { display: flex; justify-content: space-between; }
+  .demo-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--md-comp-list-item-gap); }
+  .demo-section-title {
+    margin: 0;
+    font-family: var(--md-sys-typescale-brand-font);
+    font-size: var(--md-comp-body-text-size);
+    line-height: var(--md-comp-body-text-line-height);
+    font-weight: 600;
+  }
   .demo-big-list { margin: 0; padding: 0; list-style: none; }
   .demo-big-row {
     display: grid;
@@ -536,35 +756,55 @@ How to fill:
   /* ---------- Motion: every duration and curve is one of the candidate's motion tokens ---------- */
   /* Feedback: a press is answered by a tone change (the state layer, mixed into an opaque color). */
   .demo-filled-button,
-  .demo-text-button { cursor: pointer; }
-  .demo-filled-button { transition: background-color var(--md-comp-press-duration) var(--md-comp-press-easing); }
-  .demo-text-button { transition: color var(--md-comp-press-duration) var(--md-comp-press-easing); }
+  .demo-fab,
+  .demo-text-button,
+  .demo-icon-button { cursor: pointer; }
+  .demo-filled-button,
+  .demo-fab { transition: background-color var(--md-comp-press-duration) var(--md-comp-press-easing); }
+  .demo-text-button,
+  .demo-icon-button { transition: color var(--md-comp-press-duration) var(--md-comp-press-easing); }
   @media (hover: hover) {
-    .demo-filled-button:hover {
+    .demo-filled-button:hover,
+    .demo-fab:hover {
       background-color: color-mix(in srgb, var(--md-sys-color-primary), var(--md-sys-color-on-primary) var(--md-sys-state-hover-state-layer-opacity));
     }
   }
-  .demo-filled-button:active {
+  .demo-filled-button:active,
+  .demo-fab:active {
     background-color: color-mix(in srgb, var(--md-sys-color-primary), var(--md-sys-color-on-primary) var(--md-sys-state-pressed-state-layer-opacity));
   }
-  .demo-text-button:active { color: var(--md-sys-color-on-surface); }
+  .demo-text-button:active,
+  .demo-icon-button:active { color: var(--md-sys-color-on-surface); }
 
   /* The add panel's content, shared by every composition. */
-  .demo-action { display: flex; flex-direction: column; }
   .demo-add-body { display: flex; flex-direction: column; gap: var(--md-comp-list-item-gap); }
-  .demo-add-title { margin: 0; font-weight: 600; }
+  .demo-add-title { margin: 0; flex: 1; font-weight: 600; }
   .demo-field-row { display: flex; align-items: center; gap: var(--md-comp-list-item-gap); }
+  .demo-field {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--md-sys-spacing-gap-stack-xs);
+    padding: var(--md-comp-list-item-padding-vertical) var(--md-sys-spacing-inset-horizontal-sm);
+    border: 1px solid var(--md-sys-color-on-surface-variant);
+    border-radius: var(--md-comp-field-shape);
+    background: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .demo-field:focus-within { border-color: var(--md-sys-color-primary); box-shadow: inset 0 0 0 1px var(--md-sys-color-primary); }
+  .demo-field .demo-icon { width: var(--md-sys-size-icon-small); height: var(--md-sys-size-icon-small); }
   .demo-input {
     flex: 1;
     min-width: 0;
     width: 100%;
-    border: 1px solid var(--md-sys-color-on-surface-variant);
-    border-radius: var(--md-comp-field-shape);
-    padding: var(--md-comp-list-item-padding-vertical) var(--md-comp-screen-padding-horizontal);
-    background: var(--md-sys-color-surface);
-    color: inherit;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--md-sys-color-on-surface);
     font: inherit;
   }
+  .demo-input:focus { outline: none; }
   .demo-input::placeholder { color: var(--md-sys-color-on-surface-variant); opacity: 1; }
   .demo-suggest { margin: 0; padding: 0; list-style: none; }
   .demo-suggest-row {
@@ -576,7 +816,7 @@ How to fill:
   }
 
   /* Continuity, three ways. Leaving has its own, shorter duration; the panel stays visible until it has left. */
-  /* Inline: the panel opens in place under its button and the screen grows with it. */
+  /* Inline: the panel opens in place under the top bar and pushes the list down. */
   .demo-add--inline {
     display: grid;
     grid-template-rows: 0fr;
@@ -585,19 +825,19 @@ How to fill:
       grid-template-rows var(--md-comp-add-panel-exit-duration) var(--md-comp-add-panel-exit-easing),
       visibility 0s var(--md-comp-add-panel-exit-duration);
   }
-  .demo-add-clip { min-height: 0; overflow: hidden; }
-  .demo-add--inline .demo-add-body { padding-top: var(--md-comp-list-item-gap); }
+  .demo-add-clip { min-height: 0; overflow: hidden; background: var(--md-comp-add-panel-container-color); }
+  .demo-add--inline .demo-add-body { padding: var(--md-comp-list-item-gap) var(--md-comp-screen-padding-horizontal); }
   .demo[data-open] .demo-add--inline {
     grid-template-rows: 1fr;
     visibility: visible;
     transition: grid-template-rows var(--md-comp-add-panel-enter-duration) var(--md-comp-add-panel-enter-easing);
   }
 
-  /* Sheet: the panel rises from the bottom edge of the screen and returns to it. */
+  /* Sheet: the panel rises from the bottom edge of the screen, over the navigation, and returns to it. */
   .demo-add--sheet {
     position: absolute;
     inset: auto 0 0 0;
-    padding: var(--md-comp-screen-padding-vertical) var(--md-comp-screen-padding-horizontal);
+    padding: var(--md-sys-spacing-inset-vertical-xs) var(--md-comp-screen-padding-horizontal) var(--md-comp-screen-padding-vertical);
     background: var(--md-comp-add-panel-container-color);
     border-radius: var(--md-comp-add-panel-shape) var(--md-comp-add-panel-shape) 0 0;
     visibility: hidden;
@@ -606,24 +846,37 @@ How to fill:
       transform var(--md-comp-add-panel-exit-duration) var(--md-comp-add-panel-exit-easing),
       visibility 0s var(--md-comp-add-panel-exit-duration);
   }
+  .demo-sheet-handle {
+    align-self: center;
+    width: var(--md-sys-spacing-gap-stack-2xl);
+    height: var(--md-sys-spacing-gap-stack-2xs);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-comp-sheet-handle-color);
+  }
+  .demo-sheet-head { display: flex; align-items: baseline; gap: var(--md-comp-list-item-gap); }
   .demo[data-open] .demo-add--sheet {
     visibility: visible;
     transform: none;
     transition: transform var(--md-comp-add-panel-enter-duration) var(--md-comp-add-panel-enter-easing);
   }
 
-  /* Step: the whole screen changes to one task. The old screen fades out first (the cover), then the new
-     content fades in with a short rise, so the two never show through each other. Leaving runs the other way. */
+  /* Step: the whole screen below the status bar changes to one task. The old screen fades out first (the cover), then
+     the new content fades in with a short rise, so the two never show through each other. Leaving runs the other way. */
   .demo-add--step {
     position: absolute;
     inset: 0;
-    padding: var(--md-comp-screen-padding-vertical) var(--md-comp-screen-padding-horizontal);
     background: var(--md-comp-add-panel-container-color);
     visibility: hidden;
     opacity: 0;
     transition:
       opacity var(--md-comp-add-panel-cover-duration) var(--md-comp-add-panel-enter-easing) calc(var(--md-comp-add-panel-exit-duration) - var(--md-comp-add-panel-cover-duration)),
       visibility 0s var(--md-comp-add-panel-exit-duration);
+  }
+  .demo-step-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--md-comp-list-item-gap);
+    padding: 0 var(--md-comp-screen-padding-horizontal) var(--md-comp-screen-padding-vertical);
   }
   .demo-add--step .demo-add-body {
     opacity: 0;
@@ -657,17 +910,31 @@ How to fill:
 </style>
 </head>
 <body>
+<!-- One icon family for every demo: each symbol is drawn once and used with <use href="#i-…">. Stroke, size, and line
+     ends come from the candidate's --md-comp-icon-* slots. Replace or add symbols so every icon stays in one family. -->
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19.5h16M5.5 15.5l4-4.5 3.5 3 5.5-7"/></symbol>
+  <symbol id="i-news" viewBox="0 0 24 24"><path d="M5 4.5h14v15H5zM8.5 8.5h7M8.5 12h7M8.5 15.5h4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.9-5 7-5s5.8 1.7 7 5"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 24 24"><path d="M5 18v-2M10 18v-5M15 18v-8M20 18V6"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3.5 9.5a12.5 12.5 0 0 1 17 0M6.8 13a8 8 0 0 1 10.4 0M10 16.5a3.2 3.2 0 0 1 4 0"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24"><path d="M3 7.5h15v9H3zM21 10.5v3"/><path d="M5.5 10h8.5v4H5.5z" fill="currentColor" stroke="none"/></symbol>
+</svg>
 <div class="page" id="no-color">
   <header class="page-header">
     <p class="eyebrow">產品名稱 · 設計方向</p>
     <h1>選一個設計方向</h1>
     <p>主要使用者：＜一句話描述，來自 PRODUCT_BRIEF.md＞。核心任務：＜最重要的任務＞。</p>
     <p>每個方向放的是同一份內容、同一個主要操作，但誰當主角、怎麼分組、數字怎麼呈現各不相同。</p>
-    <p>按一下每個示範畫面裡的「使用優惠券」，看這個方向的畫面怎麼動；按「取消」收起來。</p>
+    <p>按一下每個示範畫面裡的「新增股票」，看這個方向的畫面怎麼動；按「取消」收起來。</p>
     <p class="to-principles">示範畫面下面有<a href="#principles">這個產品的設計原則（草稿）</a>：每個方向都照它做，選方向時請一起看。</p>
     <p class="color-toggle color-toggle--off"><a href="#no-color">去掉顏色看</a>：還分得出每個方向，代表差別不只在配色。</p>
     <p class="color-toggle color-toggle--on">現在是去掉顏色的樣子，每個方向應該還分得出來。<a href="#">恢復顏色</a></p>
-    <p class="notice">這是方向示意，不是最終畫面。範例資料僅供比較。</p>
+    <p class="notice">畫面裡的股票、價格與損益是範例資料。選定的方向，之後做出來的畫面會和它的示範畫面一樣完整。</p>
     <!-- chosen: <p class="chosen">＜YYYY-MM-DD＞ 選定：＜方向名稱；混搭時寫出每一部分取自哪個方向＞</p> -->
   </header>
 
@@ -676,9 +943,9 @@ How to fill:
     <section class="candidate candidate--a" aria-labelledby="candidate-a-name">
       <header class="candidate-head">
         <p class="label">方向 A<span class="stance stance--steady">穩健</span></p>
-        <h2 id="candidate-a-name">一眼對帳</h2>
-        <p class="concept">像收銀機印出的明細：一屏排最多項，常回購的熟客眼睛只要直直往下掃。</p>
-        <p class="signature"><span>識別點</span>規格小字跟在品名後、金額加粗的單行明細列，數字欄等寬對齊成直線</p>
+        <h2 id="candidate-a-name">盤中速覽</h2>
+        <p class="concept">像看盤軟體的報價表：一屏排最多檔，盤中要比價的熟手眼睛只要直直往下掃。</p>
+        <p class="signature"><span>識別點</span>代號小字帶頭、成交價加粗的單行報價列，四欄數字等寬對齊成直線</p>
       </header>
 
       <div class="demo-frame">
@@ -686,61 +953,62 @@ How to fill:
         <div class="demo-mat">
         <!-- demo:start -->
         <div class="demo">
-          <div class="demo-bar">
-            <h3 class="demo-title">購物車</h3>
-            <button class="demo-text-button" type="button">編輯</button>
+          <div class="demo-status" aria-hidden="true">
+            <span>9:41</span>
+            <span class="demo-status-icons"><svg class="demo-icon" aria-hidden="true"><use href="#i-signal"/></svg><svg class="demo-icon" aria-hidden="true"><use href="#i-wifi"/></svg><svg class="demo-icon" aria-hidden="true"><use href="#i-battery"/></svg></span>
           </div>
-          <p class="demo-inline-summary">
-            <span class="demo-supporting">小計（範例資料）</span>
-            <span class="demo-inline-total"><span class="demo-unit">NT$</span>3,170</span>
-          </p>
-          <table class="demo-table">
-            <thead>
-              <tr><th scope="col">商品 規格</th><th scope="col">數量</th><th scope="col">金額</th><th scope="col">狀態</th></tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">手沖濾杯 <span class="demo-supporting">陶瓷</span></th>
-                <td>×1</td>
-                <td class="demo-price">680</td>
-                <td class="demo-instock">有貨</td>
-              </tr>
-              <tr>
-                <th scope="row">亞麻餐墊 <span class="demo-supporting">2 入</span></th>
-                <td>×1</td>
-                <td class="demo-price">420</td>
-                <td class="demo-sale">特價 −140</td>
-              </tr>
-              <tr>
-                <th scope="row">北歐風手工陶瓷馬克杯禮盒 <span class="demo-supporting">附木質杯墊兩入</span></th>
-                <td>×2</td>
-                <td class="demo-price">1,180</td>
-                <td class="demo-instock">有貨</td>
-              </tr>
-              <tr>
-                <th scope="row">不鏽鋼保溫瓶 <span class="demo-supporting">500ml</span></th>
-                <td>×1</td>
-                <td class="demo-price">890</td>
-                <td class="demo-flat">預購</td>
-              </tr>
-            </tbody>
-          </table>
-          <div class="demo-action">
-            <button class="demo-filled-button demo-filled-button--inline" type="button" data-demo-toggle aria-expanded="false" aria-controls="add-panel-a">使用優惠券</button>
+          <div class="demo-screen">
+            <div class="demo-appbar">
+              <h3 class="demo-title">自選股</h3>
+              <button class="demo-icon-button" type="button" aria-label="搜尋"><svg class="demo-icon" aria-hidden="true"><use href="#i-search"/></svg></button>
+              <button class="demo-text-button" type="button" data-demo-toggle aria-expanded="false" aria-controls="add-panel-a"><svg class="demo-icon" aria-hidden="true"><use href="#i-plus"/></svg>新增股票</button>
+            </div>
             <div class="demo-add demo-add--inline" id="add-panel-a">
               <div class="demo-add-clip">
                 <div class="demo-add-body">
                   <div class="demo-field-row">
-                    <input class="demo-input" type="text" placeholder="輸入優惠碼" aria-label="優惠碼">
+                    <label class="demo-field"><svg class="demo-icon" aria-hidden="true"><use href="#i-search"/></svg><input class="demo-input" type="text" placeholder="輸入代號或名稱" aria-label="代號或名稱"></label>
                     <button class="demo-text-button" type="button" data-demo-toggle>取消</button>
                   </div>
-                  <ul class="demo-suggest" aria-label="可用的優惠券（範例資料）">
-                    <li class="demo-suggest-row"><span><span class="demo-supporting">NEW85</span> 新會員 85 折</span><button class="demo-text-button" type="button" data-demo-toggle>套用</button></li>
-                    <li class="demo-suggest-row"><span><span class="demo-supporting">SHIP0</span> 滿 3,500 免運</span><button class="demo-text-button" type="button" data-demo-toggle>套用</button></li>
+                  <ul class="demo-suggest" aria-label="最近搜尋（範例資料）">
+                    <li class="demo-suggest-row"><span><span class="demo-supporting">2603</span> 長榮</span><button class="demo-text-button" type="button" data-demo-toggle>加入</button></li>
+                    <li class="demo-suggest-row"><span><span class="demo-supporting">2882</span> 國泰金</span><button class="demo-text-button" type="button" data-demo-toggle>加入</button></li>
                   </ul>
                 </div>
               </div>
             </div>
+            <div class="demo-content">
+              <p class="demo-inline-summary">
+                <span class="demo-supporting">今日損益（範例資料）· 13:24 更新</span>
+                <span class="demo-inline-total">+<span class="demo-unit">NT$</span>3,186</span>
+              </p>
+              <table class="demo-table">
+                <thead>
+                  <tr><th scope="col">代號 名稱</th><th scope="col">走勢</th><th scope="col">成交</th><th scope="col">漲跌</th><th scope="col">幅度</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row"><span class="demo-supporting">2330</span> 台積電</th><td><svg class="demo-spark demo-rise" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,7.2 10,6 15,6.8 20,4.6 25,5.2 30,3.8 35,3.1 40,2.6"/></svg></td><td class="demo-price">1,085.00</td><td class="demo-rise">▲ 15.00</td><td class="demo-rise">+1.40%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">2317</span> 鴻海</th><td><svg class="demo-spark demo-fall" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,8.6 10,7.4 15,9.2 20,10.1 25,9.6 30,11.4 35,12 40,12.6"/></svg></td><td class="demo-price">203.50</td><td class="demo-fall">▼ 2.50</td><td class="demo-fall">−1.21%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">0050</span> 元大台灣卓越50證券投資信託基金</th><td><svg class="demo-spark demo-rise" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,7.6 10,8.4 15,7.1 20,6.6 25,7.2 30,6.1 35,6.4 40,5.9"/></svg></td><td class="demo-price">186.35</td><td class="demo-rise">▲ 0.85</td><td class="demo-rise">+0.46%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">2454</span> 聯發科</th><td><svg class="demo-spark demo-flat" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,7.1 10,6.4 15,7.6 20,8.8 25,9.3 30,8.4 35,7.7 40,8"/></svg></td><td class="demo-price">1,320.00</td><td class="demo-flat">0.00</td><td class="demo-flat">0.00%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">2412</span> 中華電</th><td><svg class="demo-spark demo-rise" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,8.2 10,7.5 15,7.8 20,7.1 25,6.9 30,7.3 35,6.6 40,6.5"/></svg></td><td class="demo-price">128.50</td><td class="demo-rise">▲ 0.50</td><td class="demo-rise">+0.39%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">2881</span> 富邦金</th><td><svg class="demo-spark demo-fall" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,7.4 10,8.1 15,8.9 20,8.6 25,9.7 30,10.3 35,9.9 40,10.6"/></svg></td><td class="demo-price">88.20</td><td class="demo-fall">▼ 0.60</td><td class="demo-fall">−0.68%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">2308</span> 台達電</th><td><svg class="demo-spark demo-rise" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,6.9 10,7.3 15,5.8 20,4.9 25,5.4 30,3.9 35,2.8 40,2.2"/></svg></td><td class="demo-price">412.00</td><td class="demo-rise">▲ 6.50</td><td class="demo-rise">+1.60%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">00878</span> 國泰永續高股息</th><td><svg class="demo-spark demo-fall" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,8.3 10,7.8 15,8.7 20,9.1 25,8.8 30,9.4 35,9.9 40,9.6"/></svg></td><td class="demo-price">22.48</td><td class="demo-fall">▼ 0.07</td><td class="demo-fall">−0.31%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">2303</span> 聯電</th><td><svg class="demo-spark demo-rise" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,8.4 10,7.2 15,6.9 20,7.5 25,6.2 30,5.8 35,6.3 40,5.4"/></svg></td><td class="demo-price">47.85</td><td class="demo-rise">▲ 0.35</td><td class="demo-rise">+0.74%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">3008</span> 大立光</th><td><svg class="demo-spark demo-fall" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,9.1 10,8.6 15,10.2 20,11.5 25,11 30,12.8 35,13.4 40,13.1"/></svg></td><td class="demo-price">2,215.00</td><td class="demo-fall">▼ 35.00</td><td class="demo-fall">−1.56%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">1301</span> 台塑</th><td><svg class="demo-spark demo-fall" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,7.6 10,8.5 15,9.4 20,9 25,10.1 30,9.8 35,10.7 40,10.5"/></svg></td><td class="demo-price">36.10</td><td class="demo-fall">▼ 0.25</td><td class="demo-fall">−0.69%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">00919</span> 群益台灣精選高息</th><td><svg class="demo-spark demo-rise" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,8.3 10,7.9 15,8.2 20,7.6 25,7.8 30,7.3 35,7.5 40,7.2"/></svg></td><td class="demo-price">23.06</td><td class="demo-rise">▲ 0.04</td><td class="demo-rise">+0.17%</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <ul class="demo-nav" aria-label="主要分頁">
+              <li class="demo-tab" aria-current="page"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-star"/></svg></span>自選</li>
+              <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-chart"/></svg></span>行情</li>
+              <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-news"/></svg></span>新聞</li>
+              <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-user"/></svg></span>我的</li>
+            </ul>
+            <div class="demo-home" aria-hidden="true"></div>
           </div>
         </div>
         <!-- demo:end -->
@@ -750,12 +1018,12 @@ How to fill:
       <div class="facts">
         <h3>構圖與密度</h3>
         <dl>
-          <dt>構圖</dt><dd>清單為主：小計只佔一行，清單就是畫面</dd>
+          <dt>構圖</dt><dd>清單為主：總損益只佔一行，每列帶當日走勢小圖，清單就是畫面</dd>
           <dt>密度等級</dt><dd>緊湊（M3 density −2）</dd>
           <dt>相關元素間距</dt><dd>4–8px（gap-stack-2xs～xs）</dd>
           <dt>區塊間距</dt><dd>16px（md）</dd>
           <dt>內文</dt><dd>body-medium 14/20</dd>
-          <dt>首屏可見</dt><dd>15 項以上（手機 375 寬）</dd>
+          <dt>首屏可見</dt><dd>15 檔以上（手機 360 寬）</dd>
           <dt>版面邊距</dt><dd>16px（compact 視窗）</dd>
         </dl>
       </div>
@@ -766,8 +1034,8 @@ How to fill:
           <li><span class="swatch swatch--primary"></span>primary #1F3A68</li>
           <li><span class="swatch swatch--surface-container"></span>surface-container</li>
           <li><span class="swatch swatch--on-surface"></span>on-surface</li>
-          <li><span class="swatch swatch--sale"></span>sale</li>
-          <li><span class="swatch swatch--in-stock"></span>in-stock</li>
+          <li><span class="swatch swatch--price-rise"></span>price-rise</li>
+          <li><span class="swatch swatch--price-fall"></span>price-fall</li>
         </ul>
         <dl>
           <dt>主色來源</dt><dd>＜品牌規範或受眾理由＞</dd>
@@ -775,6 +1043,7 @@ How to fill:
           <dt>這台電腦顯示</dt><dd data-typeface-shown>（頁面沒有辦法判斷這台電腦顯示的字體）</dd>
           <dt>字的性格</dt><dd>內文與數字同一級 14px，不放大任何數字，靠字重與欄位對齊分層</dd>
           <dt>形狀的性格</dt><dd>方正：畫面與按鈕 corner-extra-small</dd>
+          <dt>圖示</dt><dd>線條圖示 20px、線寬 1.75、方角端點；底部導覽只用顏色與字重標出目前的分頁</dd>
         </dl>
       </div>
 
@@ -783,8 +1052,8 @@ How to fill:
         <dl>
           <dt>節奏</dt><dd>快：按下 100ms、展開 200ms、收合 150ms</dd>
           <dt>曲線</dt><dd>standard，不回彈</dd>
-          <dt>移動</dt><dd>在按鈕下方原地展開，不滑動</dd>
-          <dt>不會動</dt><dd>數量改變時數字不滾動、不閃爍</dd>
+          <dt>移動</dt><dd>在標題列下方原地展開，把清單往下推，不滑動</dd>
+          <dt>不會動</dt><dd>報價更新時數字不滾動、不閃爍</dd>
           <dt>減少動態時</dt><dd>直接出現</dd>
         </dl>
       </div>
@@ -809,9 +1078,9 @@ How to fill:
     <section class="candidate candidate--b" aria-labelledby="candidate-b-name">
       <header class="candidate-head">
         <p class="label">方向 B<span class="stance stance--steady">穩健</span></p>
-        <h2 id="candidate-b-name">分類整理</h2>
-        <p class="concept">像賣場的分區購物籃：每週補一次貨的家庭採買者，先看每一類花了多少，再看單項。</p>
-        <p class="signature"><span>識別點</span>依類別分組的色塊，每組標題右邊帶小計</p>
+        <h2 id="candidate-b-name">日常理財</h2>
+        <p class="concept">像記帳本的分類頁：每天看一兩次的一般投資人，先看每一類今天賺賠，再看個股。</p>
+        <p class="signature"><span>識別點</span>依類別分組的色塊，每組標題右邊帶今日小計</p>
       </header>
 
       <div class="demo-frame">
@@ -819,62 +1088,68 @@ How to fill:
         <div class="demo-mat">
         <!-- demo:start -->
         <div class="demo">
-          <div class="demo-bar">
-            <h3 class="demo-title">購物車</h3>
-            <button class="demo-text-button" type="button">編輯</button>
+          <div class="demo-status" aria-hidden="true">
+            <span>9:41</span>
+            <span class="demo-status-icons"><svg class="demo-icon" aria-hidden="true"><use href="#i-signal"/></svg><svg class="demo-icon" aria-hidden="true"><use href="#i-wifi"/></svg><svg class="demo-icon" aria-hidden="true"><use href="#i-battery"/></svg></span>
           </div>
-          <div class="demo-summary">
-            <p class="demo-supporting">小計（範例資料）</p>
-            <p class="demo-total"><span class="demo-lead-unit">NT$</span>3,170</p>
-          </div>
-          <div class="demo-groups">
-            <section class="demo-group">
-              <h4 class="demo-group-head">廚房 · 3 件 <span class="demo-group-subtotal">NT$2,750</span></h4>
-              <ul class="demo-list">
-                <li class="demo-row">
-                  <span class="demo-name">手沖濾杯</span>
-                  <span class="demo-price">680</span>
-                  <span class="demo-supporting">陶瓷 · ×1</span>
-                  <span class="demo-change demo-instock">有貨</span>
-                </li>
-                <li class="demo-row">
-                  <span class="demo-name">北歐風手工陶瓷馬克杯禮盒（附木質杯墊兩入）</span>
-                  <span class="demo-price">1,180</span>
-                  <span class="demo-supporting">×2</span>
-                  <span class="demo-change demo-instock">有貨</span>
-                </li>
-                <li class="demo-row">
-                  <span class="demo-name">不鏽鋼保溫瓶</span>
-                  <span class="demo-price">890</span>
-                  <span class="demo-supporting">500ml · ×1</span>
-                  <span class="demo-change demo-flat">預購（12/20 出貨）</span>
-                </li>
-              </ul>
-            </section>
-            <section class="demo-group">
-              <h4 class="demo-group-head">餐桌 · 1 件 <span class="demo-group-subtotal">NT$420</span></h4>
-              <ul class="demo-list">
-                <li class="demo-row">
-                  <span class="demo-name">亞麻餐墊</span>
-                  <span class="demo-price">420</span>
-                  <span class="demo-supporting">2 入 · ×1</span>
-                  <span class="demo-change demo-sale">特價（原價 560）</span>
-                </li>
-              </ul>
-            </section>
-          </div>
-          <button class="demo-filled-button demo-filled-button--inline" type="button" data-demo-toggle aria-expanded="false" aria-controls="add-panel-b">使用優惠券</button>
-          <div class="demo-add demo-add--sheet" id="add-panel-b">
-            <div class="demo-add-body">
-              <div class="demo-bar">
-                <p class="demo-add-title">使用優惠券</p>
-                <button class="demo-text-button" type="button" data-demo-toggle>取消</button>
+          <div class="demo-screen">
+            <div class="demo-appbar">
+              <h3 class="demo-title">自選股</h3>
+              <button class="demo-icon-button" type="button" aria-label="搜尋"><svg class="demo-icon" aria-hidden="true"><use href="#i-search"/></svg></button>
+              <button class="demo-icon-button" type="button" aria-label="更多"><svg class="demo-icon" aria-hidden="true"><use href="#i-more"/></svg></button>
+            </div>
+            <div class="demo-content">
+              <div class="demo-summary">
+                <p class="demo-supporting">今日損益（範例資料）</p>
+                <p class="demo-total"><span class="demo-lead-unit">+NT$</span>3,186</p>
+                <p class="demo-supporting">12 檔 · 13:24 更新</p>
               </div>
-              <input class="demo-input" type="text" placeholder="輸入優惠碼" aria-label="優惠碼">
-              <ul class="demo-suggest" aria-label="可用的優惠券（範例資料）">
-                <li class="demo-suggest-row"><span>新會員 85 折 <span class="demo-supporting">NEW85</span></span><button class="demo-text-button" type="button" data-demo-toggle>套用</button></li>
-                <li class="demo-suggest-row"><span>滿 3,500 免運 <span class="demo-supporting">SHIP0</span></span><button class="demo-text-button" type="button" data-demo-toggle>套用</button></li>
-              </ul>
+              <div class="demo-groups">
+                <section class="demo-group">
+                  <h4 class="demo-group-head">個股 · 9 檔 <span class="demo-group-subtotal">+NT$2,950</span></h4>
+                  <ul class="demo-list">
+                    <li class="demo-row"><span class="demo-name">台積電</span><span class="demo-price">1,085.00</span><span class="demo-supporting">2330</span><span class="demo-change demo-rise">▲ 15.00（+1.40%）</span></li>
+                    <li class="demo-row"><span class="demo-name">鴻海</span><span class="demo-price">203.50</span><span class="demo-supporting">2317</span><span class="demo-change demo-fall">▼ 2.50（−1.21%）</span></li>
+                    <li class="demo-row"><span class="demo-name">聯發科</span><span class="demo-price">1,320.00</span><span class="demo-supporting">2454</span><span class="demo-change demo-flat">0.00（0.00%）</span></li>
+                    <li class="demo-row"><span class="demo-name">中華電</span><span class="demo-price">128.50</span><span class="demo-supporting">2412</span><span class="demo-change demo-rise">▲ 0.50（+0.39%）</span></li>
+                    <li class="demo-row"><span class="demo-name">富邦金</span><span class="demo-price">88.20</span><span class="demo-supporting">2881</span><span class="demo-change demo-fall">▼ 0.60（−0.68%）</span></li>
+                    <li class="demo-row"><span class="demo-name">台達電</span><span class="demo-price">412.00</span><span class="demo-supporting">2308</span><span class="demo-change demo-rise">▲ 6.50（+1.60%）</span></li>
+                    <li class="demo-row"><span class="demo-name">聯電</span><span class="demo-price">47.85</span><span class="demo-supporting">2303</span><span class="demo-change demo-rise">▲ 0.35（+0.74%）</span></li>
+                    <li class="demo-row"><span class="demo-name">大立光</span><span class="demo-price">2,215.00</span><span class="demo-supporting">3008</span><span class="demo-change demo-fall">▼ 35.00（−1.56%）</span></li>
+                    <li class="demo-row"><span class="demo-name">台塑</span><span class="demo-price">36.10</span><span class="demo-supporting">1301</span><span class="demo-change demo-fall">▼ 0.25（−0.69%）</span></li>
+                  </ul>
+                </section>
+                <section class="demo-group">
+                  <h4 class="demo-group-head">ETF · 3 檔 <span class="demo-group-subtotal">+NT$236</span></h4>
+                  <ul class="demo-list">
+                    <li class="demo-row"><span class="demo-name">元大台灣卓越50證券投資信託基金</span><span class="demo-price">186.35</span><span class="demo-supporting">0050</span><span class="demo-change demo-rise">▲ 0.85（+0.46%）</span></li>
+                    <li class="demo-row"><span class="demo-name">國泰永續高股息</span><span class="demo-price">22.48</span><span class="demo-supporting">00878</span><span class="demo-change demo-fall">▼ 0.07（−0.31%）</span></li>
+                    <li class="demo-row"><span class="demo-name">群益台灣精選高息</span><span class="demo-price">23.06</span><span class="demo-supporting">00919</span><span class="demo-change demo-rise">▲ 0.04（+0.17%）</span></li>
+                  </ul>
+                </section>
+              </div>
+              <button class="demo-fab" type="button" data-demo-toggle aria-expanded="false" aria-controls="add-panel-b"><svg class="demo-icon" aria-hidden="true"><use href="#i-plus"/></svg>新增股票</button>
+            </div>
+            <ul class="demo-nav" aria-label="主要分頁">
+              <li class="demo-tab" aria-current="page"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-star"/></svg></span>自選</li>
+              <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-chart"/></svg></span>行情</li>
+              <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-news"/></svg></span>新聞</li>
+              <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-user"/></svg></span>我的</li>
+            </ul>
+            <div class="demo-home" aria-hidden="true"></div>
+            <div class="demo-add demo-add--sheet" id="add-panel-b">
+              <div class="demo-add-body">
+                <span class="demo-sheet-handle" aria-hidden="true"></span>
+                <div class="demo-sheet-head">
+                  <p class="demo-add-title">新增股票</p>
+                  <button class="demo-text-button" type="button" data-demo-toggle>取消</button>
+                </div>
+                <label class="demo-field"><svg class="demo-icon" aria-hidden="true"><use href="#i-search"/></svg><input class="demo-input" type="text" placeholder="輸入代號或名稱" aria-label="代號或名稱"></label>
+                <ul class="demo-suggest" aria-label="最近搜尋（範例資料）">
+                  <li class="demo-suggest-row"><span>長榮 <span class="demo-supporting">2603</span></span><button class="demo-text-button" type="button" data-demo-toggle>加入</button></li>
+                  <li class="demo-suggest-row"><span>國泰金 <span class="demo-supporting">2882</span></span><button class="demo-text-button" type="button" data-demo-toggle>加入</button></li>
+                </ul>
+              </div>
             </div>
           </div>
         </div>
@@ -885,12 +1160,12 @@ How to fill:
       <div class="facts">
         <h3>構圖與密度</h3>
         <dl>
-          <dt>構圖</dt><dd>依類別分組：小計在上，每組一個色塊加小計</dd>
+          <dt>構圖</dt><dd>依類別分組：總損益在上，每組一個色塊加小計</dd>
           <dt>密度等級</dt><dd>標準（M3 density 0）</dd>
           <dt>相關元素間距</dt><dd>8–12px（gap-stack-xs～sm）</dd>
           <dt>區塊間距</dt><dd>24px（xl）</dd>
           <dt>內文</dt><dd>body-large 16/24</dd>
-          <dt>首屏可見</dt><dd>8–10 項（手機 375 寬）</dd>
+          <dt>首屏可見</dt><dd>8–9 檔（手機 360 寬）</dd>
           <dt>版面邊距</dt><dd>16px（compact 視窗）</dd>
         </dl>
       </div>
@@ -901,15 +1176,16 @@ How to fill:
           <li><span class="swatch swatch--primary"></span>primary #24525A</li>
           <li><span class="swatch swatch--surface-container"></span>surface-container</li>
           <li><span class="swatch swatch--on-surface"></span>on-surface</li>
-          <li><span class="swatch swatch--sale"></span>sale</li>
-          <li><span class="swatch swatch--in-stock"></span>in-stock</li>
+          <li><span class="swatch swatch--price-rise"></span>price-rise</li>
+          <li><span class="swatch swatch--price-fall"></span>price-fall</li>
         </ul>
         <dl>
           <dt>主色來源</dt><dd>＜品牌規範或受眾理由＞</dd>
           <dt>字型</dt><dd>brand／plain：中文用 <span data-face>PingFang TC</span>（系統黑體），英文與數字用各平台的系統字（iPhone 和 Mac 是 SF Pro），數字等寬。＜理由：品牌證據、平台或受眾＞</dd>
           <dt>這台電腦顯示</dt><dd data-typeface-shown>（頁面沒有辦法判斷這台電腦顯示的字體）</dd>
-          <dt>字的性格</dt><dd>小計 32px，是內文 16px 的 2 倍</dd>
+          <dt>字的性格</dt><dd>總損益 32px，是內文 16px 的 2 倍</dd>
           <dt>形狀的性格</dt><dd>圓潤：按鈕 corner-full、分組 corner-medium、畫面 corner-large</dd>
+          <dt>圖示</dt><dd>線條圖示 24px、線寬 2、圓角端點；底部導覽目前的分頁有膠囊形底色</dd>
         </dl>
       </div>
 
@@ -918,7 +1194,7 @@ How to fill:
         <dl>
           <dt>節奏</dt><dd>中：按下 100ms、面板滑入 300ms、滑出 200ms</dd>
           <dt>曲線</dt><dd>emphasized：進來時慢慢停下，離開時加速</dd>
-          <dt>移動</dt><dd>面板從畫面底部滑上來，原路回去</dd>
+          <dt>移動</dt><dd>面板從畫面底部滑上來，蓋住導覽列，原路回去</dd>
           <dt>不會動</dt><dd>分組與小計不做進場動畫</dd>
           <dt>減少動態時</dt><dd>直接出現</dd>
         </dl>
@@ -944,8 +1220,8 @@ How to fill:
     <section class="candidate candidate--c" aria-labelledby="candidate-c-name">
       <header class="candidate-head">
         <p class="label">方向 C<span class="stance stance--bold">大膽</span></p>
-        <h2 id="candidate-c-name">送禮安心</h2>
-        <p class="concept">像禮品店結帳單最上面那一行：一年只買幾次禮物的顧客，打開先看到還差多少免運，細節慢慢看。</p>
+        <h2 id="candidate-c-name">安心存股</h2>
+        <p class="concept">像存摺最新的那一行：每週看一次的退休投資人，打開先看到今天的結果，細節慢慢看。</p>
         <p class="signature"><span>識別點</span>一個明體大數字，配一句白話結論</p>
       </header>
 
@@ -954,54 +1230,69 @@ How to fill:
         <div class="demo-mat">
         <!-- demo:start -->
         <div class="demo">
-          <div class="demo-bar">
-            <h3 class="demo-title">購物車</h3>
-            <button class="demo-text-button" type="button">編輯</button>
+          <div class="demo-status" aria-hidden="true">
+            <span>9:41</span>
+            <span class="demo-status-icons"><svg class="demo-icon" aria-hidden="true"><use href="#i-signal"/></svg><svg class="demo-icon" aria-hidden="true"><use href="#i-wifi"/></svg><svg class="demo-icon" aria-hidden="true"><use href="#i-battery"/></svg></span>
           </div>
-          <div class="demo-statement">
-            <p class="demo-supporting">離免運還差（範例資料）</p>
-            <p class="demo-lead"><span class="demo-lead-unit">NT$</span>330</p>
-            <p class="demo-sentence">4 件商品小計 NT$3,170，1 件特價、1 件預購。</p>
-          </div>
-          <ul class="demo-big-list">
-            <li class="demo-big-row">
-              <span class="demo-big-name">手沖濾杯</span>
-              <span class="demo-big-change demo-instock">有貨</span>
-              <span class="demo-supporting">陶瓷 · ×1</span>
-              <span class="demo-supporting">NT$680</span>
-            </li>
-            <li class="demo-big-row">
-              <span class="demo-big-name">亞麻餐墊</span>
-              <span class="demo-big-change demo-sale">特價</span>
-              <span class="demo-supporting">2 入 · ×1 · 原價 560</span>
-              <span class="demo-supporting">NT$420</span>
-            </li>
-            <li class="demo-big-row">
-              <span class="demo-big-name">北歐風手工陶瓷馬克杯禮盒（附木質杯墊兩入）</span>
-              <span class="demo-big-change demo-instock">有貨</span>
-              <span class="demo-supporting">×2</span>
-              <span class="demo-supporting">NT$1,180</span>
-            </li>
-            <li class="demo-big-row">
-              <span class="demo-big-name">不鏽鋼保溫瓶</span>
-              <span class="demo-big-change demo-flat">預購</span>
-              <span class="demo-supporting">500ml · ×1 · 12/20 出貨</span>
-              <span class="demo-supporting">NT$890</span>
-            </li>
-          </ul>
-          <button class="demo-filled-button demo-filled-button--inline" type="button" data-demo-toggle aria-expanded="false" aria-controls="add-panel-c">使用優惠券</button>
-          <div class="demo-add demo-add--step" id="add-panel-c">
-            <div class="demo-add-body">
-              <div class="demo-bar">
-                <h3 class="demo-title">使用優惠券</h3>
-                <button class="demo-text-button" type="button" data-demo-toggle>取消</button>
+          <div class="demo-screen">
+            <div class="demo-appbar">
+              <h3 class="demo-title">自選股</h3>
+              <button class="demo-icon-button" type="button" aria-label="搜尋"><svg class="demo-icon" aria-hidden="true"><use href="#i-search"/></svg></button>
+            </div>
+            <div class="demo-content">
+              <div class="demo-statement">
+                <p class="demo-supporting">今日損益（範例資料）· 13:24 更新</p>
+                <p class="demo-lead"><span class="demo-lead-unit">+NT$</span>3,186</p>
+                <p class="demo-sentence">12 檔裡 6 檔漲、5 檔跌、1 檔持平。</p>
+                <svg class="demo-trend" viewBox="0 0 320 80" role="img" aria-label="今日損益走勢：開盤後小跌，之後一路往上">
+                  <polygon class="demo-trend-area" points="0,56 19.5,60 39,52 58.5,47 78,50 97.5,41 117,44 136.5,36 156,33 175.5,38 195,29 214.5,26 234,30 253.5,22 273,19 292.5,17 312,14 312,80 0,80"/>
+                  <line class="demo-trend-base" x1="0" y1="56" x2="320" y2="56"/>
+                  <polyline class="demo-trend-line" points="0,56 19.5,60 39,52 58.5,47 78,50 97.5,41 117,44 136.5,36 156,33 175.5,38 195,29 214.5,26 234,30 253.5,22 273,19 292.5,17 312,14"/>
+                  <circle class="demo-trend-end" cx="312" cy="14" r="4"/>
+                </svg>
+                <p class="demo-trend-axis demo-supporting"><span>09:00</span><span>13:24</span></p>
               </div>
-              <input class="demo-input" type="text" placeholder="輸入優惠碼" aria-label="優惠碼">
-              <p class="demo-supporting">可用的優惠券（範例資料）</p>
-              <ul class="demo-suggest">
-                <li class="demo-suggest-row"><span>新會員 85 折 <span class="demo-supporting">NEW85</span></span><button class="demo-text-button" type="button" data-demo-toggle>套用</button></li>
-                <li class="demo-suggest-row"><span>滿 3,500 免運 <span class="demo-supporting">SHIP0</span></span><button class="demo-text-button" type="button" data-demo-toggle>套用</button></li>
+              <div class="demo-section-head">
+                <h4 class="demo-section-title">全部 12 檔</h4>
+                <button class="demo-text-button" type="button" data-demo-toggle aria-expanded="false" aria-controls="add-panel-c"><svg class="demo-icon" aria-hidden="true"><use href="#i-plus"/></svg>新增股票</button>
+              </div>
+              <ul class="demo-big-list">
+                <li class="demo-big-row"><span class="demo-big-name">台積電</span><span class="demo-big-change demo-rise">▲ 1.40%</span><span class="demo-supporting">2330 · 成交 1,085.00</span><span class="demo-supporting">+15.00</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">鴻海</span><span class="demo-big-change demo-fall">▼ 1.21%</span><span class="demo-supporting">2317 · 成交 203.50</span><span class="demo-supporting">−2.50</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">元大台灣卓越50證券投資信託基金</span><span class="demo-big-change demo-rise">▲ 0.46%</span><span class="demo-supporting">0050 · 成交 186.35</span><span class="demo-supporting">+0.85</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">聯發科</span><span class="demo-big-change demo-flat">0.00%</span><span class="demo-supporting">2454 · 成交 1,320.00</span><span class="demo-supporting">0.00</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">中華電</span><span class="demo-big-change demo-rise">▲ 0.39%</span><span class="demo-supporting">2412 · 成交 128.50</span><span class="demo-supporting">+0.50</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">富邦金</span><span class="demo-big-change demo-fall">▼ 0.68%</span><span class="demo-supporting">2881 · 成交 88.20</span><span class="demo-supporting">−0.60</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">台達電</span><span class="demo-big-change demo-rise">▲ 1.60%</span><span class="demo-supporting">2308 · 成交 412.00</span><span class="demo-supporting">+6.50</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">國泰永續高股息</span><span class="demo-big-change demo-fall">▼ 0.31%</span><span class="demo-supporting">00878 · 成交 22.48</span><span class="demo-supporting">−0.07</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">聯電</span><span class="demo-big-change demo-rise">▲ 0.74%</span><span class="demo-supporting">2303 · 成交 47.85</span><span class="demo-supporting">+0.35</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">大立光</span><span class="demo-big-change demo-fall">▼ 1.56%</span><span class="demo-supporting">3008 · 成交 2,215.00</span><span class="demo-supporting">−35.00</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">台塑</span><span class="demo-big-change demo-fall">▼ 0.69%</span><span class="demo-supporting">1301 · 成交 36.10</span><span class="demo-supporting">−0.25</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">群益台灣精選高息</span><span class="demo-big-change demo-rise">▲ 0.17%</span><span class="demo-supporting">00919 · 成交 23.06</span><span class="demo-supporting">+0.04</span></li>
               </ul>
+            </div>
+            <ul class="demo-nav" aria-label="主要分頁">
+              <li class="demo-tab" aria-current="page"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-star"/></svg></span>自選</li>
+              <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-chart"/></svg></span>行情</li>
+              <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-news"/></svg></span>新聞</li>
+              <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-user"/></svg></span>我的</li>
+            </ul>
+            <div class="demo-home" aria-hidden="true"></div>
+            <div class="demo-add demo-add--step" id="add-panel-c">
+              <div class="demo-add-body">
+                <div class="demo-appbar">
+                  <h3 class="demo-title">新增股票</h3>
+                  <button class="demo-text-button" type="button" data-demo-toggle>取消</button>
+                </div>
+                <div class="demo-step-body">
+                  <label class="demo-field"><svg class="demo-icon" aria-hidden="true"><use href="#i-search"/></svg><input class="demo-input" type="text" placeholder="輸入代號或名稱" aria-label="代號或名稱"></label>
+                  <p class="demo-supporting">最近搜尋（範例資料）</p>
+                  <ul class="demo-suggest">
+                    <li class="demo-suggest-row"><span>長榮 <span class="demo-supporting">2603</span></span><button class="demo-text-button" type="button" data-demo-toggle>加入</button></li>
+                    <li class="demo-suggest-row"><span>國泰金 <span class="demo-supporting">2882</span></span><button class="demo-text-button" type="button" data-demo-toggle>加入</button></li>
+                  </ul>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1012,12 +1303,12 @@ How to fill:
       <div class="facts">
         <h3>構圖與密度</h3>
         <dl>
-          <dt>構圖</dt><dd>一個大數字帶頭：先回答還差多少免運，再列每一件</dd>
+          <dt>構圖</dt><dd>一個大數字帶頭：先回答今天賺賠，配一張今日走勢，再列每一檔</dd>
           <dt>密度等級</dt><dd>寬鬆（M3 density 0）</dd>
           <dt>相關元素間距</dt><dd>12px（gap-stack-sm）</dd>
           <dt>區塊間距</dt><dd>32px（2xl）</dd>
           <dt>內文</dt><dd>body-large-plus 18/30</dd>
-          <dt>首屏可見</dt><dd>大數字加 4–5 件（手機 375 寬）</dd>
+          <dt>首屏可見</dt><dd>大數字、走勢加 2 檔（手機 360 寬）</dd>
           <dt>版面邊距</dt><dd>16px（compact 視窗）</dd>
         </dl>
       </div>
@@ -1028,24 +1319,25 @@ How to fill:
           <li><span class="swatch swatch--primary"></span>primary #7A3E1D</li>
           <li><span class="swatch swatch--surface-container"></span>surface-container</li>
           <li><span class="swatch swatch--on-surface"></span>on-surface</li>
-          <li><span class="swatch swatch--sale"></span>sale</li>
-          <li><span class="swatch swatch--in-stock"></span>in-stock</li>
+          <li><span class="swatch swatch--price-rise"></span>price-rise</li>
+          <li><span class="swatch swatch--price-fall"></span>price-fall</li>
         </ul>
         <dl>
           <dt>主色來源</dt><dd>＜品牌規範或受眾理由＞</dd>
           <dt>字型</dt><dd>brand：<span data-face="brand">Songti TC</span>（明體，標題與大數字）／plain：中文用 <span data-face="plain">PingFang TC</span>（系統黑體），英文與數字用各平台的系統字。＜理由：品牌證據、平台或受眾＞</dd>
           <dt>這台電腦顯示</dt><dd data-typeface-shown>（頁面沒有辦法判斷這台電腦顯示的字體）</dd>
-          <dt>字的性格</dt><dd>免運差額 44px，是內文 18px 的 2.4 倍，用明體</dd>
+          <dt>字的性格</dt><dd>今日損益 44px，是內文 18px 的 2.4 倍，用明體</dd>
           <dt>形狀的性格</dt><dd>微圓：按鈕與摘要區 corner-small、畫面 corner-medium</dd>
+          <dt>圖示</dt><dd>線條圖示 24px、線寬 1.5、圓角端點；導覽文字 14px，目前的分頁加粗</dd>
         </dl>
       </div>
 
       <div class="facts">
         <h3>動效</h3>
         <dl>
-          <dt>節奏</dt><dd>慢：按下 200ms、換到優惠券步驟 450ms、回來 300ms</dd>
+          <dt>節奏</dt><dd>慢：按下 200ms、換到新增步驟 450ms、回來 300ms</dd>
           <dt>曲線</dt><dd>standard：進來時慢慢停下，不回彈</dd>
-          <dt>移動</dt><dd>原本的畫面先淡出，優惠券步驟再淡入，只往上移 16px</dd>
+          <dt>移動</dt><dd>原本的畫面先淡出，新增步驟再淡入，只往上移 16px</dd>
           <dt>不會動</dt><dd>大數字不滾動，畫面上沒有自己會動的東西</dd>
           <dt>減少動態時</dt><dd>直接切換</dd>
         </dl>

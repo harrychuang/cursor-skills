@@ -212,6 +212,7 @@
   .mode h3 { font-size: 24px; margin-bottom: 8px; }
   .aside { margin-top: 20px; padding: 28px 40px; border-radius: var(--radius); background: var(--bg); }
   .aside p { color: var(--ink-2); }
+  .aside p + p { margin-top: 12px; }
   .aside strong { color: var(--ink); font-weight: 600; }
 
   /* rows */
@@ -585,7 +586,7 @@
       <article class="card">
         <p data-i18n="what.9" class="label">做畫面</p>
         <h3 data-i18n="what.10">照方向做，做完自己看</h3>
-        <p data-i18n="what.11">把畫面跑出來截圖，照 14 項視覺清單檢查，在你要求的範圍內修一輪再交。</p>
+        <p data-i18n="what.11">把畫面跑出來截圖，照 15 項視覺清單檢查，在你要求的範圍內修一輪再交。</p>
       </article>
       <article class="card">
         <p data-i18n="what.12" class="label">健檢</p>
@@ -687,12 +688,13 @@
       <article class="card mode">
         <p class="code">story</p>
         <h3 data-i18n="modes.24">讓團隊看到演變</h3>
-        <p data-i18n="modes.25">前後對比的簡報頁，每一步附當時的原話和原因；按 P 播成重演決策過程的影片。</p>
+        <p data-i18n="modes.25">前後對比的簡報頁，每一步附當時的原話和原因；要影片時，再做成一支重演決策過程的影片。</p>
         <p class="prompt"><span data-i18n="modes.26">幫我把購物車頁的演變做成可以簡報的頁面。</span><button class="copy" type="button">拷貝</button></p>
       </article>
     </div>
     <div class="aside">
       <p data-i18n="modes.27"><strong>只是想問問題？直接問。</strong>「為什麼特價用紅色？」「匯出失敗要用對話框還是提示條？」它會回答，並告訴你依據是哪一筆紀錄或哪條設計原則。光是問，不會改任何文件。</p>
+      <p data-i18n="modes.28"><strong>產品已經有設計方向，想大改？說「改版」。</strong>例如「保留目前客群與外觀，只重整導覽」。它會先問要重開哪些部分，把舊版設計文件封存起來，再重走一次方向。產品已經有人在用時，還會列出老使用者會碰到的改變，問你怎麼上線。</p>
     </div>
   </div>
 </section>
@@ -1031,7 +1033,7 @@
     <div class="head">
       <p data-i18n="story.1" class="kicker">讓團隊看懂決策</p>
       <h2 data-i18n="story.2" id="h-story">每個決定，<br>前後對比、一步步重演。</h2>
-      <p data-i18n="story.3" class="lede">說「幫我把購物車頁的演變做成簡報」，它會用每次改畫面留下的截圖和決策紀錄，做成一份前後對比的簡報頁，再把整個過程播成一支影片：誰說了什麼、AI 改了哪裡、它記下了哪個決定。顏色、字體、圓角和動效，都用你專案自己的設計系統。</p>
+      <p data-i18n="story.3" class="lede">說「幫我把購物車頁的演變做成簡報」，它會用每次改畫面留下的截圖和決策紀錄，做成一份前後對比的簡報頁。要影片時說一聲，它再把整個過程做成一支影片：誰說了什麼、AI 改了哪裡、它記下了哪個決定。顏色、字體、圓角和動效，都用你專案自己的設計系統。</p>
     </div>
 
     <div data-i18n-aria="story.4" class="film" role="img" aria-label="影片畫面示意：左邊是設計師的原話、AI 的改動，和 uiux-director 用設計術語記下的決定；右邊是改動前後並排；下方是時間軸">
@@ -1097,7 +1099,7 @@
         <p data-i18n="story.23">「免運提示藏在下面，根本沒人看到」記成「提高免運門檻的可見性（visibility）」，句尾附上原話。術語不艱澀，也不替你多說沒說的話。</p>
       </article>
     </div>
-    <p data-i18n="story.24" class="note">簡報頁用瀏覽器打開就能放映：← → 換頁，按 P 播影片。要 MP4 時說一聲，電腦上要已經有 Chrome 和 ffmpeg。影片沒有旁白，字都在畫面上；可以鋪一首你們有權使用的音樂。檔案存在 <code>product-design/stories/</code>。</p>
+    <p data-i18n="story.24" class="note">簡報頁用瀏覽器打開就能放映：← → 換頁，F 全螢幕，按 P 自動換頁。影片是另外做的 MP4，電腦上要已經有 Node.js 22、Chrome 和 ffmpeg，沒有 ffmpeg 時可以用 Blender。影片沒有旁白，字都在畫面上；可以鋪一首你們有權使用的音樂。檔案存在 <code>product-design/stories/</code>。</p>
   </div>
 </section>
 
@@ -1111,7 +1113,7 @@
       <div class="file"><code>PRODUCT_BRIEF.md</code><span data-i18n="files.3">給誰用、為什麼用、核心任務、成功指標、不做什麼</span></div>
       <div class="file"><code>DESIGN_DIRECTION.md</code><span data-i18n="files.4">設計概念、設計原則、呼吸感、配色、字體、動效與 token 計畫</span></div>
       <div class="file"><code>DESIGN_CONVENTIONS.md</code><span data-i18n="files.5">這個產品自己的規則，從你說過和糾正過的事累積</span></div>
-      <div class="file"><code>EXPERIENCE_MAP.md</code><span data-i18n="files.6">導航架構、核心任務路徑、步數上限、功能清單</span></div>
+      <div class="file"><code>EXPERIENCE_MAP.md</code><span data-i18n="files.6">導航架構、核心任務路徑、步數上限、功能清單；改版時另有過渡計畫</span></div>
       <div class="file"><code>DECISION_LOG.md</code><span data-i18n="files.7">團隊名單、最近的決定（原因用設計術語寫，附原話）、還沒確認的問題</span></div>
       <div class="file"><code>COMPONENT_GUIDE.md</code><span data-i18n="files.8">元件在這個產品裡怎麼用，以及記下來的組法</span></div>
       <div class="file"><code>direction-comparison.html</code><span data-i18n="files.9">設計方向比較頁</span></div>
@@ -1121,13 +1123,14 @@
       <div class="file" hidden><code>PERSONAS.md</code><span data-i18n="files.12">做 Persona 實際體驗時，經你確認的一到三個 persona</span></div>
       <div class="file" hidden><code>color-system.html</code><span data-i18n="files.13">色彩系統頁：色階、對比、色盲模擬、深色模式</span></div>
       <div class="file" hidden><code>references/</code><span data-i18n="files.14">你給的參考截圖</span></div>
+      <div class="file" hidden><code>reference-screens/</code><span data-i18n="files.22">方向確認時留下的基準畫面，之後做畫面和健檢都拿它核對</span></div>
       <div class="file" hidden><code>designer-checks/</code><span data-i18n="files.15">給設計師的確認單和他的回答</span></div>
       <div class="file" hidden><code>handoffs/</code><span data-i18n="files.16">給新加入或接手的人的交接文件</span></div>
       <div class="file" hidden><code>stories/</code><span data-i18n="files.17">一個畫面或功能的演變：前後對比的簡報頁和決策過程影片</span></div>
       <div class="file" hidden><code>history/</code><span data-i18n="files.18">每次改到畫面留下的那一版截圖</span></div>
       <div class="file" hidden><code>log/</code><span data-i18n="files.19">比較早的決定，原文保留</span></div>
     </div>
-    <p class="show-all"><button class="more" type="button" id="show-all" aria-controls="file-list" aria-expanded="false">顯示全部 18 項 ›</button></p>
+    <p class="show-all"><button class="more" type="button" id="show-all" aria-controls="file-list" aria-expanded="false">顯示全部 19 項 ›</button></p>
     <p data-i18n="files.20" class="note">沒經過你確認的內容會標成 <code>unconfirmed</code>，列在待確認的問題裡，不會被當成定案。</p>
   </div>
 </section>
@@ -1298,7 +1301,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "what.8": "Each one has a concept, design principles, colour, type, spacing and motion, all shown on the same content so you can compare directly.",
 "what.9": "Build",
 "what.10": "Follows the direction, then checks its own work",
-"what.11": "It runs the screen, takes a screenshot, checks it against a 14-point visual list, and fixes one round within the scope you asked for before handing it over.",
+"what.11": "It runs the screen, takes a screenshot, checks it against a 15-point visual list, and fixes one round within the scope you asked for before handing it over.",
 "what.12": "Review",
 "what.13": "Will people get lost?",
 "what.14": "How many taps the core tasks take, and whether empty screens offer a next step. Every item in the web report has a screenshot, and you tick the ones to fix.",
@@ -1341,9 +1344,10 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "modes.22": "A one-page handoff note, plus a spoken briefing of five to seven sentences.",
 "modes.23": "I'm leaving next week. Hand things over to our new PM, Chen.",
 "modes.24": "Show the team how it evolved",
-"modes.25": "A before-and-after presentation, each step with the words and the reason at the time; press P to play it as a film of how the decisions were made.",
+"modes.25": "A before-and-after presentation, each step with the words and the reason at the time. Ask for a film and it also makes one that replays how the decisions were made.",
 "modes.26": "Turn the evolution of the cart page into a page I can present.",
 "modes.27": "<strong>Just have a question? Ask it.<\/strong> “Why are sale prices red?” “Should a failed export use a dialog or a toast?” It answers and tells you which record or design principle the answer rests on. Asking never changes any document.",
+"modes.28": "<strong>Already have a design direction and want a big change? Say “redesign”.<\/strong> For example, “Keep the audience and the look, just rework the navigation.” It asks which parts to reopen, archives the earlier design documents, then goes through the direction again. If people already use the product, it also lists what they will notice and asks how you want to roll it out.",
 "proactive.1": "No need to call it.<br>It speaks up when it should.",
 "proactive.2": "Whenever a change touches what people see, it follows the design direction. It only reminds; it never blocks what you are doing.",
 "proactive.3": "The project has no design direction and you ask for a screen for the first time",
@@ -1507,7 +1511,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "files.3": "Who it is for, why, core tasks, success measures, what it will not do",
 "files.4": "Concept, design principles, spacing, colour, type, motion and the token plan",
 "files.5": "This product's own rules, built up from what you have said and corrected",
-"files.6": "Navigation, core task paths, step limits, feature list",
+"files.6": "Navigation, core task paths, step limits, feature list; a transition plan during a redesign",
 "files.7": "Team list, recent decisions (reasons in design terms, with the person’s words), open questions",
 "files.8": "How components are used in this product, and the recipes recorded",
 "files.9": "Design direction comparison page",
@@ -1523,6 +1527,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "files.19": "Older decisions, kept word for word",
 "files.20": "Anything you have not confirmed is marked <code>unconfirmed<\/code> and listed among the open questions; it is never treated as settled.",
 "files.21": "Skills this project has connected itself; present only when some are registered",
+"files.22": "The baseline screens kept when the direction was confirmed; later screens and reviews are checked against them",
 "team.1": "One team,<br>each with their own calls.",
 "team.2": "It knows who is talking: you tell it, or it matches your git user name against the team list. How it talks, and what you can settle, follow your role.",
 "team.3": "Product (PM)",
@@ -1587,7 +1592,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "bar.24": "Decision story and film",
 "story.1": "Show the team why",
 "story.2": "Every decision,<br>before and after, step by step.",
-"story.3": "Say “turn how the cart page evolved into a presentation”, and it builds a before-and-after presentation from the screenshots kept at each change and the decision log, then plays the whole process as a film: who said what, what the AI changed, and which decision it recorded. Colors, type, corners, and motion all come from your project’s own design system.",
+"story.3": "Say “turn how the cart page evolved into a presentation”, and it builds a before-and-after presentation from the screenshots kept at each change and the decision log. Ask for a film and it turns the whole process into one: who said what, what the AI changed, and which decision it recorded. Colors, type, corners, and motion all come from your project’s own design system.",
 "story.4": "A frame of the film: on the left the designer’s own words, the AI’s change, and the decision uiux-director recorded in design terms; on the right the screen before and after, side by side; a time line along the bottom",
 "story.5": "Button hierarchy",
 "story.6": "Decision records",
@@ -1611,7 +1616,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "story.21": "The film replays the story along a time line: a person’s words type out, the screen becomes the new one, and the records add up one by one; it ends with how many records, conventions, and open decisions there are.",
 "story.22": "Plain words become design terms, and both stay",
 "story.23": "“Nobody sees the free-shipping note down there” is recorded as “raise the visibility of the free-shipping threshold”, with the person’s words at the end. The terms stay easy, and never say more than the person did.",
-"story.24": "Open the presentation in a browser to present: ← → to move, P to play the film. Ask for an MP4 when you need one; the computer needs Chrome and ffmpeg already. The film has no voice-over, every line is on screen, and you can lay a track you have the rights to under it. The files are kept in <code>product-design/stories/<\/code>."
+"story.24": "Open the presentation in a browser to present: ← → to move, F for full screen, P to advance by itself. The film is a separate MP4; the computer needs Node.js 22, Chrome and ffmpeg already, or Blender in place of ffmpeg. The film has no voice-over, every line is on screen, and you can lay a track you have the rights to under it. The files are kept in <code>product-design/stories/<\/code>."
 },
 "ja": {
 "bar.1": "デザインディレクター",
@@ -1654,7 +1659,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "what.8": "方向性ごとに、コンセプト、デザイン原則、配色、書体、余白、モーションがあり、同じ内容で並べるのでそのまま比べられます。",
 "what.9": "画面づくり",
 "what.10": "方向性どおりにつくり、自分で見直す",
-"what.11": "画面を実際に動かしてスクリーンショットを撮り、14 項目のビジュアルチェックで確認。頼まれた範囲で一度直してから渡します。",
+"what.11": "画面を実際に動かしてスクリーンショットを撮り、15 項目のビジュアルチェックで確認。頼まれた範囲で一度直してから渡します。",
 "what.12": "UX チェック",
 "what.13": "ユーザーは迷わないか",
 "what.14": "主要な機能まで何タップかかるか、空の画面に次の一歩があるか。Web 版のレポートは項目ごとにスクリーンショット付きで、直す項目をチェックして選べます。",
@@ -1697,9 +1702,10 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "modes.22": "1 ページの引き継ぎ資料と、5〜7 文の口頭ブリーフィング。",
 "modes.23": "来週抜けるので、新しい PM のチェンさんに引き継いで。",
 "modes.24": "変遷をチームに見せる",
-"modes.25": "変更前と変更後を並べたプレゼンページ。各ステップに当時の言葉と理由がつき、P を押すと決定の過程を再現する動画になります。",
+"modes.25": "変更前と変更後を並べたプレゼンページ。各ステップに当時の言葉と理由がつきます。頼めば、決定の過程を再現する動画もつくります。",
 "modes.26": "カートページの変遷を、発表できるページにまとめて。",
 "modes.27": "<strong>質問したいだけなら、そのまま聞いてください。<\/strong>「なぜセール価格は赤？」「エクスポート失敗はダイアログとトースト、どっち？」答えとあわせて、根拠になった記録やデザイン原則を伝えます。聞くだけなら文書は変わりません。",
+"modes.28": "<strong>デザインの方向性がすでにあり、大きく変えたいときは「リニューアル」と言ってください。<\/strong>例えば「顧客層と見た目はそのまま、ナビゲーションだけ組み直したい」。どの部分を見直すかを聞き、以前のデザイン文書を保管してから、方向性をもう一度決めます。すでに使っている人がいれば、その人たちが気づく変化を並べ、どう公開するかも聞きます。",
 "proactive.1": "呼ばなくても、<br>必要なときだけ声をかける。",
 "proactive.2": "ユーザーの目に触れるものを変えるときは、デザインの方向性に沿って進めます。伝えるだけで、あなたの作業を止めることはありません。",
 "proactive.3": "デザインの方向性がまだないプロジェクトで、初めて画面を頼んだとき",
@@ -1863,7 +1869,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "files.3": "誰のためか、なぜ使うか、主要タスク、成功の指標、やらないこと",
 "files.4": "コンセプト、デザイン原則、余白、配色、書体、モーション、トークン計画",
 "files.5": "このプロダクト独自のルール。あなたが言ったこと、直したことから積み上がります",
-"files.6": "ナビゲーション構造、主要タスクの経路、ステップ数の上限、機能一覧",
+"files.6": "ナビゲーション構造、主要タスクの経路、ステップ数の上限、機能一覧。リニューアル中は移行計画も",
 "files.7": "チームの名簿、最近の決定（理由はデザイン用語で、本人の言葉つき）、未確認の質問",
 "files.8": "このプロダクトでのコンポーネントの使い方と、記録したレシピ",
 "files.9": "デザインの方向性の比較ページ",
@@ -1879,6 +1885,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "files.19": "以前の決定。原文のまま保存",
 "files.20": "あなたが確認していない内容は <code>unconfirmed<\/code> と記され、未確認の質問に並びます。確定事項としては扱われません。",
 "files.21": "このプロジェクトが独自に組み込んだ skill。登録があるときだけ作られます",
+"files.22": "方向性を確定したときの基準画面。以降の画面づくりと UX チェックはこれと照らし合わせます",
 "team.1": "ひとつのチーム、<br>それぞれが決める。",
 "team.2": "いま誰が話しているかを見分けます。あなたが名乗るか、git のユーザー名をチームの名簿と照らし合わせます。話し方と決められることは、役割によって変わります。",
 "team.3": "プロダクト（PM）",
@@ -1943,7 +1950,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "bar.24": "決定のプレゼンと動画",
 "story.1": "チームに決定を見せる",
 "story.2": "ひとつひとつの決定を、<br>変更前と変更後で再現する。",
-"story.3": "「カートページの変遷をプレゼンにして」と言うと、画面を変えるたびに残したスクリーンショットと決定の記録から、変更前と変更後を並べたプレゼンページをつくり、その過程を一本の動画として再生します。誰が何を言い、AI がどこを変え、どの決定を記録したか。色、書体、角丸、動きは、すべてプロジェクト自身のデザインシステムに合わせます。",
+"story.3": "「カートページの変遷をプレゼンにして」と言うと、画面を変えるたびに残したスクリーンショットと決定の記録から、変更前と変更後を並べたプレゼンページをつくります。動画も頼めば、その過程を一本の動画にします。誰が何を言い、AI がどこを変え、どの決定を記録したか。色、書体、角丸、動きは、すべてプロジェクト自身のデザインシステムに合わせます。",
 "story.4": "動画の一場面：左はデザイナーの言葉、AI の変更、uiux-director がデザイン用語で記録した決定。右は変更前と変更後の画面。下にタイムライン",
 "story.5": "ボタンの階層",
 "story.6": "決定の記録",
@@ -1967,14 +1974,14 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "story.21": "動画はタイムラインに沿って再現します。言葉が一文字ずつ打たれ、画面が新しい版に変わり、記録が一件ずつ積み上がります。最後に記録、慣例、未確認の数をまとめます。",
 "story.22": "話し言葉をデザイン用語に、原文も残す",
 "story.23": "「送料無料の案内が下にあって誰も気づかない」は「送料無料の条件の可視性（visibility）を上げる」と記録し、最後に本人の言葉を添えます。用語はやさしく、本人が言っていないことは足しません。",
-"story.24": "プレゼンページはブラウザで開けばそのまま上映できます。← → で移動、P で動画を再生。MP4 が必要なときは声をかけてください。パソコンに Chrome と ffmpeg が必要です。動画にナレーションはなく、文字はすべて画面に出ます。使用権のある音楽を敷くこともできます。ファイルは <code>product-design/stories/<\/code> に保存されます。"
+"story.24": "プレゼンページはブラウザで開けばそのまま上映できます。← → で移動、F で全画面、P で自動送り。動画は別につくる MP4 で、パソコンに Node.js 22、Chrome、ffmpeg が必要です。ffmpeg がなければ Blender でも書き出せます。動画にナレーションはなく、文字はすべて画面に出ます。使用権のある音楽を敷くこともできます。ファイルは <code>product-design/stories/<\/code> に保存されます。"
 },
 "ui": {
 "zh-Hant": {
 "copy": "拷貝",
 "copied": "已拷貝",
 "selected": "已選取，請手動拷貝",
-"showAll": "顯示全部 18 項 ›",
+"showAll": "顯示全部 19 項 ›",
 "collapse": "收起",
 "title": "uiux-director 使用說明"
 },
@@ -1982,7 +1989,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "copy": "Copy",
 "copied": "Copied",
 "selected": "Selected — copy it manually",
-"showAll": "Show all 18 ›",
+"showAll": "Show all 19 ›",
 "collapse": "Show less",
 "title": "uiux-director guide"
 },
@@ -1990,7 +1997,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "copy": "コピー",
 "copied": "コピーしました",
 "selected": "選択しました。手動でコピーしてください",
-"showAll": "すべて表示（18 件）›",
+"showAll": "すべて表示（19 件）›",
 "collapse": "閉じる",
 "title": "uiux-director ガイド"
 }

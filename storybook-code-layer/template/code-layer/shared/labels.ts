@@ -111,3 +111,19 @@ export function changeEnds(op: DraftOp, prefix: string): { from: string; to: str
   if (isLiteralOp(op)) return { from: op.literal, to: shortToken(op.toToken, prefix) };
   return { from: shortToken(op.fromToken, prefix), to: shortToken(op.toToken, prefix) };
 }
+
+/** A world-space size: `1.20 × 0.80 × 1.10 m` (three significant places at most). */
+export function formatDimensions(dimensions: [number, number, number] | null, units: string | null): string {
+  if (!dimensions) return "";
+  const text = dimensions.map(formatNumber).join(" × ");
+  return units ? `${text} ${units}` : text;
+}
+
+export function formatNumber(value: number): string {
+  const size = Math.abs(value);
+  return size >= 100 ? value.toFixed(0) : size >= 10 ? value.toFixed(1) : value.toFixed(2);
+}
+
+export function formatVector(vector: [number, number, number]): string {
+  return vector.map(formatNumber).join(", ");
+}

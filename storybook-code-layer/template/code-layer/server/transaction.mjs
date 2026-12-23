@@ -31,7 +31,11 @@ import { listSpecFiles, patchSpec, planSpecEdits } from "./spec-rows.mjs";
 // and the specification), then the ones whose change reaches the page.
 const ROLE_ORDER = { "token-source": 0, "spec": 1, "token-mirror": 2, "component-css": 3, "component-file": 3 };
 
-export function createEngine({ config, postcss, log = { info() {}, warn() {}, error() {} }, notifyChanged = () => {}, port = null }) {
+/**
+ * shared (optional, combined-engine.mjs): { serialize, agent: { runId }, readOnly: [] } held with the 3D engine, so the two
+ * write one at a time, one AI run locks both, and a read-only reason stops both. Without it the engine has its own.
+ */
+export function createEngine({ config, postcss, log = { info() {}, warn() {}, error() {} }, notifyChanged = () => {}, port = null, shared = null }) {
   const journal = new Journal(config.stateDir);
   const pendingDocs = new PendingDocs(config.stateDir);
   const postApply = createPostApply({ config, journal, log });
@@ -39,7 +43,7 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
   const stageRoot = path.join(config.stateDir, "stage");
   fs.mkdirSync(tmpDir, { recursive: true, mode: 0o700 });
   fs.mkdirSync(stageRoot, { recursive: true, mode: 0o700 });
-  const readOnly = [];
+  const readOnly = shared?.readOnly ?? [];
   let baseline = null;
   const relW = (abs) => relativePosix(config.workspaceRoot, abs);
 
@@ -85,7 +89,7 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
     }
   }
   /** The AI run that holds the write lock, if any. */
-  let agentRunId = null;
+  const agent = shared?.agent ?? { runId: null };
   for (const dir of [config.stateDir, tmpDir, stageRoot]) {
     if (fs.lstatSync(dir).isSymbolicLink()) readOnly.push({ code: "state-dir-symlink", message: `${dir} must not be a symlink` });
   }
@@ -106,11 +110,13 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
   }
 
   let queue = Promise.resolve();
-  const serialize = (fn) => {
-    const run = queue.then(fn, fn);
-    queue = run.catch(() => undefined);
-    return run;
-  };
+  const serialize =
+    shared?.serialize ??
+    ((fn) => {
+      const run = queue.then(fn, fn);
+      queue = run.catch(() => undefined);
+      return run;
+    });
 
   function rawWrite(target, bytes) {
     const { mode } = fs.statSync(target);
@@ -255,7 +261,7 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
 
   /** While an AI run is between approval and its final state, nothing else writes. */
   function requireNoAgentRun() {
-    if (agentRunId) throw new ApiError("agent-run-active", "an AI run is in progress; try again when it has finished", { runId: agentRunId });
+    if (agent.runId) throw new ApiError("agent-run-active", "an AI run is in progress; try again when it has finished", { runId: agent.runId });
   }
 
   /**
@@ -390,12 +396,12 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
     return serialize(async () => {
       requireWritable();
       requireNoAgentRun();
-      agentRunId = runId;
+      agent.runId = runId;
     });
   }
 
   function unlockAgent(runId) {
-    if (agentRunId === runId) agentRunId = null;
+    if (agent.runId === runId) agent.runId = null;
   }
 
   /**
@@ -410,7 +416,7 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
   async function importAgentChanges({ runId, copyRoot, snapshot, changes }) {
     return serialize(async () => {
       requireWritable();
-      if (agentRunId !== runId) throw new ApiError("agent-run-active", "this AI run does not hold the write lock", { runId: agentRunId });
+      if (agent.runId !== runId) throw new ApiError("agent-run-active", "this AI run does not hold the write lock", { runId: agent.runId });
       const index = buildIndex({ config, postcss });
       const drift = mirrorDrift(index);
       if (drift) throw new ApiError("mirror-drift", "the source of truth and its mirror differ; nothing was imported", { mirrors: drift });
@@ -739,12 +745,13 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
       governance: { componentSpecsDir: config.governance.componentSpecsDir ? relW(config.governance.componentSpecsDir) : null, drift: contractDrift({ config, index: current, specFiles }) },
       undoStack: journal.undoStack().map((id) => {
         const tx = transactions.get(id);
-        return { applyId: id, kind: tx.pending.kind, committedAt: tx.committed?.at ?? null, operations: tx.pending.operations ?? [], files: tx.pending.files.map((f) => f.rel), verification: tx.verification };
+        // source, swap, resize: set on 3D entries (scene-engine.mjs), which share this journal in a combined binding.
+        return { applyId: id, kind: tx.pending.kind, source: tx.pending.source ?? null, swap: tx.pending.swap ?? null, resize: tx.pending.resize ?? null, committedAt: tx.committed?.at ?? null, operations: tx.pending.operations ?? [], files: tx.pending.files.map((f) => f.rel), verification: tx.verification };
       }),
-      agentRunId,
+      agentRunId: agent.runId,
       baseline: baseline && { ok: baseline.ok, problems: baseline.problems, ranAt: baseline.ranAt ?? null, results: baseline.results.map((r) => ({ id: r.id, ok: r.ok })) },
     };
   }
 
-  return { apply, undo, reverse, skip, syncMirror, resolvePending, applyReport, postApply, recordVerification, state, journal, readOnly, lockForAgent, unlockAgent, importAgentChanges, agentRunId: () => agentRunId, ensureBaseline: () => ensureBaseline(buildIndex({ config, postcss })) };
+  return { apply, undo, reverse, skip, syncMirror, resolvePending, applyReport, postApply, recordVerification, state, journal, readOnly, lockForAgent, unlockAgent, importAgentChanges, agentRunId: () => agent.runId, ensureBaseline: () => ensureBaseline(buildIndex({ config, postcss })) };
 }

@@ -135,6 +135,80 @@ test("the language follows the binding's locale, then the browser language, then
   off();
 });
 
+test("which language is shown: the viewer's own choice, then the binding, then the browser, then English", () => {
+  // spec "Interface language", Example "which language is shown".
+  assert.equal(i18n.resolveLocale(null, "en-US", null), "en");
+  assert.equal(i18n.resolveLocale(null, "zh-TW", null), "zh-Hant");
+  assert.equal(i18n.resolveLocale("en", "zh-TW", null), "en");
+  assert.equal(i18n.resolveLocale("en", "en-US", "zh-Hant"), "zh-Hant");
+  assert.equal(i18n.resolveLocale("zh-Hant", "zh-TW", "en"), "en");
+  assert.equal(i18n.resolveLocale("en", "zh-TW", "fr"), "en", "an unknown choice is ignored");
+
+  // Once the viewer has chosen, a reload of the index does not take the choice away.
+  i18n.setViewerLocale(null);
+  i18n.applyBindingLocale("en");
+  let changes = 0;
+  const off = i18n.onLocaleChange(() => {
+    changes += 1;
+  });
+  try {
+    assert.equal(i18n.setViewerLocale("zh-Hant"), true);
+    assert.equal(i18n.getLocale(), "zh-Hant");
+    assert.equal(i18n.getViewerLocale(), "zh-Hant");
+    assert.equal(i18n.applyBindingLocale("en"), false, "the index reloads with the same binding");
+    assert.equal(i18n.applyBindingLocale(null), false, "or with none");
+    assert.equal(i18n.getLocale(), "zh-Hant");
+    assert.equal(i18n.setViewerLocale("zh-Hant"), false, "no change, no notification");
+    assert.equal(i18n.setViewerLocale("en"), true);
+    assert.equal(i18n.t("report.apply.verified"), "Written and verified");
+    assert.equal(changes, 2);
+    // No choice: the binding again (null here, so the browser of this process).
+    i18n.applyBindingLocale("zh-Hant");
+    assert.equal(i18n.setViewerLocale(null), true);
+    assert.equal(i18n.getLocale(), "zh-Hant");
+    assert.equal(i18n.getViewerLocale(), null);
+  } finally {
+    off();
+    i18n.setViewerLocale(null);
+  }
+});
+
+test("the viewer's choice is kept in the browser; without storage it still applies in this tab", async () => {
+  const persist = await addon("manager/persist.ts");
+  const saved = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const setStorage = (value) => Object.defineProperty(globalThis, "localStorage", { value, configurable: true, writable: true });
+  try {
+    const items = new Map();
+    setStorage({ getItem: (key) => (items.has(key) ? items.get(key) : null), setItem: (key, value) => items.set(key, String(value)), removeItem: (key) => items.delete(key) });
+    assert.equal(persist.loadViewerLocale(), null, "nothing chosen yet");
+    persist.saveViewerLocale("en");
+    assert.deepEqual([...items.keys()], ["code-layer/v2/locale"], "one key, not per project");
+    assert.equal(persist.loadViewerLocale(), "en");
+    items.set("code-layer/v2/locale", JSON.stringify("fr"));
+    assert.equal(persist.loadViewerLocale(), null, "an unknown value reads as no choice");
+    items.set("code-layer/v2/locale", "{not json");
+    assert.equal(persist.loadViewerLocale(), null, "a broken value reads as no choice");
+
+    // Storage that throws on every access: no choice is read, and saving fails quietly.
+    const blocked = () => {
+      throw new Error("SecurityError");
+    };
+    setStorage({ getItem: blocked, setItem: blocked, removeItem: blocked });
+    assert.equal(persist.loadViewerLocale(), null);
+    assert.doesNotThrow(() => persist.saveViewerLocale("zh-Hant"));
+    // The switch itself lives in memory, so it still takes effect.
+    i18n.applyBindingLocale("en");
+    i18n.setViewerLocale(persist.loadViewerLocale());
+    assert.equal(i18n.getLocale(), "en");
+    i18n.setViewerLocale("zh-Hant");
+    assert.equal(i18n.getLocale(), "zh-Hant");
+  } finally {
+    i18n.setViewerLocale(null);
+    if (saved) Object.defineProperty(globalThis, "localStorage", saved);
+    else delete globalThis.localStorage;
+  }
+});
+
 test("the binding's locale reaches the page through the index", async () => {
   const english = await makeWorkspace({ fixture: "v1", config: { locale: "en" } });
   assert.equal(serializeIndex(buildIndex({ config: english.config, postcss }), english.config).locale, "en");

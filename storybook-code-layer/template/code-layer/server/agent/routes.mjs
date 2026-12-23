@@ -22,6 +22,7 @@ export function registerAgentRoutes(app, engine, { confirmer = null, launchImpl,
     log: app.log,
     confirmer: confirmer ?? createConfirmer({ mode: config.agent.confirm, log: app.log }),
     indexFor: () => app.indexCache?.get() ?? null,
+    graph: app.graph ?? null,
     ...(launchImpl ? { launchImpl } : {}),
     ...(probeImpl ? { probeImpl } : {}),
   });
@@ -54,6 +55,16 @@ export function registerAgentRoutes(app, engine, { confirmer = null, launchImpl,
       return runs.confirmCode(runIdParam(params), body);
     },
   });
+  // A swap's diff: write it, or drop it.
+  for (const answer of ["apply", "discard"]) {
+    app.routes.set(`POST /agent/runs/:id/${answer}`, {
+      handler: ({ body, params }) => {
+        if (body && Object.keys(body).length > 0) throw new ApiError("schema-invalid", "body must be empty");
+        refuseWhenDisabled();
+        return runs.decide(runIdParam(params), answer);
+      },
+    });
+  }
   app.routes.set("POST /agent/runs/:id/cancel", {
     handler: ({ body, params }) => {
       if (body && Object.keys(body).length > 0) throw new ApiError("schema-invalid", "body must be empty");
@@ -81,5 +92,5 @@ export function registerReadOnlyAgentRoutes(app) {
   const refuse = () => {
     throw new ApiError(app.config?.agent?.enabled ? "agent-not-ready" : "agent-disabled", "AI runs are not available: the Code Layer server is read-only", { reasons });
   };
-  for (const route of ["POST /agent/runs", "GET /agent/runs/:id", "POST /agent/runs/:id/confirm", "POST /agent/runs/:id/cancel"]) app.routes.set(route, { handler: refuse });
+  for (const route of ["POST /agent/runs", "GET /agent/runs/:id", "POST /agent/runs/:id/confirm", "POST /agent/runs/:id/cancel", "POST /agent/runs/:id/apply", "POST /agent/runs/:id/discard"]) app.routes.set(route, { handler: refuse });
 }

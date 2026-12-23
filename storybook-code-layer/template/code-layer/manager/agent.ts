@@ -9,6 +9,8 @@ import { refreshServer } from "./actions";
 import { getJson, postJson } from "./api";
 import { emitToPreview } from "./channel";
 import { store, type AgentRunView, type AgentState, type AgentStatus } from "./store";
+import { storyFileOf } from "./storybook";
+import { followAgentSwap } from "./swap";
 
 const RUN_KEY = "code-layer/v2/agent-run";
 const DRAFTS_KEY = "code-layer/v2/agent-drafts";
@@ -58,23 +60,41 @@ export async function fetchAgentStatus(): Promise<AgentStatus | null> {
   const status = result.ok ? result.data : null;
   const previous = store.get().agent.status;
   patch({ status });
-  if (Boolean(previous?.ready) !== Boolean(status?.ready) || !previous) emitToPreview(EVENTS.agent, { ready: Boolean(status?.ready) });
+  if (Boolean(previous?.ready) !== Boolean(status?.ready) || previous?.scope !== status?.scope || !previous) emitToPreview(EVENTS.agent, { ready: Boolean(status?.ready), scope: status?.scope ?? "dom" });
   return status;
 }
 
 export function announceAgentReadiness(): void {
-  emitToPreview(EVENTS.agent, { ready: Boolean(store.get().agent.status?.ready) });
+  const status = store.get().agent.status;
+  emitToPreview(EVENTS.agent, { ready: Boolean(status?.ready), scope: status?.scope ?? "dom" });
 }
 
-export function openAgentDialog(): void {
+/** What AI runs change in this project: elements, 3D objects, or either one by the selection. */
+export function agentScope(): "dom" | "scene" | "both" {
+  return store.get().agent.status?.scope ?? "dom";
+}
+
+/** Model files changed under the story: load the preview again (the selection comes back from its descriptor). */
+function reloadPreview(): void {
+  emitToPreview(EVENTS.reload, {});
+}
+
+/** Open the dialog for the selection; `swap` asks to swap the selected 3D object (for `swap.to`, when chosen). */
+export function openAgentDialog(swap: { to: string | null } | null = null): void {
   if (!store.get().selection) return;
   store.set({ openRow: null });
-  patch({ dialog: true, error: null });
+  patch({ dialog: true, error: null, swap });
   void fetchAgentStatus();
 }
 
 export function closeAgentDialog(): void {
-  patch({ dialog: false });
+  patch({ dialog: false, swap: null });
+}
+
+/** Whether this project's 3D requests can only be swaps (scene.swap without scene.write). */
+export function agentSwapOnly(): boolean {
+  const kinds = store.get().agent.status?.kinds;
+  return Boolean(kinds && kinds.swap && !kinds.edit);
 }
 
 export function setAgentDraft(key: string, text: string): void {
@@ -84,8 +104,18 @@ export function setAgentDraft(key: string, text: string): void {
   writeSession(DRAFTS_KEY, drafts);
 }
 
+/** The row a 3D selection's materials are compared by, before and after a run. */
+export const SCENE_MATERIALS_ROW = "scene-materials";
+
 function rowsOf(trace: ElementTrace): Record<string, string> {
-  return Object.fromEntries(trace.rows.map((row) => [row.id, row.computedDisplay]));
+  const rows = Object.fromEntries(trace.rows.map((row) => [row.id, row.computedDisplay]));
+  if (trace.scene) rows[SCENE_MATERIALS_ROW] = sceneMaterialsText(trace);
+  return rows;
+}
+
+/** A 3D selection's materials in one line: each one's token (or name) and the color on screen. */
+function sceneMaterialsText(trace: ElementTrace): string {
+  return (trace.scene?.materials ?? []).map((m) => `${m.token ?? m.name ?? "—"} ${m.shown ?? m.tokenValue ?? ""}`.trim()).join(", ");
 }
 
 /** Once per run: a request that was carried out leaves an empty box; a denied, cancelled or failed one keeps its text. */
@@ -131,6 +161,10 @@ async function poll(runId: string): Promise<void> {
     patch({ run: result.data });
     if (result.data.final && !wasFinal) {
       settleDraft(result.data);
+      // A swap changed the story's code: hot reload shows it, and the canvas selects the new object.
+      // Other 3D imports wrote new model files: the story only shows them after it loads again.
+      if (result.data.kind === "swap") followAgentSwap(result.data.state === "imported" ? "written" : "cancel", result.data.swap?.object, result.data.swap?.to);
+      else if (result.data.state === "imported" && result.data.scope === "scene") reloadPreview();
       // The project changed (or not): what the server knows is refreshed; the page updates by itself.
       void refreshServer();
       void fetchAgentStatus();
@@ -145,9 +179,15 @@ async function poll(runId: string): Promise<void> {
  * Send a request for the selected element. With `followUpOf`, the text is the
  * answer to that run's question.
  */
-export async function submitAgentRequest(text: string, followUpOf: string | null = null): Promise<boolean> {
+export async function submitAgentRequest(text: string, followUpOf: string | null = null, swap: { to: string | null } | null = null): Promise<boolean> {
   const trace = store.get().selection;
   if (!trace || !text.trim() || agentRunActive()) return false;
+  // A swap names the story's file: the server searches the code that story imports.
+  const storyFile = swap ? storyFileOf(trace.storyId) : null;
+  if (swap && !storyFile) {
+    patch({ error: { code: "swap-story-file-unknown", message: "the story's file is not known" } });
+    return false;
+  }
   patch({ busy: true, error: null, codeError: null });
   const body = {
     text,
@@ -155,6 +195,7 @@ export async function submitAgentRequest(text: string, followUpOf: string | null
     element: { label: trace.label, storyId: trace.storyId, descriptor: trace.descriptor },
     locale: getLocale(),
     ...(followUpOf ? { followUp: { runId: followUpOf } } : {}),
+    ...(swap && storyFile ? { kind: "swap", swap: { storyFile, ...(swap.to ? { to: swap.to } : {}) } } : {}),
   };
   const result = await postJson<{ runId: string; state: string; confirm: { mode: string; fallback: boolean } }>("/agent/runs", body);
   if (!result.ok) {
@@ -180,6 +221,10 @@ export async function submitAgentRequest(text: string, followUpOf: string | null
     reasons: null,
     applyId: null,
     followUpOf,
+    kind: swap ? "swap" : "edit",
+    swap: swap && trace.scene?.component ? { object: trace.scene.component, to: swap.to, files: [] } : null,
+    review: null,
+    reviewUntil: null,
   };
   patch({ busy: false, run, text: shownText, before, undone: false });
   // The typed text stays in its box until the run has used it (see settleDraft).
@@ -203,6 +248,19 @@ export async function confirmAgentCode(code: string): Promise<void> {
   void poll(run.runId);
 }
 
+/** A swap's diff (state review): write it to the project, or drop it. */
+export async function decideAgentSwap(answer: "apply" | "discard"): Promise<void> {
+  const run = store.get().agent.run;
+  if (!run || run.state !== "review") return;
+  patch({ busy: true, error: null });
+  // Applying writes the story's code: the canvas notes where the object is before hot reload replaces it.
+  if (answer === "apply") followAgentSwap("expect", run.swap?.object, run.swap?.to);
+  const result = await postJson<AgentRunView>(`/agent/runs/${run.runId}/${answer}`, {});
+  patch({ busy: false, ...(result.ok ? {} : { error: result.error }) });
+  if (!result.ok && answer === "apply") followAgentSwap("cancel", run.swap?.object, run.swap?.to);
+  void poll(run.runId);
+}
+
 export async function cancelAgentRun(): Promise<void> {
   const run = store.get().agent.run;
   if (!run || run.final) return;
@@ -216,8 +274,11 @@ export async function revertAgentImport(): Promise<void> {
   const run = store.get().agent.run;
   if (!run?.applyId) return;
   patch({ busy: true, error: null });
+  if (run.kind === "swap") followAgentSwap("expect", run.swap?.object, run.swap?.to, true);
   const result = await postJson<{ undoId: string }>("/undo", { applyId: run.applyId });
   patch({ busy: false, ...(result.ok ? { undone: true } : { error: result.error }) });
+  if (run.kind === "swap") followAgentSwap(result.ok ? "written" : "cancel", run.swap?.object, run.swap?.to, true);
+  else if (result.ok && run.scope === "scene") reloadPreview();
   void refreshServer();
 }
 
@@ -249,5 +310,10 @@ export async function resumeAgentRun(): Promise<void> {
 /** Rows of the selected element whose value differs from what it was when the request was sent. */
 export function changedRows(trace: ElementTrace | null, before: AgentState["before"]): Array<{ id: string; from: string; to: string }> {
   if (!trace || !before || agentElementKey(trace) !== before.key) return [];
-  return trace.rows.filter((row) => row.id in before.rows && before.rows[row.id] !== row.computedDisplay).map((row) => ({ id: row.id, from: before.rows[row.id], to: row.computedDisplay }));
+  const rows = trace.rows.filter((row) => row.id in before.rows && before.rows[row.id] !== row.computedDisplay).map((row) => ({ id: row.id, from: before.rows[row.id], to: row.computedDisplay }));
+  if (trace.scene && SCENE_MATERIALS_ROW in before.rows) {
+    const now = sceneMaterialsText(trace);
+    if (now !== before.rows[SCENE_MATERIALS_ROW]) rows.push({ id: SCENE_MATERIALS_ROW, from: before.rows[SCENE_MATERIALS_ROW], to: now });
+  }
+  return rows;
 }

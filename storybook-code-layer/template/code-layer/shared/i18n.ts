@@ -12,8 +12,12 @@ export type MessageParams = Record<string, string | number | null | undefined>;
 
 const CATALOGS: Record<Locale, Record<MessageKey, string>> = { "zh-Hant": zhHant, en };
 
-/** The binding's `locale` wins; otherwise the browser language; otherwise English. */
-export function resolveLocale(binding: string | null | undefined, browser: string | null | undefined): Locale {
+/**
+ * The viewer's own choice wins (made in the panel, kept in this browser); then the binding's `locale`;
+ * then the browser language; then English. Unknown values are ignored.
+ */
+export function resolveLocale(binding: string | null | undefined, browser: string | null | undefined, viewer?: string | null): Locale {
+  if (viewer === "zh-Hant" || viewer === "en") return viewer;
   if (binding === "zh-Hant" || binding === "en") return binding;
   return (browser ?? "").toLowerCase().startsWith("zh") ? "zh-Hant" : "en";
 }
@@ -22,6 +26,10 @@ function browserLanguage(): string | null {
   return typeof navigator === "undefined" ? null : navigator.language;
 }
 
+const asLocale = (value: string | null | undefined): Locale | null => (value === "zh-Hant" || value === "en" ? value : null);
+
+let bindingLocale: string | null = null;
+let viewerLocale: Locale | null = null;
 let current: Locale = resolveLocale(null, browserLanguage());
 const listeners = new Set<() => void>();
 
@@ -29,13 +37,29 @@ export function getLocale(): Locale {
   return current;
 }
 
-/** Apply the binding's locale (null: follow the browser). Returns whether the language changed. */
-export function applyBindingLocale(binding: string | null | undefined): boolean {
-  const next = resolveLocale(binding, browserLanguage());
+/** The language the viewer chose in the panel; null when they have not chosen. */
+export function getViewerLocale(): Locale | null {
+  return viewerLocale;
+}
+
+function settle(): boolean {
+  const next = resolveLocale(bindingLocale, browserLanguage(), viewerLocale);
   if (next === current) return false;
   current = next;
   for (const listener of listeners) listener();
   return true;
+}
+
+/** Apply the binding's locale (null: follow the browser); a choice of the viewer still wins. Returns whether the language changed. */
+export function applyBindingLocale(binding: string | null | undefined): boolean {
+  bindingLocale = binding ?? null;
+  return settle();
+}
+
+/** Apply the viewer's own choice (null: no choice). Returns whether the language changed. */
+export function setViewerLocale(locale: string | null | undefined): boolean {
+  viewerLocale = asLocale(locale);
+  return settle();
 }
 
 export function onLocaleChange(listener: () => void): () => void {

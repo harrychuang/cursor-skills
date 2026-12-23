@@ -1,6 +1,7 @@
 // Same-origin calls to the Code Layer dev API. Only the manager sends POSTs.
 import { applyBindingLocale } from "../shared/i18n";
 import { API_BASE, SESSION_HEADER, type IndexJson } from "../shared/protocol";
+import { renewedSession } from "./session";
 import { store, type ServerState, type SessionInfo } from "./store";
 
 export async function fetchSession(): Promise<SessionInfo | null> {
@@ -21,9 +22,10 @@ export async function fetchIndex(): Promise<IndexJson | null> {
       return null;
     }
     const index = (await response.json()) as IndexJson;
-    // The binding's language wins over the browser's.
-    const changed = applyBindingLocale(index.locale ?? null);
-    store.set({ index, indexError: null, ...(changed ? { localeTick: store.get().localeTick + 1 } : {}) });
+    // The binding's language wins over the browser's (a choice made in the panel wins over both);
+    // a change re-renders the panel through the locale subscription in the manager entry.
+    applyBindingLocale(index.locale ?? null);
+    store.set({ index, indexError: null });
     return index;
   } catch (error) {
     store.set({ indexError: String(error) });
@@ -74,9 +76,9 @@ export function renewSession(): Promise<SessionInfo | null> {
       const previous = store.get().session;
       const next = await fetchSession();
       if (!next) return null;
-      const outdated = Boolean(previous?.build && next.build && previous.build !== next.build);
-      // The page keeps the build it loaded with: that is what it is running, whatever the server has now.
-      store.set({ session: previous?.build ? { ...next, build: previous.build } : next, ...(outdated ? { reloadRequired: true } : {}) });
+      // The page keeps the build (and, when the manager code changed, the version) it loaded with.
+      const { session, outdated } = renewedSession(previous, next);
+      store.set({ session, ...(outdated ? { reloadRequired: true } : {}) });
       return next;
     } finally {
       renewing = null;

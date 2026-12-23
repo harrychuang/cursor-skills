@@ -7,12 +7,12 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { createPortal } from "react-dom";
 import { useGlobals } from "storybook/manager-api";
 
-import { t } from "../shared/i18n";
-import { sectionLabel, suspendText } from "../shared/labels";
+import { getLocale, t } from "../shared/i18n";
+import { formatDimensions, sectionLabel, suspendText } from "../shared/labels";
 import { SECTIONS } from "../shared/properties";
 import { GLOBAL_KEY, type ElementTrace, type IndexJson, type LayoutPayload } from "../shared/protocol";
 import { buildReference } from "../shared/reference";
-import { highlight, selectDescriptor } from "./actions";
+import { highlight, selectDescriptor, switchLocale } from "./actions";
 import { closeAgentDialog, fetchAgentStatus, openAgentDialog } from "./agent";
 import { fetchState } from "./api";
 import { applyDrafts } from "./apply";
@@ -24,11 +24,14 @@ import { Field, hasSource } from "./components/Field";
 import { Notices } from "./components/Notices";
 import { Report } from "./components/Report";
 import { RowPopover } from "./components/RowPopover";
+import { SceneSections } from "./components/SceneSections";
+import { ResizeSection } from "./components/ResizeSection";
+import { SwapReport, SwapSection } from "./components/SwapSection";
 import { rowKey } from "./drafts";
 import { CheckIcon, ChevronIcon, CodeIcon, CopyIcon, GripIcon, SparkleIcon } from "./icons";
 import { DEFAULT_INSPECTOR_PREFS, loadInspectorPrefs, saveInspectorPrefs, type InspectorPrefs } from "./persist";
 import { store, useLocale, useStore } from "./store";
-import { Body, Crumb, Crumbs, DevLine, Grip, Guide, HEADER_HEIGHT, HeaderBar, IconButton, Key, Message, Meta, MoreButton, Nav, POP_WIDTH, Pop, Root, Section, SectionHead, TitleText, WIDTH } from "./styles";
+import { Body, Crumb, Crumbs, DevLine, Grip, Guide, HEADER_HEIGHT, HeaderBar, IconButton, Key, Message, Meta, MoreButton, Nav, POP_WIDTH, Pop, Root, Section, SectionHead, TextButton, TitleText, VersionLine, WIDTH } from "./styles";
 
 const MARGIN = 8;
 const STATE_REFRESH_MS = 3000;
@@ -212,7 +215,20 @@ function Inspector() {
   const active = effective?.state === "active";
   const readOnly = Boolean(status?.serverReadOnly);
   const openRow = trace && openKey ? trace.rows.find((row) => rowKey(trace, row) === openKey) ?? null : null;
-  const showAgent = agentDialog && Boolean(trace) && Boolean(index) && active;
+  // AI runs change elements (scope "dom"), 3D objects of the binding's object list ("scene"), or either ("both", tokens with 3D writes).
+  const agentScope = agentStatus?.scope ?? "dom";
+  const kindMismatch = !trace
+    ? null
+    : trace.scene
+      ? agentScope === "dom"
+        ? "agent.sceneReadOnly"
+        : !trace.scene.component
+          ? "agent.sceneNoObject"
+          : null
+      : agentScope === "scene"
+        ? "agent.sceneDomOnly"
+        : null;
+  const showAgent = agentDialog && Boolean(trace) && !kindMismatch && Boolean(index) && active;
   const popKey = showAgent ? "agent" : openRow ? openKey : null;
   const position = canvas ? place(prefs.placed ? prefs : { ...prefs, right: clearSide(canvas, layout) }, canvas) : null;
 
@@ -291,7 +307,7 @@ function Inspector() {
   const applying = phase === "arming" || phase === "writing" || phase === "verifying" || phase === "undoing";
   const hint = !writable ? t("apply.hintReadOnly") : agentBusy ? t("agent.busyHint") : drifting ? t("apply.hintDrift") : t("apply.hint");
   const agentReason = agentUnavailable(agentStatus);
-  const agentOffered = Boolean(trace) && active && !agentReason;
+  const agentOffered = Boolean(trace) && active && !agentReason && !kindMismatch;
 
   let content: React.ReactNode;
   if (!effective || effective.state === "off") content = <Message>{t("panel.indexLoading")}</Message>;
@@ -312,6 +328,9 @@ function Inspector() {
     content = (
       <>
         <Navigation trace={trace} dev={prefs.dev} />
+        {trace.scene ? <SceneSections scene={trace.scene} dev={prefs.dev} /> : null}
+        {trace.scene?.component ? <ResizeSection trace={trace} /> : null}
+        {trace.scene?.component ? <SwapSection trace={trace} /> : null}
         {SECTIONS.map((section) => {
           const rows = trace.rows.filter((row) => row.section === section);
           if (rows.length === 0) return null;
@@ -384,7 +403,7 @@ function Inspector() {
           pressed={showAgent}
           aria-pressed={showAgent}
           aria-label={agentReason ? t("agent.unavailable", { reason: agentReason }) : t("agent.open")}
-          title={agentReason ? t("agent.unavailable", { reason: agentReason }) : !trace ? t("agent.selectFirst") : t("agent.open")}
+          title={agentReason ? t("agent.unavailable", { reason: agentReason }) : !trace ? t("agent.selectFirst") : kindMismatch ? t(kindMismatch) : t("agent.open")}
           style={agentOffered ? undefined : { opacity: 0.45, cursor: "not-allowed" }}
           onClick={() => {
             if (!agentOffered) return;
@@ -392,13 +411,16 @@ function Inspector() {
             else openAgentDialog();
           }}
           data-code-layer-action="agent"
-          data-ready={agentReason ? "false" : "true"}
+          data-ready={agentReason || kindMismatch ? "false" : "true"}
         >
           <SparkleIcon />
         </IconButton>
         <IconButton type="button" disabled={!trace} aria-label={t("header.copyTitle")} title={t("header.copyTitle")} onClick={() => void copy()} data-code-layer-action="copy-reference" data-copied={copied ? "true" : "false"}>
           {copied ? <CheckIcon /> : <CopyIcon />}
         </IconButton>
+        <TextButton type="button" aria-label={t("inspector.language")} title={t("inspector.language")} onClick={switchLocale} data-code-layer-action="language" data-locale={getLocale()}>
+          {t("inspector.languageShort")}
+        </TextButton>
         <IconButton type="button" aria-expanded={!prefs.collapsed} aria-label={prefs.collapsed ? t("inspector.expand") : t("inspector.collapse")} title={prefs.collapsed ? t("inspector.expand") : t("inspector.collapse")} onClick={() => update({ collapsed: !prefs.collapsed })} data-code-layer-action="collapse">
           <ChevronIcon up={!prefs.collapsed} />
         </IconButton>
@@ -410,9 +432,15 @@ function Inspector() {
             {content}
           </Body>
           <ChangesBar index={index} applyEnabled={writable && !drifting && active && !readOnly && !agentBusy} applyHint={hint} onApply={() => void applyDrafts()} applying={applying} dev={prefs.dev}>
+            <SwapReport />
             <AgentRunReport />
             <Report prefix={index?.tokens.prefix ?? ""} />
           </ChangesBar>
+          {session?.version ? (
+            <VersionLine data-code-layer-version={session.version} title={t("inspector.versionTitle")}>
+              {t("inspector.version", { version: session.version })}
+            </VersionLine>
+          ) : null}
         </>
       )}
       {showAgent && trace && !prefs.collapsed ? (
@@ -467,7 +495,8 @@ function Navigation({ trace, dev }: { trace: ElementTrace; dev: boolean }) {
     <Nav data-code-layer-header>
       <Meta data-code-layer-meta>
         {trace.componentId ? trace.componentId : t("header.noComponent")}
-        {trace.variant ? ` · ${trace.variant}` : ""} · {trace.size.width} × {trace.size.height}
+        {trace.variant ? ` · ${trace.variant}` : ""} ·{" "}
+        {trace.scene ? formatDimensions(trace.scene.dimensions, trace.scene.units) || trace.scene.type : `${trace.size.width} × ${trace.size.height}`}
       </Meta>
       {breadcrumb.length > 1 ? (
         <Crumbs data-code-layer-breadcrumb aria-label={t("header.breadcrumb")}>
@@ -522,7 +551,11 @@ function Navigation({ trace, dev }: { trace: ElementTrace; dev: boolean }) {
           ))}
         </Crumbs>
       ) : null}
-      {dev ? (
+      {dev && trace.scene ? (
+        <DevLine data-code-layer-own-rule>
+          <div>{t("header.path", { path: trace.pathText })}</div>
+        </DevLine>
+      ) : dev ? (
         <DevLine data-code-layer-own-rule>
           {trace.ownRule ? t("header.rule", { file: trace.ownRule.workspacePath, selector: trace.ownRule.selector, line: trace.ownRule.line }) : t("header.noRule")}
           <div>{t("header.path", { path: trace.pathText })}</div>

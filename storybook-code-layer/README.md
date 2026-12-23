@@ -9,14 +9,21 @@
 - 數值、顏色、字級這些設計決定：只把樣式裡 `var(--…)` 引用的 token **換成另一個已經存在、型別相同的 token**；寫死的數值（`0`、`70%`、`8px`、`#000`）可以**換成一個既有的 token**（1.4.0 起）。不新增 token、不寫入任意數值，也不能把寫死的數值改成另一個寫死的數值。
 - 排列方式（1.2.0 起）：flex 容器的方向、對齊、分布、換行可以從**固定的幾個選項**裡挑。這些值是 CSS 關鍵字，沒有 token 可綁，所以會直接寫進元件樣式表。`display` 本身、grid、拖曳調整大小不在範圍內。
 - 請 AI 修改（1.3.0 起，選用）：用文字描述想要的修改，由你電腦上的 AI 命令列工具（預設 Claude Code）在專案的複本上完成。只接受「修改既有檔案、而且在允許範圍內」的結果，整筆匯入、可以還原；其他結果一律不進專案。見下方〈請 AI 修改〉。
+- 3D 物件（1.6.0 起）：story 裡用 three.js（React Three Fiber 或直接用 three）畫的場景，物件與它的部件也可以點選，但**只能檢視、不能修改**：尺寸、位置、網格數，以及每個材質對應的色盤 token 與畫面上實際的顏色。專案不必改任何一行程式。
+- 請 AI 修改 3D 物件（1.7.0 起，選用）：物件由 Blender 原始檔匯出、而且啟用了 AI 修改的專案，可以選一個物件或部件請 AI 改顏色。AI 只能改色盤裡既有顏色的色值，或讓某個部件改用另一個既有 token 的材質；Blender 在複本裡把修改套到受影響物件的 `.blend`，再跑專案自己的匯出，原始檔、模型與預覽圖整筆匯入、可以還原。見下方〈請 AI 修改〉的〈3D 物件〉。
+- 換成別的物件（1.8.0 起，選用）：選一個場景裡的物件，「換成…」會在這則 story 自己用到的程式碼裡找出放它的那一行（以物件名稱寫的字串，例如 `['sheep', 0.95]`），列出其他物件的預覽圖與尺寸讓你挑。「替換」直接把那個名稱（與旁邊的大小數字）換掉；名稱換不了時，「交給 AI…」讓 AI 改放物件的程式碼，先給你看差異、按「套用」才寫入。兩種都是一筆可以還原的套用。見下方〈換成別的物件〉。
+- 調整物件大小（1.10.0 起，和「換成…」一起開啟）：「大小」找出同樣的位置，程式碼把大小寫成一個數字時（例如 `['sheep', 0.95]` 的 0.95），直接改那個數字；物件保持選取，可以還原。見下方〈調整物件大小〉。
+- token 與 3D 物件用同一份綁定（1.11.0 起，選用）：有 token 系統的專案也可以加 `scene.write`、`scene.swap`，在同一個 Storybook 裡選元素改 token、選 3D 物件換物件或調大小。請 AI 修改時看你選的是什麼：選元素就照 token 的規則檢查，選 3D 物件就照 3D 物件的規則。兩種修改排在同一個還原堆疊裡（最新的先還原，不分種類），AI 請求一次也只有一筆。
 - 只在 `storybook dev` 存在。`storybook build` 的產物裡沒有它的任何程式。
-- 介面語言依瀏覽器（中文或英文），也可以在專案綁定用 `locale` 固定。
+- 介面語言是中文或英文，每個人可以在檢視器標題列的「中／EN」按鈕自己切換（1.5.0 起）。選擇記在自己的瀏覽器，不影響同專案的其他人；沒有切換過的人看專案綁定的 `locale`，沒設定時依瀏覽器語言。
 
 ## 需求
 
-- Storybook 10，Vite 版的 framework（`@storybook/*-vite`），不使用 CSF factories（`defineMain`／`definePreview`）。
-- 設計 token 是 CSS 自訂屬性，分三層 `--<前綴>-ref-*`、`--<前綴>-sys-*`、`--<前綴>-comp-*`，每層一個檔，由一個入口樣式表依序 `@import`，而且 Storybook 的 preview 有載入它。
-- 元件樣式表以 `var(--…)` 引用 token；元件的根元素有 `data-component`。
+- Storybook 10，Vite 版的 framework（`@storybook/*-vite`），不使用 CSF factories（`defineMain`／`definePreview`）。Storybook 11 會顯示 `storybook-version-partly-verified`：選取與檢視（含 3D）已在 11.0 驗證，寫入 token 只在 10 驗證過。
+- 要**修改**：設計 token 是 CSS 自訂屬性，分三層 `--<前綴>-ref-*`、`--<前綴>-sys-*`、`--<前綴>-comp-*`，每層一個檔，由一個入口樣式表依序 `@import`，而且 Storybook 的 preview 有載入它；元件樣式表以 `var(--…)` 引用 token；元件的根元素有 `data-component`。
+- 要**檢視 3D 物件**：專案的相依套件裡有 `three`。沒有 token 系統的 3D 專案會得到「只有場景」的綁定：整個工具唯讀，伺服器也沒有寫入的路徑。
+- 要**請 AI 修改 3D 物件**（1.7.0 起）：綁定有 `scene`（「只有場景」，或 1.11.0 起和 `tokens` 一起）、這台電腦裝了 Blender、每個物件有一個 `.blend` 原始檔，以及一支用 Blender 背景執行的匯出腳本（`-P <腳本> -- <物件名稱>`），它會從原始檔重新產生每個物件的 `.glb`。材質名稱要是「前綴 + token 名稱 + 後綴」的形式（例如 `clay-pink`），工具才能找到某個 token 的材質。匯出讀寫的檔都要在工作區裡。
+- 要**換物件**或**調整物件大小**（1.8.0、1.10.0 起）：綁定有 `scene.components`（「只有場景」，或 1.11.0 起和 `tokens` 一起）、專案自己裝了 `typescript`（工具用它解析程式碼，本身不帶解析器），而且 story 以物件清單裡的名稱字串放物件（`['sheep', 0.95]`、`{ name: 'bed', scale: 1.5 }`、`<Model name="sheep" scale={0.9} />`）。
 - 瀏覽器：Chromium 系（Chrome、Edge、Arc）。其他瀏覽器由啟動時的能力檢查決定：缺少必要功能（top-layer popover、adopted／constructable stylesheets、Web Crypto 等）時工具會停在「暫停」並說明缺哪一項，不會半套執行。Safari 與 Firefox 沒有驗證過。
 - 腳本需要 Node.js 20.19 以上（以 24 驗證）。
 
@@ -54,10 +61,19 @@ node scripts/install_code_layer.mjs --project-root <storybook 根目錄> --check
 | `checks` | 哪個指令在寫入前把關 token 變更。沒有檢查時，token 變更不經稽核就寫入。 |
 | `postApply` | 每次套用後要不要重新產生衍生文件（例如設計系統的 HTML 文件）。 |
 | `components.roots` | 找到多個含元件標記的目錄時，哪些要開放編輯。 |
+| `scene.materialToken` | 3D 專案：材質名稱裡哪一段是色盤 token 的名稱。寫成正規表示式，第一個括號就是 token 名稱，例如 `^clay-(.+)$`。 |
+| `scene.palette` | 3D 專案：哪個檔（與檔裡的哪一個區塊：Python dict、JS 物件或 CSS 規則）存放有名字的顏色。選錯只會顯示錯的 token，不會寫入任何東西。 |
+| `scene.components` | 3D 專案：哪一份清單列出物件名稱（例如鍵是模型名稱的 JSON）。點一下會先選到這些物件，雙擊才進入部件。 |
+| `scene.write` | 3D 專案（1.7.0 起）：找到每個物件的 `.blend` 與跑 Blender 的匯出腳本時才會提出，而且**不會放進綁定草稿**：只有你決定要讓 AI 修改 3D 物件、同意〈請 AI 修改〉的條件後，才和 `agent` 一起加入。要確認的是：匯出會重新產生的檔是否就是列出的那些（每個物件的 `.glb`、預覽圖，以及它會改寫的物件清單），以及匯出是否需要你自己裝的 Blender 外掛（需要的話要拿掉 `--factory-startup`）。 |
+
+| `scene.swap` | 3D 專案（1.8.0 起）：有 `scene.components`、專案能解析 `typescript`、`src`／`app`／`stories` 裡有程式碼時才會提出，同樣**不會放進綁定草稿**：你決定要用「換成…」、同意〈換成別的物件〉的條件後才加入。`files` 是會被搜尋與修改的程式碼範圍；`preview` 是每個物件的預覽圖；`size` 指出物件清單裡尺寸的哪兩個數字是正面的寬與高（只影響大小的建議值）。沒有提出時，推導會寫出原因。 |
+
+推導只會提出屬於這個 Storybook 的 token 檔（在它裡面、由它的 preview 載入，或它提供的那份的同名副本）；同一個上層資料夾裡其他專案的 token 檔不會被提出。
 
 綁定檔 `code-layer.config.json` 歸專案所有：安裝器、更新、移除都不會改它。常用的選用鍵：
 
-- `locale`：`"zh-Hant"` 或 `"en"`。
+- `scene.units`：3D 尺寸後面顯示的單位，例如 `"m"`。
+- `locale`：`"zh-Hant"` 或 `"en"`，是沒有在檢視器切換過語言的人看到的語言（沒設定時依瀏覽器語言）。每個人在標題列切換的選擇優先。
 - `tokens.tiers` 裡 sys 層的 `writable: true`：開放「全域 system token」範圍。預設關閉，因為改一個 system token 會影響所有用到該角色的元件。ref 層永遠不可寫。
 - `governance.componentSpecsDir`：元件規格（`<元件 id>.md`，內含 `## Token Contract` 表）所在目錄。設定後，改綁 comp token 時表中對應的列會在同一筆交易裡改寫。
 - `governance.proseScan: false`：關閉「仍提到舊角色名稱的文字」的搜尋。
@@ -77,6 +93,7 @@ node scripts/install_code_layer.mjs --project-root <storybook 根目錄> --unins
 - 更新以 receipt 做三方比對：你沒動過的檔才會被更新；你改過的檔是衝突，整個更新不寫任何檔（`--force-managed` 會丟棄你對那些檔的修改，請先看清楚清單）。
 - 移除只拿走安裝器放進去的東西：preset 元素、它加的 import 與 tsconfig 排除項、沒被改過的模板檔。綁定檔與紀錄、備份都保留。
 - 更新或移除成功後要重新啟動 Storybook。
+- 重新啟動後，檢視器最下面一行會顯示新的版本（1.9.0 起），例如「Code Layer 1.9.0」。Storybook 重新啟動時頁面通常會自己重新整理；如果頁面沒有重新整理，這一行會保留原本的版本，檢視器上方會提示重新整理。
 
 ### 從 0.1.0（驗證版）升級
 
@@ -94,6 +111,14 @@ node scripts/install_code_layer.mjs --project-root <storybook 根目錄> --unins
 
 從 1.3.1 升級到 1.4.0 只需要 `--update` 與重新啟動，專案綁定不必修改。1.4.0 讓寫死的數值可以換成既有的 token：原本鎖住、說明「寫死的數值，沒有綁定 token」的列，在專案有這個屬性可用的 token 時變成可以點開挑選。
 
+從 1.4.0 升級到 1.5.0 只需要 `--update` 與重新啟動，專案綁定不必修改。1.5.0 在檢視器標題列加了語言切換按鈕；為了看到另一種語言而在綁定加上 `locale` 的專案，可以把它拿掉，讓每個人自己切換。
+
+從 1.9.0 升級到 1.10.0 只需要 `--update` 與重新啟動，專案綁定不必修改。已經加了 `scene.swap` 的專案，3D 物件面板在「換成…」上方多一段「大小」；沒有 `scene.swap` 的專案看不到任何改變。
+
+從 1.10.0 升級到 1.11.0 只需要 `--update` 與重新啟動，專案綁定不必修改。1.11.0 讓有 `tokens` 的綁定也可以加 `scene.write`（請 AI 修改 3D 物件）與 `scene.swap`（換物件、調大小）。要在同一個 Storybook 同時改 token 和 3D 物件時，照〈請 AI 修改〉的〈3D 物件〉與〈換成別的物件〉加上這兩個鍵（推導腳本也會在有 token 的專案提出它們），重新啟動後，啟動訊息會寫成 `ready at /__code-layer (writes enabled; 3D: AI requests, object swaps)`。沒有加的專案看不到任何改變。
+
+從 1.6.0 升級到 1.7.0 只需要 `--update` 與重新啟動，專案綁定不必修改；3D 物件仍然只能檢視，直到你在綁定加上 `scene.write` 與 `agent` 並執行啟用腳本。
+
 從 1.3.0 升級到 1.3.1：`--update` 與重新啟動之後，已經啟用 AI 修改的電腦要再跑一次啟用腳本。1.3.1 讓 Claude Code 不再把每次的對話（含需求文字）存到 `~/.claude/projects/`，而這個參數是在啟用時寫進 runner 檔的，舊的 runner 檔不會自動更新：重跑之前，對話框會顯示「Claude Code 的設定是舊版產生的」，AI 修改暫時不能用。
 
 ## 使用
@@ -102,6 +127,7 @@ node scripts/install_code_layer.mjs --project-root <storybook 根目錄> --unins
 
 1. 開啟任一個元件的 story，按工具列的 **Code Layer**。游標變成選取工具，畫布上出現**檢視器**。
    - 拖曳檢視器的標題列可以移到任何位置；右上角的箭頭可以收合。位置與收合狀態會記住。
+   - 檢視器展開時，最下面一行是這個頁面正在執行的 Code Layer 版本（1.9.0 起），收合時不顯示。
    - 還沒拖過之前，它會自動停在不擋住元件的那一側。
    - Storybook 自己的面板（Controls 等）不會被移動或切換。
 2. **選取**
@@ -135,6 +161,14 @@ node scripts/install_code_layer.mjs --project-root <storybook 根目錄> --unins
    - 進行中，檢視器底部顯示狀態、經過時間與你的請求，可以取消；重新整理頁面後仍在。這段時間不能套用、還原或同步鏡像。
    - 結束時只有兩種結果：「AI 已修改專案」（列出 AI 的說明、改了哪些檔與幾行、這個元素有哪些屬性改變，旁邊是「還原」），或「專案沒有任何改變」加上每個原因（可以改用「複製物件參照」自己交給 AI）。被拒絕、取消或失敗時，你打的文字還在輸入框裡，可以修改後再送。
    - AI 需要你決定時，對話框顯示它的問題；回答後會成為新的請求，一樣要你允許。
+10. **3D 物件**（1.6.0 起，專案有 three 時）：在畫 3D 場景的 story 裡，選取方式與元素相同。
+    - 點一下：選到整個物件（例如兔子）。框線貼合物件在畫面上的範圍，標籤寫出寬 × 高 × 深。物件在動時框線會跟著動。
+    - 雙擊：進入部件（例如耳朵）。按住 Cmd（Windows 為 Ctrl）點一下：直接選到滑鼠下的那一個網格。蓋在畫布上、收不到滑鼠事件的圖層（閃光、暗角）會被略過。
+    - Shift+Enter 一路往上，最後回到畫布元素；在畫布上按 Enter 進入場景。上方路徑會從畫布接到物件與部件。
+    - 檢視器列出類型、尺寸、網格與三角面數、位置／旋轉／縮放（相對於上一層），以及每個材質：色盤 token 與它的色值。story 執行時改了顏色（例如每棟房子的屋頂換色），會多一列「畫面上」的實際顏色，旁邊有警示圖示。
+    - 3D 物件的列不能點開修改。沒有啟用 3D 的 AI 修改時，AI 按鈕也不會出現：要改顏色，改色盤與模型原始檔，再重新匯出。「複製物件參照」會寫出物件、尺寸與每個材質的 token 及它在色盤檔的哪一行。
+    - 啟用了 3D 的 AI 修改時（1.7.0 起），選取物件或部件後，選取框標籤的「AI」與標題列的 ✦ 按鈕可以用，對話框寫出「兔子 › 鼻子」這樣的名稱。例如寫「鼻子改成紫色」。AI 完成後多了一段 Blender 的時間（狀態顯示「用 Blender 更新模型中」，可以取消）；匯入後 story 會自動重新載入，顯示新的模型。報告寫出哪些色盤顏色改了、哪個部件改用哪個 token、重新匯出了哪些物件，以及每個檔的大小變化；「還原」會把每個檔逐位元組放回去，再重新載入一次。選取畫布元素或其他一般元素時，「只有場景」的綁定會停用 AI 按鈕並說明原因；綁定同時有 `tokens` 時（1.11.0 起）按鈕照常可用，請求照 CSS 的規則處理。
+11. **介面語言**：標題列的「中」或「EN」按鈕顯示目前的語言，按一下換成另一種。檢視器、選取框標籤、報告與 AI 對話框立即改變，不用重新整理；之後送出的 AI 請求，瀏覽器外的確認視窗也用這個語言。選擇記在這個瀏覽器，同一個網址與 port 上的 Storybook 共用這個選擇；清除網站資料就回到專案的預設。
 
 ### 哪些列可以改
 
@@ -181,7 +215,7 @@ node scripts/enable_agent.mjs --project-root <storybook 根目錄>
 node scripts/enable_agent.mjs --project-root <storybook 根目錄> --disable   # 停用
 ```
 
-啟用腳本會找到 Node、`agent-automation-orchestrate` skill（有些 repo 的資料夾名稱是 `agent-automation`）與 Claude Code，只用 `--version` 與說明文字檢查它們，不會啟動 AI。這裡的 Claude Code 是獨立安裝的命令列工具（`claude`），而且要先登入（`claude auth login`）；VS Code 或 Cursor 的 Claude Code 擴充功能內建的那一個不算：它不在 PATH 上，路徑也會跟著擴充功能更新而改變，啟用腳本找不到它，也不要用 `--claude` 指過去。要加入 Codex 作為第二順位：`--runners claude,codex --codex-model <模型>`。`install_code_layer.mjs --check` 會多一行「AI requests」說明目前是否就緒。
+啟用腳本會找到 Node、`agent-automation` skill（有些 repo 的資料夾名稱是 `agent-automation-orchestrate`）與 Claude Code，只用 `--version` 與說明文字檢查它們，不會啟動 AI。這裡的 Claude Code 是獨立安裝的命令列工具（`claude`），而且要先登入（`claude auth login`）；VS Code 或 Cursor 的 Claude Code 擴充功能內建的那一個不算：它不在 PATH 上，路徑也會跟著擴充功能更新而改變，啟用腳本找不到它，也不要用 `--claude` 指過去。要加入 Codex 作為第二順位：`--runners claude,codex --codex-model <模型>`。`install_code_layer.mjs --check` 會多一行「AI requests」說明目前是否就緒。
 
 Claude Code 或 Codex 自動更新版本之後，對話框會顯示「版本變了，需要重新設定」，AI 修改暫時不能用；重跑一次啟用腳本就會恢復，不必重啟 Storybook。
 
@@ -198,6 +232,41 @@ Claude Code 或 Codex 自動更新版本之後，對話框會顯示「版本變�
 - **範圍關卡**：AI 結束後，只有「修改既有檔案、而且每個檔都在允許範圍內」的結果會被接受。允許範圍是可寫的 token 真相檔、元件根目錄下的檔案、元件規格檔（綁定的 `agent.allowedGlobs` 可以再縮小）。下列任何一項都會讓整個結果被拒絕、專案完全不變：新增或刪除檔案、改到範圍外的檔案、直接改 token 鏡像、新增或刪除 token、改完不是有效的 CSS、AI 工作期間你自己也改了同一個檔。
 - **匯入是一筆可還原的套用**：通過關卡的結果和你按「套用到檔案」一樣寫入（token 真相檔與鏡像一起寫、先跑綁定的檢查、寫入前備份），可以從報告或還原堆疊還原，逐位元組放回去。AI 的修改沒有「只改回這次的變更」，套用後檔案又被改過時只能略過。
 - **紀錄**：請求文字只存在狀態目錄的 `agent/<代號>/request.txt`（只有你能讀）與 AI 的複本裡（結束即刪除）；紀錄、狀態與所有回應都不含它，頁面自己在這個分頁裡記住你送出的文字。用確認碼時，終端機會印出請求文字（那是給你核對的）。最近 20 次執行的資料夾會保留。
+
+### 3D 物件（1.7.0 起）
+
+綁定加了 `scene.write` 時，選 3D 物件送出的 AI 請求，改的是物件的顏色與材質，不是 CSS。「只有場景」的綁定只有這一種請求；綁定同時有 `tokens` 時（1.11.0 起），選元素送出的請求照上面的範圍關卡，選 3D 物件送出的照下面的規則。除了上面的事項，還有這些：
+
+- **AI 能改的只有兩種**：色盤區塊裡既有項目的 `#RRGGBB` 色值，以及「某個部件改用另一個既有 token 的材質」（AI 在結果裡列出，不直接改模型）。新增或刪除色盤項目、改到其他檔、名稱不存在的物件或部件、受影響的物件超過 `scene.write.maxObjects`（預設 12 個），都會讓整個結果在 Blender 執行前就被拒絕。
+- **Blender 在複本裡跑兩次**：先用 Code Layer 自己的腳本改受影響物件的 `.blend`（換色、換部件的材質），再對這些物件跑專案的匯出。兩次都在背景、以 `--factory-startup --disable-autoexec` 執行，`.blend` 裡夾帶的腳本不會被執行。匯出會重新算預覽圖，每個物件大約多半分鐘；這段時間可以取消。
+- **第二道關卡**：只有色盤檔、受影響物件的原始檔與輸出檔可以帶回來。其他檔被改到、原始檔改了但模型沒有重新匯出、物件清單的名稱變了，整個結果都會被拒絕，專案不變。
+- **匯入與還原**：通過的檔（包括 `.blend`、`.glb`、`.png` 這些二進位檔）整筆寫入、寫入前備份，story 自動重新載入；還原時逐位元組放回並再重新載入。
+- **找不到 Blender 時**（綁定同時有 `tokens`）：選元素的請求與「交給 AI…」換物件照常可用；選物件請 AI 改顏色會被拒絕，並說明找不到 Blender。
+- 每次請求都會複製整個工作區；工作區有很大的資料夾（例如輸出的影片、建置好的網站）時，在綁定的 `agent.workcopy.exclude` 排除它們。
+
+## 換成別的物件（1.8.0 起，選用）
+
+綁定加了 `scene.swap` 時（「只有場景」，或 1.11.0 起和 `tokens` 一起），3D 物件面板最後多一段「換成…」。它會**改專案的原始碼**（不只是 token 或模型），所以加入前請先看清楚：
+
+- **找到放物件的那一行**：工具從選取物件所在 story 的原始檔出發，沿 Vite 的模組關係只看這則 story 真的用到、而且符合 `files` 的檔案，以專案的 `typescript` 解析，列出內容等於物件名稱的字串。型別、物件的鍵、註解，以及查東西的寫法（`c.part('star')`、`kind === 'star'`、`case 'star':`）不算。找到一處就預先選好；好幾處時，若剛好一處的大小數字等於物件的縮放比例就預選它並說明原因，否則讓你選，不猜。
+- **替換（A）**：按下就寫，不經瀏覽器外的確認。只換那個名稱（引號保留），有大小數字時一起換成大小欄的值。大小欄預填的建議值讓正面看到的面積相同（新大小 = 舊大小 × √(舊寬×舊高) ÷ √(新寬×新高)），只是起點，可以改。定位之後檔案被改過就拒絕。Storybook 以熱更新顯示新物件（遊戲類 story 會回到開場，和手動改程式碼一樣），選取會跟到新物件；報告裡的「還原」逐位元組放回。
+- **交給 AI（B）**：需要 AI 修改已就緒，而且和其他請求一樣要你在瀏覽器外允許。AI 只能改這則 story 用到、符合 `files` 的檔案（最多 20 個），新增加刪除合計不超過 `maxLines`（預設 30）行，不能新增或刪除檔案、不能新增 import，改完必須真的用到目標物件的名稱。通過後在檢視器裡顯示差異，**按「套用」才寫入**；按「捨棄」、取消，或 30 分鐘沒有回應，都不會寫入任何東西。
+- 綁定的寫法（請用推導腳本提出、你確認過的值），改完重新啟動 Storybook：
+
+```json
+"scene": { …, "swap": { "files": ["src/**/*.{ts,tsx,mjs}"], "preview": "previews/{object}.png", "size": { "key": "size", "width": 0, "height": 2 } } }
+```
+
+`preview`（png、jpg 或 webp）、`size`、`maxLines`（1–200）都是選用。1.11.0 起有 `tokens` 的綁定也可以加 `scene.swap`：換物件、調大小和 token 的套用排在同一個還原堆疊裡，最新的先還原。
+
+## 調整物件大小（1.10.0 起，選用）
+
+加了 `scene.swap` 的綁定，3D 物件面板在「換成…」上方多一段「大小」，不需要另外的設定。它一樣會**改專案的原始碼**：
+
+- **位置**：和「換成…」找的是同一批地方，預選的規則也一樣（只有一處就選它；好幾處時，大小數字剛好等於物件縮放的那一處）。調完大小、還原之後，剛才選的位置會繼續選著。
+- **能改的數字**：程式碼把大小寫成一個數字時才能在這裡改：陣列裡名稱後面那一個（`['sheep', 0.95]`）、物件寫法的 `scale: 0.8`、JSX 的 `scale={1.5}`。欄位預填目前的數字，可以輸入 0.01 到 100，最多保留三位小數。
+- **套用**：按「套用大小」就寫，不經瀏覽器外的確認，只換那一個數字，其他字元都不動。定位之後檔案被改過就拒絕；數字沒變、超出範圍時按鈕停用並說明原因。Storybook 以熱更新顯示新的大小，選取留在同一個物件，檢視器的縮放列換成新值；報告裡的「還原」逐位元組放回。
+- **改不了的情況**：位置沒有寫大小、或大小是三個軸各自的數字（`scale={[1, 2, 1]}`）時，這一段會說明不能在這裡改，請直接改程式碼（「複製物件參照」會寫出物件在哪個檔案、哪一行）。調大小沒有「交給 AI」的版本。
 
 ## 安全
 
@@ -218,12 +287,17 @@ Claude Code 或 Codex 自動更新版本之後，對話框會顯示「版本變�
 - 規格表只在精確比對成立時改寫（唯一的 `## Token Contract` 標題、唯一一列、第二格等於舊 token）。其他情況不猜，列為文件待同步。
 - 沒有驗證過：story 的 play function、loader、story 開啟的 dialog／portal、Safari、Firefox。
 - 同一個專案同時只能跑一個 Storybook。
+- 3D 物件只能透過「請 AI 修改」改顏色與部件的材質（1.7.0 起，需要 Blender 原始檔），用「換成…」換成清單裡的另一個物件（1.8.0 起），以及用「大小」改程式碼裡寫成一個數字的大小（1.10.0 起）；形狀、位置、方向、各軸不同的縮放、新增物件都不在範圍內。
+- 「換成…」只找得到以物件名稱字串放的物件；名稱由變數組出來、或放在這則 story 沒有用到的檔案裡時找不到，請改用「交給 AI…」。只支援 three.js（WebGL）；Babylon.js、PlayCanvas、`<model-viewer>` 與純 WebGPU 的場景選不到，會被當成一般的 canvas 元素。
+- 3D 的尺寸是幾何外框在世界座標中的大小，位置、旋轉、縮放則相對於上一層；粒子、天空、海面這類沒有名字的網格也可以選，但名稱只會是類型。
+- 同名的物件出現好幾次時，以出現的順序記住是第幾個；story 重新排列物件後，重新整理可能選到同名的另一個。
 - 檢視器浮在畫布上，會蓋住一部分畫面：拖到別處，或收合成標題列。
 - 排列只支援 flex 容器的四個屬性。不能改 `display`（把一般區塊變成 flex、改成 grid、隱藏）、不能調整子元素的順序或個別對齊、不能拖曳調整大小與位置。
 - 新增的排列宣告只有一個位置：宣告 `display` 的那條規則。要只對某個變體設定，目前要請 AI 或手動在該變體的規則裡寫。
 - 寫死的數值只能換成既有的 token，不能改成另一個寫死的數值，也不能新增 token；這兩種請用「複製物件參照」或「請 AI 修改」。
 - 換 token 時的「數值相同」標示只對目前的主題成立：token 在另一個主題下可能是別的值，寫死的數值不會跟著變。
 - AI 修改一次只能有一筆在進行；進行中其他寫入會等它結束。
+- 綁定同時有 token 與 3D 寫入時（1.11.0 起），一筆 AI 請求只處理一種選取：要同時改元素的 token 和 3D 物件，請分成兩次送出。還原堆疊不分種類，只能從最新的一筆往回還原。
 - AI 的結果在匯入前只跑綁定的 token 檢查與 CSS 解析，不跑型別檢查或建置（複本沒有 `node_modules`）。改壞元件程式碼時，畫面會立刻反映，請用「還原」。
 - AI 不能新增 token 或檔案；需要新 token 時，請先由人新增，再請它改綁。
 - 原生確認對話框在某些啟動方式下可能不出現；這時會自動改用終端機確認碼，不會變成不需確認。
@@ -269,10 +343,24 @@ CODE_LAYER_TEST_PROJECT=<storybook 根目錄> node --test 'test/*.test.mjs'
 CODE_LAYER_TEST_PROJECT=<storybook 根目錄> node test/run_live_api.mjs
 CODE_LAYER_TEST_PROJECT=<storybook 根目錄> node test/run_core_loop_browser.mjs --stage all
 
+# 3D 檢視（唯讀；專案需有 three 與 scene 綁定）：一個單一物件的 story，加上選用的整個場景 story
+CODE_LAYER_SCENE_URL=http://localhost:6006 CODE_LAYER_SCENE_STORY=<story id> CODE_LAYER_SCENE_WORLD=<story id> node test/run_scene_browser.mjs [--shots <資料夾>]
+
 # AI 對話框（假的 AI 執行工具與測試用確認替身，不花費額度）：先 --setup，依它印出的變數重啟 Storybook；測完 --teardown，再正常重啟
 CODE_LAYER_TEST_PROJECT=<storybook 根目錄> node test/run_agent_browser.mjs --setup
 CODE_LAYER_TEST_PROJECT=<storybook 根目錄> node test/run_agent_browser.mjs --log <Storybook 的 log 檔>
 CODE_LAYER_TEST_PROJECT=<storybook 根目錄> node test/run_agent_browser.mjs --teardown
+
+# 換成別的物件（請用專案的複本：會真的寫入再還原；假的 AI 與確認替身，不花費額度）：先 --setup，依它印出的變數重啟 Storybook；測完 --teardown
+CODE_LAYER_TEST_PROJECT=<複本> CODE_LAYER_SCENE_PROJECT=<複本> node test/run_scene_swap_browser.mjs --setup
+CODE_LAYER_TEST_PROJECT=<複本> CODE_LAYER_SCENE_PROJECT=<複本> CODE_LAYER_SCENE_URL=http://localhost:<port> node test/run_scene_swap_browser.mjs [--shots <資料夾>]
+CODE_LAYER_TEST_PROJECT=<複本> CODE_LAYER_SCENE_PROJECT=<複本> node test/run_scene_swap_browser.mjs --teardown
+
+# 調整物件大小（請用專案的複本，綁定要有 scene.swap：會真的寫入再還原；不需要 AI，也不需要 --setup）
+CODE_LAYER_SCENE_PROJECT=<複本> CODE_LAYER_SCENE_URL=http://localhost:<port> node test/run_scene_resize_browser.mjs [--shots <資料夾>]
+
+# token 與 3D 用同一份綁定（1.11.0 起；請用專案的複本，綁定要有 tokens、scene.swap 與 agent：會真的寫入再還原；不送出 AI 請求）
+CODE_LAYER_COMBINED_PROJECT=<複本> CODE_LAYER_COMBINED_URL=http://localhost:<port> node test/run_combined_browser.mjs [--shots <資料夾>]
 
 # build 產物不含 Code Layer（執行前先停掉 dev server）
 CODE_LAYER_TEST_PROJECT=<storybook 根目錄> node test/run_build_check.mjs

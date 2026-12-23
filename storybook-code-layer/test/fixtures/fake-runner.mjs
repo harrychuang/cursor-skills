@@ -10,6 +10,8 @@
 //   @delete <path>                 delete a file
 //   @result <status> <summary> [question]
 //   @result-raw <text>             write this text as the result file
+//   @assign <object> <part|-> <token> [from]   add a part assignment (3D requests)
+//   @swap <from> <to>              name the swapped objects in the result (swap requests)
 //   @result-wrong-run              a result for another run
 //   @extra-file <name>             write another file next to the result
 //   @no-result                     write no result
@@ -54,6 +56,8 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let result = { runId, status: "done", summary: "Fake runner: done.", question: null };
 let writeResult = true;
+let assign = null;
+let swap = null;
 let raw = null;
 for (const [name, ...args] of commands) {
   switch (name) {
@@ -76,6 +80,16 @@ for (const [name, ...args] of commands) {
       break;
     case "@result":
       result = { runId, status: args[0], summary: args[1] ?? "", question: args[2] ?? null };
+      break;
+    case "@assign": {
+      const item = { object: args[0], token: args[2] };
+      if (args[1] && args[1] !== "-") item.part = args[1];
+      if (args[3]) item.from = args[3];
+      (assign ??= []).push(item);
+      break;
+    }
+    case "@swap":
+      swap = { from: args[0], to: args[1] };
       break;
     case "@result-raw":
       raw = args[0] ?? "";
@@ -108,4 +122,4 @@ for (const [name, ...args] of commands) {
       throw new Error(`fake runner: unknown command ${name}`);
   }
 }
-if (writeResult) fs.writeFileSync(path.join(folder, "result.json"), raw ?? JSON.stringify(result));
+if (writeResult) fs.writeFileSync(path.join(folder, "result.json"), raw ?? JSON.stringify({ ...result, ...(assign ? { assign } : {}), ...(swap ? { swap } : {}) }));

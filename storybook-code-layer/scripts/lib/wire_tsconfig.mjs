@@ -32,7 +32,9 @@ export function parseJsonc(source) {
 
 function globToRegExp(pattern) {
   let p = pattern.replace(/^\.\//, "");
-  if (!/[*?]/.test(p) && !/\.[a-z]+$/i.test(p)) p = `${p.replace(/\/$/, "")}/**/*`;
+  // An entry without wildcards names a directory unless it ends in a source extension:
+  // ".storybook" is a directory (a leading dot is not an extension).
+  if (!/[*?]/.test(p) && !/\.(?:[cm]?[jt]sx?|json)$/i.test(p)) p = `${p.replace(/\/$/, "")}/**/*`;
   let re = "";
   for (let i = 0; i < p.length; i += 1) {
     const c = p[i];

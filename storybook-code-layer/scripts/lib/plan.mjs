@@ -81,7 +81,9 @@ export function platformIssues({ projectRoot, mainSource, mainName, previewFiles
   }
   try {
     const version = JSON.parse(fs.readFileSync(path.join(projectRoot, "node_modules", "storybook", "package.json"), "utf8")).version;
-    if (Number(String(version).split(".")[0]) !== 10) issues.push(warning("storybook-version-unverified", `Storybook ${version}: Code Layer has only been verified with 10.x`));
+    const major = Number(String(version).split(".")[0]);
+    if (major === 11) issues.push(warning("storybook-version-partly-verified", `Storybook ${version}: selection and inspection (including 3D objects) have been verified with 11.x; token writes have only been verified with 10.x`));
+    else if (major !== 10) issues.push(warning("storybook-version-unverified", `Storybook ${version}: Code Layer has only been verified with 10.x`));
   } catch {
     issues.push(warning("storybook-version-unverified", "node_modules/storybook was not found (dependencies not installed?); the Storybook version could not be checked"));
   }
@@ -113,11 +115,13 @@ export async function validateBinding({ projectRoot, bindingFile, text }) {
     );
   }
   const mustExist = [
-    config.tokens.entry.source,
-    config.tokens.entry.mirror,
-    ...config.tokens.tiers.flatMap((tier) => [tier.source, tier.mirror]),
-    ...config.tokens.readonlySources,
+    config.tokens?.entry.source,
+    config.tokens?.entry.mirror,
+    ...(config.tokens?.tiers ?? []).flatMap((tier) => [tier.source, tier.mirror]),
+    ...(config.tokens?.readonlySources ?? []),
     ...config.components.roots,
+    config.scene?.palette?.source ?? null,
+    config.scene?.components?.source ?? null,
     config.governance?.componentSpecsDir ?? null,
     ...(config.postApply ?? []).map((command) => command.cwd),
   ].filter(Boolean);

@@ -1,10 +1,11 @@
 // Store mutations that must also reach the preview (drafts, transient
 // preview, compare, navigation) or be persisted.
+import { getLocale, getViewerLocale, setViewerLocale } from "../shared/i18n";
 import { EVENTS, PROTOCOL_VERSION, draftId, isLayoutOp, opFrom, opTo, scopeDraftId, type Descriptor, type Draft, type ElementTrace, type RowScope, type RowTrace, type ScopeId } from "../shared/protocol";
 import { fetchIndex, fetchState, postJson } from "./api";
 import { emitToPreview } from "./channel";
 import { currentScope, draftOfRow, makeDraft, rowKey, translateTarget } from "./drafts";
-import { loadDrafts, loadSettled, saveDrafts, saveSettled } from "./persist";
+import { loadDrafts, loadSettled, saveDrafts, saveSettled, saveViewerLocale } from "./persist";
 import { store } from "./store";
 
 export function syncPreview(): void {
@@ -32,6 +33,19 @@ export function hydrate(projectId: string): void {
   store.set({ drafts, settled, ...(loaded.discarded ? { notice: "drafts-discarded" as const } : {}) });
   if (drafts.length !== loaded.drafts.length) saveDrafts(projectId, drafts);
   syncPreview();
+}
+
+/** Tell the preview which language the viewer chose (on a switch, and when a preview has just loaded). */
+export function announceLocale(): void {
+  emitToPreview(EVENTS.locale, { locale: getViewerLocale() });
+}
+
+/** The panel's language control: switch to the other language, keep the choice in this browser, relabel the canvas. */
+export function switchLocale(): void {
+  const next = getLocale() === "zh-Hant" ? "en" : "zh-Hant";
+  saveViewerLocale(next);
+  setViewerLocale(next);
+  announceLocale();
 }
 
 export function dismissNotice(): void {

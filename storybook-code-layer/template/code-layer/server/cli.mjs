@@ -23,8 +23,13 @@ function readFlag(args, name, fallback = null) {
 const print = (value) => process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
 
 async function engineFor(config, postcss) {
-  const { createEngine } = await import("./transaction.mjs");
   const log = { info: (m) => process.stderr.write(`${m}\n`), warn: (m) => process.stderr.write(`${m}\n`), error: (m) => process.stderr.write(`${m}\n`) };
+  // tokens with scene.write or scene.swap: the combined engine, so undo reaches 3D entries too.
+  if (config.tokens && (config.scene?.write || config.scene?.swap)) {
+    const { createCombinedEngine } = await import("./combined-engine.mjs");
+    return createCombinedEngine({ config, postcss, log });
+  }
+  const { createEngine } = await import("./transaction.mjs");
   return createEngine({ config, postcss, log });
 }
 

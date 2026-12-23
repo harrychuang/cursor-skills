@@ -1,8 +1,11 @@
 // AI runs: one request from the inspector, from confirmation to an undoable import.
 //
 //   awaiting-confirmation -> preparing (working copy) -> running (agent)
+//     -> [building (3D: edit gate, Blender apply, project export)]
 //     -> checking (scope gate, import) -> imported
-//   final otherwise: needs-decision | rejected | failed | denied | cancelled | interrupted
+//   a swap of a placed 3D object: ... running -> checking (swap gate) -> review (the person reads
+//     the diff) -> imported, or discarded
+//   final otherwise: needs-decision | rejected | failed | denied | cancelled | interrupted | discarded
 //
 // At most one run is active. From approval to its final state the write
 // engine refuses every other write. A run's private directory
@@ -17,6 +20,11 @@ import path from "node:path";
 import process from "node:process";
 
 import { ApiError, ID_PATTERN } from "../../shared/api-contract.mjs";
+import { parsePalette } from "../scene-index.mjs";
+import { buildSceneEdits } from "../scene-build.mjs";
+import { judgeSceneEdits, judgeSceneOutputs, OBJECT_NAME, sceneObjects, sceneRel, tokenUsage } from "../scene-edits.mjs";
+import { judgeSwapRun, listedNames, loadTypeScript, locate, swapAllowedFiles, swapObjects } from "../scene-swap.mjs";
+import { lineChanges } from "../line-diff.mjs";
 import { listSpecFiles } from "../spec-rows.mjs";
 import { buildContract, readRunSummary, writeContract } from "./contract.mjs";
 import { confirmationSummary } from "./confirm.mjs";
@@ -26,8 +34,13 @@ import { probeKey, probeRunner, readRunnerFile, staticProblems } from "./runners
 import { allowedSet, judgeWorkCopy } from "./scope-gate.mjs";
 import { createWorkCopy, removeWorkCopy } from "./workcopy.mjs";
 
-export const FINAL_STATES = ["imported", "needs-decision", "rejected", "failed", "denied", "cancelled", "interrupted"];
+export { lineChanges };
+
+export const FINAL_STATES = ["imported", "needs-decision", "rejected", "failed", "denied", "cancelled", "interrupted", "discarded"];
 const KEEP_RUNS = 20;
+/** How long a swap's diff waits for Apply or Discard. */
+export const REVIEW_TIMEOUT_MS = 30 * 60 * 1000;
+const REQUEST_KINDS = ["edit", "swap"];
 const LOCALES = ["zh-Hant", "en"];
 
 const isFinal = (state) => FINAL_STATES.includes(state);
@@ -37,29 +50,15 @@ function newRunId() {
   return `${stamp}-ai-${crypto.randomBytes(3).toString("hex")}`;
 }
 
-/** Lines added and removed between two texts (common prefix and suffix trimmed, then a longest common subsequence). */
-export function lineChanges(before, after) {
-  const a = before.split("\n");
-  const b = after.split("\n");
-  let start = 0;
-  while (start < a.length && start < b.length && a[start] === b[start]) start += 1;
-  let endA = a.length;
-  let endB = b.length;
-  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) {
-    endA -= 1;
-    endB -= 1;
-  }
-  const x = a.slice(start, endA);
-  const y = b.slice(start, endB);
-  if (x.length * y.length > 4_000_000) return { added: y.length, removed: x.length };
-  let previous = new Uint32Array(y.length + 1);
-  let current = new Uint32Array(y.length + 1);
-  for (let i = 1; i <= x.length; i += 1) {
-    for (let j = 1; j <= y.length; j += 1) current[j] = x[i - 1] === y[j - 1] ? previous[j - 1] + 1 : Math.max(previous[j], current[j - 1]);
-    [previous, current] = [current, previous];
-  }
-  const common = previous[y.length];
-  return { added: y.length - common, removed: x.length - common };
+/** A file that is not text: a NUL byte in its first 8 KiB. */
+const isBinary = (bytes) => bytes.subarray(0, 8192).includes(0);
+
+/** The 3D object a selection belongs to, from its descriptor; null for a DOM selection. */
+function sceneObjectOf(descriptor) {
+  const tag = descriptor?.signature?.tag;
+  if (typeof tag !== "string" || !tag.startsWith("3d:")) return { scene: false, object: null };
+  const object = descriptor?.anchor?.component;
+  return { scene: true, object: typeof object === "string" ? object : null };
 }
 
 function validateSubmission(body, limits) {
@@ -67,7 +66,7 @@ function validateSubmission(body, limits) {
     throw new ApiError("schema-invalid", message);
   };
   if (!body || typeof body !== "object" || Array.isArray(body)) fail("body must be an object");
-  const allowed = ["text", "reference", "element", "locale", "followUp"];
+  const allowed = ["text", "reference", "element", "locale", "followUp", "kind", "swap"];
   for (const key of Object.keys(body)) if (!allowed.includes(key)) fail(`body has unknown key "${key}"`);
   if (typeof body.text !== "string" || body.text.trim() === "") fail("text must be a non-empty string");
   if ([...body.text].length > limits.maxAgentTextChars) fail(`text is longer than ${limits.maxAgentTextChars} characters`);
@@ -80,6 +79,13 @@ function validateSubmission(body, limits) {
   if (element.storyId !== null && element.storyId !== undefined && (typeof element.storyId !== "string" || element.storyId.length > 200)) fail("element.storyId must be a short string");
   if (element.descriptor !== undefined && JSON.stringify(element.descriptor).length > 4096) fail("element.descriptor is too large");
   if (body.locale !== undefined && !LOCALES.includes(body.locale)) fail(`locale must be one of ${LOCALES.join(", ")}`);
+  if (body.kind !== undefined && !REQUEST_KINDS.includes(body.kind)) fail(`kind must be one of ${REQUEST_KINDS.join(", ")}`);
+  if (body.kind === "swap") {
+    const swap = body.swap;
+    if (!swap || typeof swap !== "object" || Array.isArray(swap) || Object.keys(swap).some((key) => !["storyFile", "to"].includes(key))) fail("swap must be { storyFile, to? }");
+    if (typeof swap.storyFile !== "string" || swap.storyFile === "" || swap.storyFile.length > 500) fail("swap.storyFile must be the story's file");
+    if (swap.to !== undefined && swap.to !== null && (typeof swap.to !== "string" || !OBJECT_NAME.test(swap.to))) fail("swap.to must be an object name");
+  } else if (body.swap !== undefined) fail("swap is only for kind swap");
   if (body.followUp !== undefined) {
     const followUp = body.followUp;
     if (!followUp || typeof followUp !== "object" || Array.isArray(followUp) || Object.keys(followUp).some((key) => key !== "runId")) fail("followUp must be { runId }");
@@ -93,10 +99,17 @@ function validateSubmission(body, limits) {
  * engine: the write engine (lockForAgent, unlockAgent, importAgentChanges, journal, readOnly).
  * indexFor(): the current index (for the stylesheets a reference may name).
  */
-export function createAgentRuns({ config, engine, postcss, log = { info() {}, warn() {}, error() {} }, confirmer, launchImpl = launch, indexFor = null, probeImpl = probeRunner }) {
+export function createAgentRuns({ config, engine, postcss, log = { info() {}, warn() {}, error() {} }, confirmer, launchImpl = launch, indexFor = null, probeImpl = probeRunner, blenderSpawn = undefined, graph = null, reviewTimeoutMs = REVIEW_TIMEOUT_MS }) {
   const area = path.join(config.stateDir, "agent");
   fs.mkdirSync(area, { recursive: true, mode: 0o700 });
   const specFiles = listSpecFiles(config.governance.componentSpecsDir);
+  // What a request may be about: an element (stylesheets, the token engine), a 3D object (the palette and part
+  // assignments, or the story's files for a swap; the 3D engine), or either one with the combined engine (1.11.0),
+  // decided by each request's selection (run.scope).
+  const offers = { dom: engine.mode !== "scene", scene: engine.mode === "scene" || engine.mode === "combined" };
+  const both = offers.dom && offers.scene;
+  // What a 3D request may be: a color edit (scene.write) and a swap of the placed object (scene.swap).
+  const sceneKinds = { edit: Boolean(offers.scene && config.scene?.write), swap: Boolean(offers.scene && config.scene?.swap) };
   const runs = new Map();
   let active = null;
   /** Readiness probes of the runner commands, by the runner file and the commands as installed (probeKey). */
@@ -130,12 +143,22 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
     const read = readRunnerFile(config.stateDir);
     const problems = staticProblems(config, read);
     if (engine.readOnly.length > 0) problems.push({ code: "read-only", detail: engine.readOnly.map((r) => r.code).join(", ") });
+    // A missing Blender stops 3D color edits: every AI request when they are all this binding offers, else only those.
+    const sceneProblems = [];
+    if (sceneKinds.edit && config.agent.enabled) {
+      try {
+        fs.accessSync(config.scene.write.blender, fs.constants.X_OK);
+      } catch {
+        sceneProblems.push({ code: "scene-blender-missing", detail: config.scene.write.blender });
+      }
+    }
+    if (!both) problems.push(...sceneProblems);
     if (problems.length === 0 && read.state === "ok") {
       startProbe(read);
       if (!probed.done) problems.push({ code: "checking", detail: "checking the command line tools" });
       else problems.push(...probed.problems);
     }
-    return { read, problems };
+    return { read, problems, sceneProblems: both ? sceneProblems : [] };
   }
 
   /** Resolves once the runner probes have finished (tests and start-up). */
@@ -146,10 +169,14 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
   }
 
   function status() {
-    const { read, problems } = readiness();
+    const { read, problems, sceneProblems } = readiness();
     return {
       ok: true,
       enabled: config.agent.enabled,
+      scope: both ? "both" : offers.scene ? "scene" : "dom",
+      kinds: offers.scene ? { edit: sceneKinds.edit && sceneProblems.length === 0, swap: sceneKinds.swap } : null,
+      // With both kinds: why 3D color edits are unavailable while element requests and swaps are ready.
+      ...(both ? { sceneReasons: sceneProblems } : {}),
       ready: problems.length === 0,
       reasons: problems,
       runners: read.state === "ok" ? read.data.runners.map((r) => ({ id: r.id, label: r.label })) : [],
@@ -181,6 +208,12 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
       reasons: run.reasons,
       applyId: run.applyId,
       followUpOf: run.followUpOf,
+      scope: run.scope ?? "dom",
+      kind: run.kind ?? "edit",
+      scene: run.scene ?? null,
+      swap: run.swap ? { object: run.swap.object, to: run.swap.to, files: run.swap.allowed } : null,
+      review: run.review ?? null,
+      reviewUntil: run.reviewUntil ?? null,
     };
   }
 
@@ -189,7 +222,7 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
     if (!fs.existsSync(dir)) return;
     const file = path.join(dir, "state.json");
     const temp = `${file}.${process.pid}.tmp`;
-    const { tail, launcher, cancelRequested, ...stored } = run;
+    const { tail, launcher, cancelRequested, decide, ...stored } = run;
     fs.writeFileSync(temp, `${JSON.stringify(stored, null, 2)}\n`, { mode: 0o600 });
     fs.renameSync(temp, file);
   }
@@ -258,6 +291,111 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
     return known;
   }
 
+  // ---- 3D requests -------------------------------------------------------------------------
+
+  /** What a 3D request file shows: the palette with each token's users, and the selected object's parts. */
+  function sceneInfo(root, objectName) {
+    const rel = sceneRel(config);
+    const objects = sceneObjects(config, root);
+    const usage = tokenUsage(objects);
+    const entries = parsePalette(fs.readFileSync(path.join(root, rel.palette), "utf8"), config.scene.palette.block).entries.map((e) => ({ name: e.name, value: e.value, objects: usage.get(e.name) ?? [] }));
+    const object = objects.get(objectName);
+    return {
+      palette: { file: rel.palette, block: config.scene.palette.block },
+      entries,
+      object: { name: objectName, source: object.source, parts: object.parts },
+      maxObjects: config.scene.write.maxObjects,
+    };
+  }
+
+  /** What changed in one file of an import: lines for text, sizes for binary files. */
+  function describeChange(copyRoot, change) {
+    const before = fs.readFileSync(path.join(config.workspaceRoot, change.path));
+    const after = fs.readFileSync(path.join(copyRoot, change.path));
+    if (isBinary(before) || isBinary(after)) return { file: change.path, role: change.role, binary: true, bytesBefore: before.length, bytesAfter: after.length };
+    return { file: change.path, role: change.role, ...lineChanges(before.toString("utf8"), after.toString("utf8")) };
+  }
+
+  /** After a 3D agent's result: gate A, Blender in the copy, gate B. Returns { ok, changes } or a final state already set. */
+  async function buildScene(run, copy, result) {
+    setState(run, "building");
+    const gate = judgeSceneEdits({ config, copyRoot: copy.root, snapshot: copy.snapshot, assign: result.assign ?? [] });
+    if (!gate.ok) {
+      const reasons = gate.violations.map((v) => ({ code: v.code, path: v.path ?? null, detail: v.detail ?? null }));
+      setState(run, reasons.length === 1 && reasons[0].code === "no-changes" ? "failed" : "rejected", { reasons });
+      return null;
+    }
+    run.scene = { changed: gate.plan.changed, assign: gate.plan.assign, affected: gate.plan.affected };
+    persist(run);
+    if (run.cancelRequested) {
+      setState(run, "cancelled");
+      return null;
+    }
+    const built = await buildSceneEdits({
+      config,
+      copyRoot: copy.root,
+      runDir: runDir(run.runId),
+      plan: gate.plan,
+      onProcess: (handle) => {
+        run.launcher = handle;
+        run.pid = handle?.pid ?? null;
+        persist(run);
+      },
+      cancelled: () => run.cancelRequested,
+      ...(blenderSpawn ? { spawnImpl: blenderSpawn } : {}),
+    });
+    run.launcher = null;
+    run.pid = null;
+    if (run.cancelRequested || built.cancelled) {
+      setState(run, "cancelled");
+      return null;
+    }
+    if (!built.ok) {
+      setState(run, "failed", { reasons: [built.reason] });
+      return null;
+    }
+    setState(run, "checking");
+    const outputs = judgeSceneOutputs({ config, copyRoot: copy.root, snapshot: copy.snapshot, plan: gate.plan });
+    if (!outputs.ok) {
+      setState(run, "rejected", { reasons: outputs.violations.map((v) => ({ code: v.code, path: v.path ?? null, detail: v.detail ?? null })) });
+      return null;
+    }
+    return outputs.changes;
+  }
+
+  /** A swap after its agent: gate S, then the diff waits for the person. Returns the changes to import, or null with a final state set. */
+  async function reviewSwap(run, copy, result) {
+    setState(run, "checking");
+    const gate = judgeSwapRun({ config, ts: loadTypeScript(config.projectRoot), copyRoot: copy.root, snapshot: copy.snapshot, allowed: run.swap.allowed, swap: result.swap });
+    if (!gate.ok) {
+      const reasons = gate.violations.map((v) => ({ code: v.code, path: v.path ?? null, detail: v.detail ?? null }));
+      setState(run, reasons.length === 1 && reasons[0].code === "no-changes" ? "failed" : "rejected", { reasons });
+      return null;
+    }
+    run.swap.to = result.swap.to;
+    const changes = gate.changes.map((change) => describeChange(copy.root, change));
+    const decision = await new Promise((resolve) => {
+      const timer = setTimeout(() => resolve("timeout"), reviewTimeoutMs);
+      timer.unref?.();
+      Object.defineProperty(run, "decide", {
+        value: (answer) => {
+          clearTimeout(timer);
+          resolve(answer);
+        },
+        enumerable: false,
+        configurable: true,
+      });
+      setState(run, "review", { changes, review: { diff: gate.diff, lines: gate.lines }, reviewUntil: new Date(Date.now() + reviewTimeoutMs).toISOString() });
+    });
+    delete run.decide;
+    if (decision !== "apply") {
+      setState(run, "discarded", { reasons: [{ code: decision === "timeout" ? "review-timeout" : "review-discarded" }] });
+      return null;
+    }
+    setState(run, "checking");
+    return gate.changes;
+  }
+
   // ---- the pipeline ---------------------------------------------------------------------
 
   async function pipeline(run, { text, reference, locale }) {
@@ -265,10 +403,12 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
     let locked = false;
     try {
       // 1. Approval outside the page.
-      const allowed = allowedSet(config, specFiles).describe();
+      const swapping = run.kind === "swap";
+      const sceneRun = run.scope === "scene";
+      const allowed = swapping ? { paths: run.swap.allowed, narrowedTo: null } : sceneRun ? { paths: [sceneRel(config).palette], narrowedTo: null } : allowedSet(config, specFiles).describe();
       // A follow-up shows the answer in full first: the earlier request and the question are only context.
       const followUp = run.followUp ? { original: run.followUp.originalText, question: run.followUp.question, answer: run.answerText } : null;
-      const summary = confirmationSummary({ locale, projectId: config.projectId, element: run.element.label, runner: run.runner, allowed: allowed.paths, text, followUp });
+      const summary = confirmationSummary({ locale, projectId: config.projectId, element: run.element.label, runner: run.runner, allowed: allowed.paths, text, followUp, scene: swapping ? { swap: true } : sceneRun ? { palette: sceneRel(config).palette } : null });
       const ticket = confirmer.request({
         runId: run.runId,
         runDir: runDir(run.runId),
@@ -308,8 +448,10 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
         throw error;
       }
       // A follow-up's request file shows the earlier request, the question and this answer in their own sections.
-      writeRequestFile(copy.root, requestMarkdown({ runId: run.runId, text: run.followUp ? run.answerText : run.composedText, reference, element: run.element, allowed, followUp: run.followUp }));
-      writeContract(copy.root, buildContract({ runnerFile: read.data, runId: run.runId, timeoutMs: config.agent.timeoutMs }));
+      const scene = sceneRun && !swapping ? sceneInfo(copy.root, run.sceneObject) : null;
+      const swap = swapping ? { ...run.swap, objects: swapObjects(config), maxLines: config.scene.swap.maxLines } : null;
+      writeRequestFile(copy.root, requestMarkdown({ runId: run.runId, text: run.followUp ? run.answerText : run.composedText, reference, element: run.element, allowed, followUp: run.followUp, scene, swap }));
+      writeContract(copy.root, buildContract({ runnerFile: read.data, runId: run.runId, timeoutMs: config.agent.timeoutMs, scene: sceneRun && !swapping, swap: swapping }));
       if (run.cancelRequested) return setState(run, "cancelled");
 
       // 3. The agent, through the orchestrator.
@@ -347,26 +489,33 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
       if (summaryFile.phase !== "completed" && summaryFile.phase !== "verification-failed") {
         return setState(run, "failed", { reasons: [{ code: "launcher-interrupted", detail: String(summaryFile.phase) }] });
       }
-      const result = readResult(copy.root, run.runId);
+      const result = readResult(copy.root, run.runId, { scene: sceneRun && !swapping, swap: swapping });
       if (!result.ok) return setState(run, "failed", { reasons: [{ code: "agent-result-invalid", detail: result.reason }] });
       if (summaryFile.phase !== "completed") return setState(run, "failed", { reasons: [{ code: "verification-failed" }] });
       run.result = result.result;
       if (result.result.status === "needs-decision") return setState(run, "needs-decision");
       if (result.result.status === "cannot") return setState(run, "failed", { reasons: [{ code: "agent-cannot" }] });
 
-      // 5. The scope gate, then one undoable apply.
-      setState(run, "checking");
-      const gate = judgeWorkCopy({ config, postcss, copyRoot: copy.root, snapshot: copy.snapshot, specFiles });
-      if (!gate.ok) return setState(run, "rejected", { reasons: gate.violations.map((v) => ({ code: v.code, path: v.path, detail: v.detail ?? null })) });
-      if (gate.changes.length === 0) return setState(run, "failed", { reasons: [{ code: "no-changes" }] });
-      const changes = gate.changes.map((change) => {
-        const before = fs.readFileSync(path.join(config.workspaceRoot, change.path), "utf8");
-        const after = fs.readFileSync(path.join(copy.root, change.path), "utf8");
-        return { file: change.path, role: change.role, ...lineChanges(before, after) };
-      });
+      // 5. The scope gate (3D: the edit gate, Blender and the output gate), then one undoable apply.
+      let gateChanges;
+      if (swapping) {
+        gateChanges = await reviewSwap(run, copy, result.result);
+        if (!gateChanges) return run;
+      } else if (sceneRun) {
+        gateChanges = await buildScene(run, copy, result.result);
+        if (!gateChanges) return run;
+      } else {
+        setState(run, "checking");
+        const gate = judgeWorkCopy({ config, postcss, copyRoot: copy.root, snapshot: copy.snapshot, specFiles });
+        if (!gate.ok) return setState(run, "rejected", { reasons: gate.violations.map((v) => ({ code: v.code, path: v.path, detail: v.detail ?? null })) });
+        if (gate.changes.length === 0) return setState(run, "failed", { reasons: [{ code: "no-changes" }] });
+        gateChanges = gate.changes;
+      }
+      const changes = gateChanges.map((change) => describeChange(copy.root, change));
       let imported;
       try {
-        imported = await engine.importAgentChanges({ runId: run.runId, copyRoot: copy.root, snapshot: copy.snapshot, changes: gate.changes });
+        // scope: the combined engine imports a 3D run through the 3D engine, an element's through the token engine.
+        imported = await engine.importAgentChanges({ runId: run.runId, copyRoot: copy.root, snapshot: copy.snapshot, changes: gateChanges, scope: run.scope });
       } catch (error) {
         if (error instanceof ApiError) {
           const details = error.details ?? {};
@@ -405,9 +554,29 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
       throw new ApiError(ready.reasons.some((r) => r.code === "binding-disabled" || r.code === "runner-file-missing") ? "agent-disabled" : "agent-not-ready", "AI runs are not ready", { reasons: ready.reasons });
     }
     if (active) throw new ApiError("agent-run-active", "another AI run is in progress", { runId: active.runId });
+    const selected = sceneObjectOf(request.element.descriptor);
+    const kind = request.kind ?? "edit";
+    // The selection decides the request: a 3D object (or a part of one), or an element.
+    const scope = selected.scene ? "scene" : "dom";
+    if (scope === "scene" && !offers.scene) throw new ApiError("scene-selection-invalid", "AI requests for 3D objects need a binding with scene.write or scene.swap");
+    if (scope === "dom" && !offers.dom) throw new ApiError("scene-selection-invalid", "select a 3D object in a story (or one of its parts) to ask for a change");
+    if (kind === "swap" && (scope !== "scene" || !sceneKinds.swap)) throw new ApiError("scene-selection-invalid", "swapping objects needs a selected 3D object and a binding with scene.swap");
+    if (kind === "edit" && scope === "scene" && !sceneKinds.edit) throw new ApiError("scene-edit-unavailable", "the binding has no scene.write: 3D objects can be swapped here, not edited");
+    if (kind === "edit" && scope === "scene" && ready.sceneReasons?.length) throw new ApiError("agent-not-ready", "3D color edits are not ready", { reasons: ready.sceneReasons });
+    if (scope === "scene") {
+      // AI requests here change 3D objects: the selection must be one of the binding's objects or a part of one.
+      if (!selected.scene || !selected.object) throw new ApiError("scene-selection-invalid", "select a 3D object in a story (or one of its parts) to ask for a change");
+      let listed = false;
+      try {
+        listed = kind === "swap" ? listedNames(config).has(selected.object) : sceneObjects(config, config.workspaceRoot).has(selected.object);
+      } catch {
+        listed = false;
+      }
+      if (!listed) throw new ApiError("scene-selection-invalid", `${selected.object} is not in the binding's object list`, { object: selected.object });
+    }
     // The rule lines of a reference ("CSS: <file> · <selector> …") name the element's stylesheets: each must be indexed,
     // with or without a selector after the file name.
-    const known = knownStylesheets();
+    const known = scope === "scene" ? new Set() : knownStylesheets();
     const named = [...new Set(request.reference.split("\n").map((line) => /^CSS(?:\uFF1A|:)\s*(\S+\.css)(?:\s|$)/.exec(line.trim())?.[1]).filter(Boolean))];
     const unknown = named.filter((file) => !known.has(file));
     if (unknown.length) throw new ApiError("schema-invalid", "the reference names stylesheets that are not in the index", { stylesheets: unknown.slice(0, 5) });
@@ -427,6 +596,20 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
       }
       followUp = { originalText, question: earlier.result.question };
       composedText = `${originalText.trim()}\n\n${earlier.result.question.trim()}\n\n${request.text.trim()}`;
+    }
+
+    // A swap: where the story places the object, and the files the agent may change (the story's own).
+    let swap = null;
+    if (kind === "swap") {
+      const ts = loadTypeScript(config.projectRoot);
+      if (!ts) throw new ApiError("swap-needs-typescript", "swapping objects needs the project's typescript package");
+      const located = locate({ config, ts, graph, storyFile: request.swap.storyFile, object: selected.object });
+      if (located.problem === "swap-story-file-unknown") throw new ApiError("swap-story-file-unknown", "the story's file is not loaded in the dev server; reload the story and try again");
+      const allowedFiles = swapAllowedFiles(located);
+      if (allowedFiles.length === 0) throw new ApiError("swap-not-found", "no file of this story is one of the files config.scene.swap.files allows");
+      const to = request.swap.to ?? null;
+      if (to !== null && (to === selected.object || !listedNames(config).has(to))) throw new ApiError("swap-target-invalid", `${to} is not another object of the binding's list`);
+      swap = { object: selected.object, to, candidates: located.candidates.slice(0, 50).map(({ file, line, text, size }) => ({ file, line, text, size: size?.value ?? null })), allowed: allowedFiles };
     }
 
     const read = readRunnerFile(config.stateDir);
@@ -453,6 +636,12 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
       reasons: null,
       applyId: null,
       followUpOf: request.followUp?.runId ?? null,
+      scope,
+      kind,
+      scene: null,
+      swap,
+      review: null,
+      reviewUntil: null,
       followUp,
       composedText,
       pid: null,
@@ -464,6 +653,7 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
     Object.defineProperty(run, "composedText", { value: composedText, enumerable: false });
     Object.defineProperty(run, "followUp", { value: followUp, enumerable: false });
     Object.defineProperty(run, "answerText", { value: request.text, enumerable: false });
+    Object.defineProperty(run, "sceneObject", { value: selected.object, enumerable: false });
     persist(run);
     void pipeline(run, { text: composedText, reference: request.reference, locale: request.locale ?? config.locale ?? "zh-Hant" });
     return { ok: true, runId, state: run.state, confirm: run.confirm };
@@ -484,10 +674,21 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
     return { ...confirmer.submitCode(runId, body.code), runId };
   }
 
+  /** Apply or discard a swap's diff (state review). */
+  function decide(runId, answer) {
+    const run = loadRun(runId);
+    if (!run) throw new ApiError("not-found", `no AI run ${runId}`);
+    if (run.state !== "review" || typeof run.decide !== "function") throw new ApiError("agent-not-in-review", "this run is not waiting for Apply or Discard", { state: run.state });
+    run.decide(answer);
+    return publicView(run);
+  }
+
   function cancel(runId) {
     const run = loadRun(runId);
     if (!run) throw new ApiError("not-found", `no AI run ${runId}`);
     if (isFinal(run.state)) return publicView(run);
+    // Cancelling while the diff waits is discarding it.
+    if (run.state === "review" && typeof run.decide === "function") return decide(runId, "discard");
     if (run.state === "checking") throw new ApiError("agent-run-active", "the result is being checked and imported; it cannot be cancelled now", { runId });
     run.cancelRequested = true;
     if (run.state === "awaiting-confirmation") confirmer.abandon(runId);
@@ -544,5 +745,5 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
     active?.launcher?.kill();
   });
 
-  return { status, settled, submit, get, confirmCode, cancel, activeRunId: () => active?.runId ?? null, _runs: runs };
+  return { status, settled, submit, get, confirmCode, cancel, decide, activeRunId: () => active?.runId ?? null, _runs: runs };
 }

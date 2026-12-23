@@ -82,7 +82,7 @@ export function treeHash(root) {
 
 /** Issue codes of a result, in order, without the note about the Storybook version the fixtures cannot have. */
 export function codes(result) {
-  return [...new Set((result.issues ?? []).map((issue) => issue.code).filter((code) => code !== "storybook-version-unverified"))];
+  return [...new Set((result.issues ?? []).map((issue) => issue.code).filter((code) => code !== "storybook-version-unverified" && code !== "storybook-version-partly-verified"))];
 }
 
 /** Run the installer as a command; `json` is the parsed stdout when it is JSON. */

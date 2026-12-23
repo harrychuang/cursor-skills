@@ -1,6 +1,8 @@
 // Draft persistence (localStorage, per project) and per-tab selection memory
 // (sessionStorage). Storage can be unavailable; every access is guarded.
-import { PROTOCOL_VERSION, type Descriptor, type Draft } from "../shared/protocol";
+// Explicit extensions: the Node tests import this file, and they resolve no extensionless paths.
+import type { Locale } from "../shared/i18n.ts";
+import { PROTOCOL_VERSION, type Descriptor, type Draft } from "../shared/protocol.ts";
 
 const DRAFTS_KEY = (projectId: string) => `code-layer/v2/${projectId}/drafts`;
 const OLD_DRAFTS_KEY = (projectId: string) => `code-layer/v1/${projectId}/drafts`;
@@ -97,4 +99,26 @@ export function loadInspectorPrefs(projectId: string): InspectorPrefs {
 
 export function saveInspectorPrefs(projectId: string, prefs: InspectorPrefs): void {
   write(localStorage, INSPECTOR_KEY(projectId), prefs);
+}
+
+/** The interface language the person chose in the panel: a personal preference, so one key for every project. */
+const LOCALE_KEY = "code-layer/v2/locale";
+
+/** Null when nothing was chosen, the value is unknown, or storage cannot be read. */
+export function loadViewerLocale(): Locale | null {
+  try {
+    const saved = read<unknown>(localStorage, LOCALE_KEY, null);
+    return saved === "zh-Hant" || saved === "en" ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+/** When storage cannot be written, the choice stays in memory until the tab is closed. */
+export function saveViewerLocale(locale: Locale): void {
+  try {
+    write(localStorage, LOCALE_KEY, locale);
+  } catch {
+    // `localStorage` itself can throw when site data is blocked.
+  }
 }

@@ -238,6 +238,14 @@ export async function run({ projectRoot, mode = "install", config = null, dryRun
   const files = Object.fromEntries(manifest.files.map((file) => [file.path, file.sha256]));
   const nextReceipt = buildReceipt({ manifest, manifestSha256: sha256(fs.readFileSync(MANIFEST_FILE)), files, wiring: { main: mainWiring, tsconfig: tsconfigState }, installedAt: receipt?.installedAt ?? null });
   const receiptCurrent = receipt !== null && receipt.sourceSchema === 2 && sameReceipt(receipt, nextReceipt);
+  // Who wrote the tsconfig exclude entry matters only when the installer added it (uninstall removes only that one):
+  // a person adding it by hand after `tsconfig-manual` does not make the installation incomplete. --update still records it.
+  const handWiredTsconfig = receipt !== null && receipt.wiring?.tsconfig !== "added" && tsconfigState !== "added";
+  const receiptCurrentForCheck =
+    receiptCurrent ||
+    (handWiredTsconfig &&
+      receipt.sourceSchema === 2 &&
+      sameReceipt(receipt, buildReceipt({ manifest, manifestSha256: sha256(fs.readFileSync(MANIFEST_FILE)), files, wiring: { main: mainWiring, tsconfig: receipt.wiring.tsconfig }, installedAt: receipt.installedAt ?? null })));
 
   // ---- check: read-only report --------------------------------------------
   if (mode === "check") {
@@ -250,7 +258,7 @@ export async function run({ projectRoot, mode = "install", config = null, dryRun
     }
     for (const issue of decided.issues.filter((i) => i.severity === "error")) issues.push(error("file-differs", issue.message, { path: issue.path }));
     if (!receipt) issues.push(error("receipt-missing", `${relative(receiptFile)} was not found: this installation was not made (or not finished) by the installer`, { path: relative(receiptFile) }));
-    else if (!receiptCurrent) issues.push(error("receipt-mismatch", `${relative(receiptFile)} records template ${receipt.version}${receipt.sourceSchema === 1 ? " (receipt format 1)" : ""}; it does not describe this installation (run --update)`, { path: relative(receiptFile) }));
+    else if (!receiptCurrentForCheck) issues.push(error("receipt-mismatch", `${relative(receiptFile)} records template ${receipt.version}${receipt.sourceSchema === 1 ? " (receipt format 1)" : ""}; it does not describe this installation (run --update)`, { path: relative(receiptFile) }));
     if (mainPending) issues.push(error("wiring-missing", `${mainRelative} does not list the Code Layer preset in its addons array`, { path: mainRelative }));
     if (tsconfigPending) issues.push(error("wiring-missing", `tsconfig.json includes ${INSTALL_AT}/ in the project's own type check; it should exclude "${tsconfigPending.entry}"`, { path: "tsconfig.json" }));
     if (bindingConfig) base.agent = await agentReadiness(bindingConfig);

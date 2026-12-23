@@ -186,10 +186,6 @@
   .sim-toggle:hover { background: var(--bg-soft); }
   .sim-toggle[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
   .spacer { flex: 1; }
-  .sim-lang { display: inline-flex; align-items: center; gap: 8px; }
-  .seg-mini { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--bg-soft); }
-  .seg-mini button { border: 0; background: none; border-radius: 6px; padding: 3px 10px; font-size: 12px; color: var(--ink-2); }
-  .seg-mini button[aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
   .sim-canvas { position: relative; height: 500px; background: var(--canvas); overflow: hidden; outline: none; }
   .sim-story { position: absolute; left: 0; top: 0; bottom: 0; width: calc(100% - 556px); min-width: 200px; display: grid; place-items: center; }
   .sim-hint { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 13px; color: var(--ink-3); }
@@ -223,6 +219,7 @@
   .sim.is-narrow .insp { width: 100%; }
   .i-head { height: 38px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 6px 0 4px; cursor: grab; touch-action: none; user-select: none; }
   .insp:not(.is-collapsed) .i-head { border-bottom: 1px solid var(--tool-line); }
+  .i-ver { flex: none; padding: 4px 8px; border-top: 1px solid var(--tool-line); color: var(--tool-dim); font-size: 11px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
   .insp.is-static .i-head, .sim.is-narrow .i-head { cursor: default; }
   .i-grip { width: 18px; height: 26px; flex: none; display: grid; place-items: center; color: var(--tool-dim); }
   .i-title { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -230,6 +227,7 @@
   .i-btn:hover { background: var(--tool-raise); color: var(--tool-fg); }
   .i-btn[aria-pressed="true"] { background: var(--tool-accent-soft); color: var(--tool-accent); }
   .i-btn:disabled { opacity: 0.4; }
+  .i-btn.i-lang { width: auto; min-width: 26px; padding: 0 5px; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: 0.02em; }
   .i-body { overflow: auto; min-height: 0; flex: 1 1 auto; }
   .i-guide { padding: 16px 14px; display: grid; grid-template-columns: auto 1fr; gap: 10px 12px; align-items: center; color: var(--tool-dim); }
   .i-guide b { font-weight: 600; color: var(--tool-fg); background: var(--tool-pill); border-radius: 6px; padding: 2px 8px; text-align: center; }
@@ -574,12 +572,6 @@
             <span class="ghost" aria-hidden="true"></span><span class="ghost" aria-hidden="true"></span>
             <button class="sim-toggle" type="button" data-act="toggle" aria-pressed="false" id="sim-toggle"></button>
             <span class="spacer"></span>
-            <span class="sim-lang">介面語言
-              <span class="seg-mini" role="group" aria-label="模擬器的介面語言">
-                <button type="button" data-lang="zh" aria-pressed="true">中文</button>
-                <button type="button" data-lang="en" aria-pressed="false">English</button>
-              </span>
-            </span>
           </div>
           <div class="sim-canvas" id="sim-canvas" tabindex="0" aria-label="模擬的 Storybook 畫布">
             <div class="sim-story"><div class="m-badge" data-el="root"><span class="m-star" aria-hidden="true">★</span><span data-el="content">精選</span></div></div>
@@ -741,6 +733,7 @@
       <div class="row"><span>關掉浮層</span><span><kbd>Esc</kbd></span></div>
       <div class="row"><span>在「請 AI 修改」裡</span><span><kbd>Enter</kbd> 送出，<kbd>Shift</kbd> <kbd>Enter</kbd> 換行，<kbd>Esc</kbd> 關閉（打的字會留著）</span></div>
       <div class="row"><span>移動檢視器</span><span>拖曳標題列，位置會記住</span></div>
+      <div class="row"><span>3D 場景裡</span><span>點一下選整個物件，雙擊進入部件，按住 <kbd>⌘</kbd>（<kbd>Ctrl</kbd>）點選到滑鼠下的網格；<kbd>Shift</kbd> <kbd>Enter</kbd> 一路回到畫布，在畫布上按 <kbd>Enter</kbd> 進入場景</span></div>
     </div>
   </div>
 </section>
@@ -749,6 +742,26 @@
   <div class="inner">
     <div class="head"><h2 id="h-faq">常見問題。</h2></div>
     <div class="faq">
+      <details>
+        <summary>怎麼知道專案裝的是哪一版？</summary>
+        <div class="a"><p>打開 Code Layer，檢視器展開時最下面一行就是這個頁面正在執行的版本，例如「Code Layer 1.9.0」（1.9.0 起；更早的版本沒有這一行）。收合時看不到，展開就會出現。</p><p>更新 Code Layer 並重新啟動 Storybook 後，頁面通常會自己重新整理，這一行就換成新版本；如果頁面沒有重新整理，這一行會保留原本的版本，檢視器上方也會提示重新整理。要對照最新版，看這份說明上方的版本號。</p></div>
+      </details>
+      <details>
+        <summary>3D 的物件可以選嗎？可以改嗎？</summary>
+        <div class="a"><p>可以選（1.6.0 起）；顏色可以請 AI 改（1.7.0 起，要先啟用）。story 用 three.js 畫的場景裡，點一下選到整個物件，雙擊進入部件；框線貼著物件在畫面上的範圍，標籤寫出寬 × 高 × 深。檢視器列出位置、旋轉、縮放、網格數，以及每個材質對應的色盤 token 與色值；story 執行時改了顏色，會多一列「畫面上」的顏色。</p><p>檢視器的列不能直接點開修改。專案的物件由 Blender 原始檔匯出、而且啟用了 AI 修改時，選一個物件或部件按 ✦，寫「鼻子改成紫色」這樣的需求：AI 只能改色盤裡既有顏色的色值，或讓某個部件改用另一個既有 token 的材質。之後 Blender 會在專案的複本裡更新受影響的物件、重新匯出模型和預覽圖（每個物件大約多半分鐘），通過檢查才整筆寫進專案；story 會自動重新載入，按「還原」就逐位元組放回去。</p><p>形狀、位置、新增物件不在範圍內，請改模型的原始檔再重新匯出；要整個換成另一個物件，或調整放在場景上的大小，見下面兩題（1.8.0、1.10.0 起）。「複製參照」會寫出物件、尺寸和每個 token 在色盤檔的哪一行，可以直接交給 AI。專案沒有 token 系統、綁定也沒有加 3D 的寫入時，檢視器上方會說明整個工具是唯讀的。</p></div>
+      </details>
+      <details>
+        <summary>可以把場景上的物件換成另一個物件嗎？</summary>
+        <div class="a"><p>可以（1.8.0 起，專案的綁定要先加上 <code>scene.swap</code>）。選一個物件，檢視器最後的「換成…」會列出其他物件的預覽圖和尺寸；挑一個之後，它會在這則 story 自己用到的程式碼裡找出放這個物件的那一行（例如 <code>['sheep', 0.95]</code>），只有一處就預先選好，好幾處時讓你選。大小欄預填一個讓正面看起來一樣大的建議值，可以改。</p><p>按「替換」就直接把那個名稱和大小數字換掉，不必再到電腦上允許；畫面熱更新後選取會跟著換到新物件，報告裡的「還原」逐位元組放回去。名稱換不了的寫法（例如每種物件各是一個元件），可以按「交給 AI…」：和其他 AI 請求一樣要先在電腦上允許，AI 只能改這則 story 用到的程式檔、行數有上限、不能新增檔案或 import；完成後檢視器先顯示改了哪幾行，你按「套用」才寫入，按「捨棄」就什麼都不寫。</p><p>找不到的情況：物件名稱是用變數組出來的，或放在這則 story 沒有用到的檔案裡。這時「替換」會停用並寫出原因，請改用「交給 AI…」。</p></div>
+      </details>
+      <details>
+        <summary>可以調整物件的大小嗎？</summary>
+        <div class="a"><p>可以（1.10.0 起，和「換成…」一樣要先在綁定加上 <code>scene.swap</code>，不需要另外設定）。選一個物件，檢視器在「換成…」上方多一段「大小」：它在這則 story 用到的程式碼裡找出放這個物件的地方，只有一處就預先選好；好幾處時，大小數字剛好等於物件目前縮放的那一處會被預選並說明原因，否則讓你選。欄位預填目前的數字。</p><p>輸入新的數字（0.01 到 100）按「套用大小」，就只改程式碼裡那一個數字，例如 <code>['star', 0.85]</code> 變成 <code>['star', 1.2]</code>，不必再到電腦上允許。畫面熱更新後物件變大或變小，選取留在同一個物件，檢視器的縮放列換成新值；報告裡的「還原」逐位元組放回去。數字沒變或超出範圍時，按鈕會停用並說明原因。</p><p>改不了的情況：程式碼沒有寫大小，或大小是三個軸各自的數字（例如 <code>scale={[1, 2, 1]}</code>），這一段會說明不能在這裡改；請直接改程式碼，「複製物件參照」會寫出物件在哪個檔案、哪一行。調大小沒有「交給 AI」的版本。</p></div>
+      </details>
+      <details>
+        <summary>同一個 Storybook 可以同時改 token 和 3D 物件嗎？</summary>
+        <div class="a"><p>可以（1.11.0 起）。專案有 token 系統，綁定也加了 <code>scene.write</code>（請 AI 改 3D 物件的顏色）或 <code>scene.swap</code>（換物件、調大小）時，同一則 story 裡選一般元素就是改 token 的檢視器，選 3D 物件就是物件的面板，有「大小」和「換成…」。Storybook 啟動時的訊息會寫成 <code>writes enabled; 3D: AI requests, object swaps</code>，只列出有開的。</p><p>請 AI 修改時看你選的是什麼：選元素，AI 只能改 token 檔、元件資料夾和規格檔；選 3D 物件，AI 只能改色盤和物件的原始檔、模型與預覽圖。一次只能有一筆 AI 請求在進行，兩種都要改就分兩次送。</p><p>所有修改排在同一個還原堆疊：例如先換了一個 token、再調了物件大小，就先還原大小、再還原 token，每一筆都逐位元組放回去。電腦上找不到 Blender 時，改 token、換物件和調大小照常可用，只有請 AI 改物件顏色會被拒絕並說明原因。</p></div>
+      </details>
       <details>
         <summary>我在檢視器上改了，檔案就改了嗎？</summary>
         <div class="a"><p>還沒有。挑了 token 之後只是暫存，畫面是預覽。檢視器底部會一直顯示「預覽中 · n 項變更尚未寫入檔案」，直到你按「套用到檔案」或「捨棄」。</p></div>
@@ -776,7 +789,7 @@
           <li>直接改 token 的同步複本，或新增、刪除 token。</li>
           <li>改完的 CSS 不是有效的寫法。</li>
           <li>AI 工作期間，你自己也改了同一個檔。</li>
-        </ul><p>通過檢查的修改會像一次「套用到檔案」一樣寫入，token 的同步複本由工具一起寫；按結果上的「還原」可以整份放回去。</p></div>
+        </ul><p>通過檢查的修改會像一次「套用到檔案」一樣寫入，token 的同步複本由工具一起寫；按結果上的「還原」可以整份放回去。</p><p>選的是 3D 物件時，AI 只能改色盤檔，以及受影響物件的原始檔、模型和預覽圖（見「3D 的物件可以選嗎？」）。同一個專案也有 token 時（1.11.0 起），選元素照上面的規則、選 3D 物件照這一條，不會混在一起。</p></div>
       </details>
       <details>
         <summary>AI 問我問題怎麼辦？</summary>
@@ -828,8 +841,8 @@
         <div class="a"><p>Storybook 重新啟動過，而且工具更新了。重新整理一次就會用到新版。只是重新啟動、沒有更新的話，頁面會自己恢復連線，不用處理。</p></div>
       </details>
       <details>
-        <summary>介面為什麼是英文？</summary>
-        <div class="a"><p>介面跟著瀏覽器的語言走。想固定成中文，請管理專案的人在 Code Layer 的專案設定加上 <code>"locale": "zh-Hant"</code>。</p></div>
+        <summary>介面可以換成中文或英文嗎？</summary>
+        <div class="a"><p>可以。檢視器標題列的「中」或「EN」按鈕顯示目前的語言，按一下就換成另一種：檢視器、畫布上的標籤、報告和 AI 對話框會一起改，不用重新整理；之後請 AI 修改時，電腦跳出的確認視窗也會用這個語言。</p><p>這個選擇記在你自己的瀏覽器，不會影響同專案的其他人。沒有切換過的人，看到的是專案設定的語言（<code>locale</code>），沒有設定時跟著瀏覽器。</p></div>
       </details>
       <details>
         <summary>檢視器擋到我要看的地方？</summary>
@@ -846,6 +859,67 @@
       <p>工具有新功能時，這份文件會一起更新。</p>
     </div>
     <div class="log">
+      <article>
+        <div class="v">1.11.0<small>2026-12-21</small></div>
+        <ul>
+          <li>同一個 Storybook 可以同時改 token 和 3D 物件：有 token 系統的專案，綁定也可以加 <code>scene.write</code> 與 <code>scene.swap</code>。選一般元素是 token 的檢視器，選 3D 物件就有「大小」和「換成…」。</li>
+          <li>請 AI 修改跟著選取走：選元素照 token 的規則檢查，選 3D 物件照 3D 物件的規則；兩種選取都看得到 AI 按鈕。</li>
+          <li>token 的套用、換物件、調大小和 AI 的結果排在同一個還原堆疊，最新的先還原；一次只有一筆 AI 請求。</li>
+          <li>Storybook 的啟動訊息在最後寫出有開的 3D 寫入，例如 <code>writes enabled; 3D: AI requests, object swaps</code>。升級只要更新並重新啟動；沒有加這兩個鍵的專案看不到任何改變。</li>
+        </ul>
+      </article>
+      <article>
+        <div class="v">1.10.0<small>2026-12-21</small></div>
+        <ul>
+          <li>可以調整場景上物件的大小（專案的綁定有 <code>scene.swap</code> 就會出現）：選一個物件，檢視器在「換成…」上方多一段「大小」，找出程式碼裡放這個物件的地方，欄位預填目前的大小數字。</li>
+          <li>輸入新的數字按「套用大小」，只改那一個數字；畫面熱更新後選取留在同一個物件，縮放列換成新值。報告的「還原」逐位元組放回，選取仍在原本的物件上。</li>
+          <li>程式碼沒有寫大小、或三個軸各自不同時，會說明不能在這裡改，請直接改程式碼。</li>
+          <li>同一個物件調完大小或還原之後，剛才選的位置會繼續選著，不必每次重選。</li>
+        </ul>
+      </article>
+      <article>
+        <div class="v">1.9.0<small>2026-12-21</small></div>
+        <ul>
+          <li>檢視器展開時，最下面一行顯示目前執行的版本，例如「Code Layer 1.9.0」，方便確認專案裝的是哪一版；收合時不顯示。</li>
+          <li>更新 Code Layer 並重新啟動 Storybook 後，頁面通常會自己重新整理，這一行就換成新版本；如果頁面沒有重新整理，這一行會保留載入時的版本，並提示重新整理。</li>
+        </ul>
+      </article>
+      <article>
+        <div class="v">1.8.0<small>2026-12-18</small></div>
+        <ul>
+          <li>可以把場景上的物件換成另一個物件（專案的綁定要加上 <code>scene.swap</code>）：選一個物件，檢視器最後的「換成…」列出其他物件的預覽圖與尺寸，可以篩選。</li>
+          <li>挑好之後，工具在這則 story 用到的程式碼裡找出放物件的那一行，只有一處就預先選好；好幾處時，大小數字等於物件縮放比例的那一處會被預選並說明原因，否則讓你選。大小欄預填讓正面看起來一樣大的建議值。</li>
+          <li>「替換」直接改那一行，畫面熱更新後選取跟到新物件；報告的「還原」逐位元組放回，選取也回到原本的物件。</li>
+          <li>「交給 AI…」讓 AI 改放物件的程式碼：只能改這則 story 用到的程式檔、行數有上限、不能新增檔案或 import。通過檢查後先在檢視器顯示改了哪幾行，按「套用」才寫入，按「捨棄」或 30 分鐘沒有回應都不會寫入。</li>
+          <li>安裝時，專案有物件清單與 <code>typescript</code> 時會提出 <code>scene.swap</code> 的設定讓你確認；不會自動開啟。</li>
+        </ul>
+      </article>
+      <article>
+        <div class="v">1.7.0<small>2026-12-18</small></div>
+        <ul>
+          <li>可以請 AI 改 3D 物件的顏色（要先啟用）：選一個物件或部件按 ✦，AI 只能改色盤裡既有顏色的色值，或讓某個部件改用另一個既有 token 的材質。</li>
+          <li>AI 完成後，Blender 在專案的複本裡更新受影響物件的原始檔，再跑專案自己的匯出；狀態顯示「用 Blender 更新模型中」，這段時間可以取消。原始檔、模型與預覽圖通過第二道檢查才整筆寫進專案。</li>
+          <li>匯入後 story 自動重新載入，顯示新的模型；報告列出改了哪些色盤顏色、哪個部件換成哪個 token、重新匯出了哪些物件，以及每個檔的大小變化。「還原」把每個檔逐位元組放回去，再重新載入一次。</li>
+          <li>安裝時，偵測到每個物件的 Blender 原始檔與匯出腳本，會提出 3D 修改的設定，讓你確認；不會自動開啟。</li>
+        </ul>
+      </article>
+      <article>
+        <div class="v">1.6.0<small>2026-12-18</small></div>
+        <ul>
+          <li>可以選取 3D 物件：story 用 three.js（React Three Fiber 或直接用 three）畫的場景，點一下選到整個物件，雙擊進入部件，按住 ⌘（Ctrl）點選到滑鼠下的網格。專案不用改任何程式。</li>
+          <li>檢視器列出物件的類型、尺寸、網格與三角面數、位置、旋轉、縮放，以及每個材質的色盤 token 與色值；story 執行時改了顏色，會多一列「畫面上」的實際顏色。3D 物件只能檢視，不能修改。</li>
+          <li>只有 3D、沒有 CSS token 的專案也能安裝：整個工具唯讀，檢視器上方用灰色說明一次，不再顯示成警告。</li>
+          <li>安裝時只會提出屬於這個 Storybook 的 token 檔，不會誤用同一個資料夾裡其他專案的檔案。</li>
+        </ul>
+      </article>
+      <article>
+        <div class="v">1.5.0<small>2026-12-01</small></div>
+        <ul>
+          <li>檢視器標題列多了語言按鈕（「中」或「EN」），按一下就換成另一種語言，不用改專案設定，也不用重新啟動。</li>
+          <li>切換時，檢視器、畫布上的標籤、報告和 AI 對話框立即改變，選取的元素不變；之後請 AI 修改時，電腦跳出的確認視窗也用新的語言。</li>
+          <li>選擇記在你自己的瀏覽器，重新整理後仍然有效，不影響同專案的其他人。沒有切換過的人，仍然看專案設定的語言，沒有設定時跟著瀏覽器。</li>
+        </ul>
+      </article>
       <article>
         <div class="v">1.4.0<small>2026-11-27</small></div>
         <ul>
@@ -923,8 +997,8 @@
 <script>
 (() => {
   "use strict";
-  const GUIDE_VERSION = "1.4.0";
-  const GUIDE_UPDATED = "2026-11-27";
+  const GUIDE_VERSION = "1.11.0";
+  const GUIDE_UPDATED = "2026-12-21";
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -1032,6 +1106,7 @@
       applying: "套用中…", verifying: "已寫入，驗證中…", verified: "已寫入並驗證", undo: "還原", undoing: "還原中…", undoVerifying: "已還原，驗證中…", undone: "已還原並驗證",
       items: (n) => `逐項結果（${n}）`, itemOk: (e) => `已驗證（預期 ${e}，實際 ${e}）`, docs: (n) => `已同步改寫規格文件 ${n} 處`, pending: (n) => `文件待同步（${n}）`,
       copyForAi: "複製給 AI", resolve: "標示完成", derived: "衍生文件已重新產生", reverify: "重新驗證", reloadVerify: "重新整理預覽並驗證",
+      lang: "介面語言：繁體中文，按一下改為 English", langShort: "中", versionTitle: "這個頁面執行的 Code Layer 版本",
       copyRef: "複製參照", contrast: (a, b) => `對比 ${a} → ${b}`, pairAccept: "一起改內容色",
       lock: { structure: "display 只供檢視", expression: "運算式或無法辨識的值，不能直接換成 token", unset: "沒有宣告：使用瀏覽器預設值" },
       unbound: "未綁定", literalHint: "寫死的數值，可以換成 token", literalHead: (v) => `寫死的數值：${v}，選一個 token 取代它`,
@@ -1066,6 +1141,7 @@
       applying: "Applying…", verifying: "Written; verifying…", verified: "Written and verified", undo: "Undo", undoing: "Undoing…", undoVerifying: "Undone; verifying…", undone: "Undone and verified",
       items: (n) => `Results (${n})`, itemOk: (e) => `verified (expected ${e}, got ${e})`, docs: (n) => `${n} specification row(s) rewritten in the same write`, pending: (n) => `Documents pending sync (${n})`,
       copyForAi: "Copy for AI", resolve: "Mark done", derived: "Derived artifacts regenerated", reverify: "Verify again", reloadVerify: "Reload the preview and verify",
+      lang: "Interface language: English. Click to switch to Traditional Chinese", langShort: "EN", versionTitle: "The Code Layer version this page is running",
       copyRef: "Copy reference", contrast: (a, b) => `Contrast ${a} → ${b}`, pairAccept: "Update content color too",
       lock: { structure: "display is shown for reference only", expression: "An expression or an unrecognised value; it cannot be replaced by a token here", unset: "No declaration: the browser default applies" },
       unbound: "no token", literalHint: "A literal value; it can be replaced by a token", literalHead: (v) => `Literal value: ${v}; pick a token to replace it`,
@@ -1282,6 +1358,7 @@
       <button type="button" class="i-btn" data-act="dev" data-part="dev" aria-pressed="${s.dev}" aria-label="${esc(T.dev)}" title="${esc(T.dev)}">${ICON.code}</button>
       <button type="button" class="i-btn" data-act="ai-toggle" data-part="ai" aria-pressed="${aiShown(s)}" aria-disabled="${!aiOffered}" aria-label="${esc(s.aiReady ? T.aiOpen : aiTip)}" title="${esc(aiTip)}">${ICON.sparkle}</button>
       <button type="button" class="i-btn" data-act="copy" data-part="copy" ${s.selection ? "" : "disabled"} aria-label="${esc(T.copyRef)}" title="${esc(T.copyRef)}">${s.flags.justCopied ? ICON.check : ICON.copy}</button>
+      <button type="button" class="i-btn i-lang" data-act="lang" data-part="lang" aria-label="${esc(T.lang)}" title="${esc(T.lang)}">${esc(T.langShort)}</button>
       <button type="button" class="i-btn" data-act="collapse" data-part="collapse" aria-expanded="${!s.collapsed}" aria-label="${esc(s.collapsed ? T.expand : T.collapse)}" title="${esc(s.collapsed ? T.expand : T.collapse)}">${s.collapsed ? ICON.down : ICON.up}</button>
     </div>`;
   }
@@ -1607,7 +1684,6 @@
     const toggle = $("#sim-toggle");
     toggle.setAttribute("aria-pressed", String(s.on));
     toggle.innerHTML = `${ICON.pointer}<span>${esc(T().toggle)}</span>`;
-    $$("[data-lang]", sim).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === s.lang)));
     if (!s.on) {
       insp.remove();
       return;
@@ -1618,7 +1694,7 @@
     const scroll = $(".i-body", insp)?.scrollTop ?? 0;
     // Someone typing for the AI keeps the caret when anything else redraws the inspector.
     const typing = document.activeElement instanceof HTMLTextAreaElement && insp.contains(document.activeElement) ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
-    insp.innerHTML = headerHTML(s, T()) + (s.collapsed ? "" : `<div class="i-body">${narrow ? aiDialogHTML(s, T(), "is-inline") : ""}${bodyHTML(s, T(), { inlinePop: narrow })}</div>${changesHTML(s, T())}${aiReportHTML(s, T())}${reportHTML(s, T())}${narrow ? "" : popoverHTML(s, T()) + aiDialogHTML(s, T())}`);
+    insp.innerHTML = headerHTML(s, T()) + (s.collapsed ? "" : `<div class="i-body">${narrow ? aiDialogHTML(s, T(), "is-inline") : ""}${bodyHTML(s, T(), { inlinePop: narrow })}</div>${changesHTML(s, T())}${aiReportHTML(s, T())}${reportHTML(s, T())}<div class="i-ver" title="${esc(T().versionTitle)}">Code Layer ${GUIDE_VERSION}</div>${narrow ? "" : popoverHTML(s, T()) + aiDialogHTML(s, T())}`);
     const body = $(".i-body", insp);
     if (body) body.scrollTop = scroll;
     const box = typing ? $(".ai-input", insp) : null;
@@ -2036,16 +2112,13 @@
 
   /* ------------------------------------------------------------------ events */
   sim.addEventListener("click", (event) => {
-    const target = event.target instanceof Element ? event.target.closest("[data-act],[data-lang]") : null;
+    const target = event.target instanceof Element ? event.target.closest("[data-act]") : null;
     if (!target || !sim.contains(target)) return;
-    if (target.dataset.lang) {
-      s.lang = target.dataset.lang;
-      return render();
-    }
     const name = target.dataset.act;
     const prop = target.dataset.prop ?? s.openRow;
     if (name === "toggle") act.toggle();
     else if (name === "dev") (s.dev = !s.dev), render();
+    else if (name === "lang") (s.lang = s.lang === "zh" ? "en" : "zh"), render();
     else if (name === "collapse") (s.collapsed = !s.collapsed), (s.openRow = null), render();
     else if (name === "copy") act.copy();
     else if (name === "more") (s.more[target.dataset.section] = !s.more[target.dataset.section]), render();
@@ -2399,6 +2472,7 @@
         { sel: '[data-part="dev"]', at: "top", t: "開發者資訊", d: "打開後會多顯示每個值來自哪個檔案的哪一行。設計時不需要開。" },
         { sel: '[data-part="ai"]', at: "top", t: "請 AI 修改", d: "打開「請 AI 修改」的對話框，和選取框標籤上的「AI」一樣。專案沒有啟用時是灰的，滑鼠停上去會說明原因。" },
         { sel: '[data-part="copy"]', at: "top", t: "複製參照", d: "把這個元件的描述複製起來，貼給 AI 就知道你指的是哪裡。" },
+        { sel: '[data-part="lang"]', at: "top", t: "介面語言", d: "「中」或「EN」是目前的語言，按一下換成另一種。選擇記在你自己的瀏覽器，不影響別人。" },
         { sel: '[data-part="collapse"]', at: "top", t: "收合", d: "收成只剩標題列，不擋畫面。" },
         { sel: '[data-part="crumb"]', at: "left", t: "所在層級", d: "◆ 是元件的根。選到內層時，點上層可以往回選。" },
         { sel: '[data-part="child"]', at: "left", t: "內層元素", d: "「↳」後面是元件裡面的東西，點了就進入。" },

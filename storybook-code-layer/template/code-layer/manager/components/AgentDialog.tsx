@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { t, tCode, tMaybe } from "../../shared/i18n";
 import type { ElementTrace } from "../../shared/protocol";
 import { buildReference } from "../../shared/reference";
-import { agentElementKey, cancelAgentRun, closeAgentDialog, confirmAgentCode, dismissAgentRun, setAgentDraft, submitAgentRequest } from "../agent";
+import { agentElementKey, agentSwapOnly, cancelAgentRun, closeAgentDialog, confirmAgentCode, dismissAgentRun, setAgentDraft, submitAgentRequest } from "../agent";
 import { CloseIcon } from "../icons";
 import { useStore, type AgentRunView } from "../store";
 import { Button, IconButton, LinkButton, Note, Plain, PopHead, PopTitle, Pre, Search, TextArea, Warn } from "../styles";
@@ -61,15 +61,19 @@ export function AgentDialog({ trace, onClose }: Props) {
   const asking = run?.state === "needs-decision";
   const max = status?.limits.maxTextChars ?? 2000;
   const unavailable = agentUnavailable(status);
+  // A swap of the selected 3D object: asked from "Swap for…", answered for a swap run, or the only 3D request the project allows.
+  const object = trace.scene?.component ?? null;
+  const swap = !object ? null : asking && run ? (run.kind === "swap" ? { to: run.swap?.to ?? null } : null) : agent.swap ?? (agentSwapOnly() ? { to: null } : null);
+  const fallbackText = swap?.to && !asking ? t("agent.swapDefault", { from: object ?? "", to: swap.to }) : "";
+  const request = text.trim() || fallbackText;
 
   useEffect(() => {
     input.current?.focus();
   }, [key, asking]);
 
   const send = () => {
-    const value = text.trim();
-    if (!value || active || unavailable || agent.busy) return;
-    void submitAgentRequest(value, asking && run ? run.runId : null);
+    if (!request || active || unavailable || agent.busy) return;
+    void submitAgentRequest(request, asking && run ? run.runId : null, swap);
   };
   const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     event.stopPropagation();
@@ -85,12 +89,15 @@ export function AgentDialog({ trace, onClose }: Props) {
   return (
     <div data-code-layer-agent-dialog data-state={run?.state ?? "idle"} data-ready={status?.ready ? "true" : "false"} style={{ display: "flex", flexDirection: "column", minHeight: 0, overflowY: "auto" }}>
       <PopHead>
-        <PopTitle>{asking ? t("agent.answerTitle") : t("agent.dialogTitle")}</PopTitle>
+        <PopTitle>{asking ? t("agent.answerTitle") : swap ? t("agent.swapTitle") : t("agent.dialogTitle")}</PopTitle>
         <IconButton type="button" onClick={onClose} aria-label={t("pop.close")} title={t("pop.close")} data-code-layer-action="close-agent">
           <CloseIcon />
         </IconButton>
       </PopHead>
       <Note data-code-layer-agent-element>{t("agent.element", { label: trace.label })}</Note>
+      {swap && object ? (
+        <Note data-code-layer-agent-swap={swap.to ?? ""}>{swap.to ? t("agent.swapTarget", { from: object, to: swap.to }) : t("agent.swapAny", { from: object })}</Note>
+      ) : null}
 
       {run ? <RunState run={run} text={agent.text} codeError={agent.codeError} /> : null}
 
@@ -106,7 +113,7 @@ export function AgentDialog({ trace, onClose }: Props) {
             ref={input}
             value={text}
             maxLength={max}
-            placeholder={asking ? t("agent.answerPlaceholder") : t("agent.placeholder")}
+            placeholder={asking ? t("agent.answerPlaceholder") : swap ? (swap.to ? t("agent.placeholderSwapTarget") : t("agent.placeholderSwap")) : trace.scene ? t("agent.placeholderScene") : t("agent.placeholder")}
             aria-label={asking ? t("agent.answerPlaceholder") : t("agent.dialogTitle")}
             data-code-layer-agent-input
             onChange={(event) => setAgentDraft(key, event.target.value)}
@@ -146,7 +153,7 @@ export function AgentDialog({ trace, onClose }: Props) {
                 {t("agent.dismiss")}
               </Button>
             ) : null}
-            <Button type="button" primary disabled={!text.trim() || Boolean(unavailable) || agent.busy} onClick={send} data-code-layer-action="agent-submit" title={unavailable ?? t("agent.submitHint")}>
+            <Button type="button" primary disabled={!request || Boolean(unavailable) || agent.busy} onClick={send} data-code-layer-action="agent-submit" title={unavailable ?? t("agent.submitHint")}>
               {asking ? t("agent.answerSubmit") : t("agent.submit")}
             </Button>
           </div>
@@ -214,6 +221,7 @@ function RunState({ run, text, codeError }: { run: AgentRunView; text: string | 
           ) : null}
         </>
       ) : null}
+      {run.state === "review" ? <Note data-code-layer-agent-see-review>{t("agent.seeReview")}</Note> : null}
       {run.final && run.state !== "needs-decision" ? <Note>{t("agent.seeReport")}</Note> : null}
     </div>
   );

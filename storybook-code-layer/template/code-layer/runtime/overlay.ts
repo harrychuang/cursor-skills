@@ -33,6 +33,22 @@ const STYLE = `
 
 export type BoxGeometry = { left: number; top: number; width: number; height: number; transform: string | null };
 
+/** Something with no DOM box of its own (a scene node): its outline is computed again on every frame. */
+export interface Projected {
+  readonly isConnected: boolean;
+  readonly node: unknown;
+  geometry(): BoxGeometry | null;
+}
+
+/** What the overlay can outline: an element, or a projected scene node. */
+export type Outlined = Element | Projected;
+
+function same(a: Outlined | null, b: Outlined | null): boolean {
+  if (a === b) return true;
+  if (!a || !b || a instanceof Element || b instanceof Element) return false;
+  return a.node === b.node;
+}
+
 function hasTransformedAncestor(element: Element): boolean {
   for (let node = element.parentElement; node && node !== document.body; node = node.parentElement) {
     if (getComputedStyle(node).transform !== "none") return true;
@@ -69,9 +85,9 @@ export class Overlay {
   private readonly highlightLabel: HTMLDivElement;
   private readonly copyButton: HTMLButtonElement;
   private readonly agentButton: HTMLButtonElement;
-  private highlighted: Element | null = null;
-  private hovered: Element | null = null;
-  private selected: Element | null = null;
+  private highlighted: Outlined | null = null;
+  private hovered: Outlined | null = null;
+  private selected: Outlined | null = null;
   private frame = 0;
   private toastTimer = 0;
 
@@ -133,7 +149,7 @@ export class Overlay {
   }
 
   /** Outline an element the panel points at (a breadcrumb entry, a child). */
-  setHighlight(element: Element | null, label: string): void {
+  setHighlight(element: Outlined | null, label: string): void {
     this.highlighted = element;
     this.highlightLabel.textContent = label;
   }
@@ -168,16 +184,16 @@ export class Overlay {
     this.shield.focus({ preventScroll: true });
   }
 
-  setHover(element: Element | null, label: string): void {
-    this.hovered = element === this.selected ? null : element;
+  setHover(element: Outlined | null, label: string): void {
+    this.hovered = same(element, this.selected) ? null : element;
     this.hoverLabel.textContent = label;
   }
 
-  setSelection(element: Element | null, label: string, size: string): void {
+  setSelection(element: Outlined | null, label: string, size: string): void {
     this.selected = element;
     this.selectName.textContent = label;
     this.selectSize.textContent = size;
-    if (element === this.hovered) this.hovered = null;
+    if (same(element, this.hovered)) this.hovered = null;
   }
 
   showToast(text: string): void {
@@ -189,18 +205,18 @@ export class Overlay {
     }, 1800);
   }
 
-  private place(box: HTMLDivElement, label: HTMLDivElement, element: Element | null): void {
-    if (!element || !element.isConnected) {
+  private place(box: HTMLDivElement, label: HTMLDivElement, element: Outlined | null): void {
+    const g = element?.isConnected ? (element instanceof Element ? geometryOf(element) : element.geometry()) : null;
+    if (!element || !g) {
       box.style.display = "none";
       label.style.display = "none";
       return;
     }
-    const g = geometryOf(element);
     box.style.display = "block";
     box.style.width = `${g.width}px`;
     box.style.height = `${g.height}px`;
     box.style.transform = `translate(${g.left}px, ${g.top}px)${g.transform ? ` ${g.transform}` : ""}`;
-    const rect = element.getBoundingClientRect();
+    const rect = element instanceof Element ? element.getBoundingClientRect() : { left: g.left, top: g.top, bottom: g.top + g.height };
     label.style.display = "flex";
     const top = rect.top >= 22 ? rect.top - 20 : rect.bottom + 4;
     label.style.transform = `translate(${Math.max(2, rect.left)}px, ${top}px)`;

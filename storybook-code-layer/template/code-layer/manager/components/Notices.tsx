@@ -25,9 +25,14 @@ export function Notices({ dev }: { dev: boolean }) {
   const sync = useStore((s) => s.mirrorSync);
   const agentBusy = useStore((s) => Boolean(s.agent.run && !s.agent.run.final));
   const drifting = (server?.mirrors ?? []).filter((m) => !m.inSync);
-  const drift = server?.governance.drift ?? null;
-  const refused = server?.postApply.refused ?? [];
+  // A server without a write engine may leave these out: a missing part shows nothing rather than stopping the manager.
+  const drift = server?.governance?.drift ?? null;
+  const refused = server?.postApply?.refused ?? [];
   const busy = sync.phase === "checking" || sync.phase === "syncing";
+  const reasons = server?.readOnly.reasons ?? [];
+  const sceneOnly = reasons.length > 0 && reasons.every((reason) => reason.code === "no-token-system");
+  // With 3D edits through AI requests enabled, the notice says what can change instead of what cannot.
+  const sceneAgent = useStore((s) => s.agent.status?.scope === "scene" && s.agent.status.enabled);
   return (
     <>
       {reloadRequired ? (
@@ -41,12 +46,19 @@ export function Notices({ dev }: { dev: boolean }) {
         </Notice>
       ) : null}
       {status?.serverReadOnly || server?.readOnly.active ? (
-        <Notice data-code-layer-notice="read-only">
-          {t("notice.readOnly")}
-          {(server?.readOnly.reasons ?? []).map((reason) => (
-            <div key={reason.code}>{tCode("error", reason.code, "error.unknown")}</div>
-          ))}
-        </Notice>
+        // A binding with no token system is read-only by design: said once, as information, not as a problem.
+        sceneOnly ? (
+          <Notice tone="info" data-code-layer-notice="read-only" data-scene-only="true">
+            {sceneAgent ? t("notice.sceneAgent") : tCode("error", "no-token-system", "error.unknown")}
+          </Notice>
+        ) : (
+          <Notice data-code-layer-notice="read-only">
+            {t("notice.readOnly")}
+            {(server?.readOnly.reasons ?? []).map((reason) => (
+              <div key={reason.code}>{tCode("error", reason.code, "error.unknown")}</div>
+            ))}
+          </Notice>
+        )
       ) : null}
       {notice === "drafts-discarded" ? (
         <Notice tone="info" data-code-layer-notice="drafts-discarded">

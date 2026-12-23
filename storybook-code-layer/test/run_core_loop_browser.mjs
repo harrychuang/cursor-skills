@@ -19,7 +19,7 @@ import { loadPostcss, testProject } from "./helpers.mjs";
 const BASE = process.env.STORYBOOK_URL ?? "http://localhost:6006";
 const HANKO = "components-marks-badge-seal--hanko";
 const args = process.argv.slice(2);
-const ALL_STAGES = [6, 7, 11, 12, 13, 14, 15, 16, 17];
+const ALL_STAGES = [6, 7, 11, 12, 13, 14, 15, 16, 17, 18];
 const stageArg = args.includes("--stage") ? args[args.indexOf("--stage") + 1] : "6";
 const stages = stageArg === "all" ? ALL_STAGES : stageArg.split(",").map(Number);
 const headed = args.includes("--headed");
@@ -2052,7 +2052,15 @@ function waitRow(cdp, rowId, predicate, label) {
 async function clickIn(cdp, selector, label = selector) {
   await waitFor(() => inManager(cdp, `return !!document.querySelector(${JSON.stringify(selector)})`), { label });
   await reveal(cdp, selector);
-  const rect = await waitFor(() => managerRect(cdp, selector), { label });
+  // Rows can still arrive above the target (a trace that is filled in after it was first shown):
+  // click only once the target has stayed where it is for two measurements in a row.
+  let last = null;
+  const rect = await waitFor(async () => {
+    const now = await managerRect(cdp, selector);
+    const settled = now && last && now.x === last.x && now.y === last.y ? now : null;
+    last = now;
+    return settled;
+  }, { label, interval: 120 });
   await click(cdp, rect.x, rect.y);
   return rect;
 }
@@ -3933,6 +3941,143 @@ async function stage16(cdp) {
   });
 }
 
+// ---- stage 18: the viewer's own interface language ----------------------------------
+
+const LOCALE_KEY = "code-layer/v2/locale";
+
+/** The header's language control, with the collapse control's label (interface text in the current language). */
+const languageControl = (cdp) => inManager(cdp, `const panel = document.querySelector("[data-code-layer-panel]"); const b = panel && panel.querySelector('[data-code-layer-action="language"]'); if (!b) return null;
+  const r = b.getBoundingClientRect(); const collapse = panel.querySelector('[data-code-layer-action="collapse"]');
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, text: b.textContent, locale: b.getAttribute("data-locale"), label: b.getAttribute("aria-label"), title: b.getAttribute("title"), collapse: collapse.getAttribute("aria-label"),
+    order: [...panel.querySelectorAll("[data-code-layer-drag] button")].map((e) => e.getAttribute("data-code-layer-action")) };`);
+
+function waitLanguage(cdp, text, label) {
+  return waitFor(async () => {
+    const now = await languageControl(cdp);
+    return now && now.text === text ? now : null;
+  }, { timeout: 30000, label });
+}
+
+const storedLocale = (cdp) => inManager(cdp, `return localStorage.getItem(${JSON.stringify(LOCALE_KEY)})`);
+const forgetLocale = (cdp) => inManager(cdp, `localStorage.removeItem(${JSON.stringify(LOCALE_KEY)}); return true`);
+
+async function reloadActive(cdp) {
+  await cdp.send("Page.reload");
+  await waitFor(() => inPreview(cdp, `return !!(w.__CODE_LAYER__ && w.__CODE_LAYER__.index && w.__CODE_LAYER__.effective.state === "active" && d.querySelector("#storybook-root *"))`), { timeout: 90000, label: "story active after the reload" });
+  await delayMs(300);
+}
+
+const outlineSays = (cdp, pattern, label) => waitFor(async () => (pattern.test((await overlayState(cdp)).selectLabel ?? "") ? true : null), { label });
+
+async function stage18(cdp) {
+  const start = governedHashes();
+
+  await check("18.1 the header's language control switches the panel at once; the choice wins over the binding and survives a reload", async () => {
+    await clearDrafts(cdp);
+    await forgetLocale(cdp);
+    // The binding says English (on its way to the page only: the binding file is not touched).
+    await patchIndex(cdp, (json) => {
+      json.locale = "en";
+    });
+    try {
+      await loadActive(cdp, STORY.hanko);
+      let control = await waitLanguage(cdp, "EN", "the control shows EN with the binding in English");
+      assert.equal(control.locale, "en");
+      assert.deepEqual(control.order, ["toggle-dev", "agent", "copy-reference", "language", "collapse"], "between copying the reference and collapsing");
+      assert.equal(control.label, "Interface language: English. Click to switch to Traditional Chinese");
+      assert.equal(control.title, control.label);
+      assert.doesNotMatch(control.collapse, CJK);
+      await click(cdp, control.x, control.y);
+      control = await waitLanguage(cdp, "中", "the control shows 中 after the switch");
+      assert.equal(control.locale, "zh-Hant");
+      assert.match(control.collapse, CJK, `the collapse control says ${control.collapse}`);
+      assert.equal(control.label, "介面語言：繁體中文，按一下改為 English");
+      assert.equal(await storedLocale(cdp), JSON.stringify("zh-Hant"), "kept in this browser");
+      assert.match(await panelText(cdp), CJK, "the panel's own text is Chinese");
+      // The binding still says English, and the choice still wins after a reload.
+      await reloadActive(cdp);
+      control = await waitLanguage(cdp, "中", "still 中 after the reload");
+      assert.equal(await inPreview(cdp, `return w.__CODE_LAYER__.index.locale`), "en", "the binding (as the page sees it) is English");
+      assert.match(control.collapse, CJK);
+      // Without the choice the binding's language comes back.
+      await forgetLocale(cdp);
+      await reloadActive(cdp);
+      control = await waitLanguage(cdp, "EN", "back to the binding's language once the choice is gone");
+      assert.doesNotMatch(control.collapse, CJK);
+    } finally {
+      await forgetLocale(cdp);
+      await patchIndex(cdp, null);
+    }
+    return "EN → 中 → (reload) 中 → (choice removed) EN";
+  });
+
+  await check("18.2 switching relabels the outline, the toolbar and an open AI dialog without reloading the story; the selection stays and a reloaded index keeps the choice", async () => {
+    await forgetLocale(cdp);
+    // The binding says English (on its way to the page only): the switch goes to Traditional Chinese.
+    await patchIndex(cdp, (json) => {
+      json.locale = "en";
+    });
+    try {
+      await loadActive(cdp, STORY.hanko);
+      await waitLanguage(cdp, "EN", "the binding's language first");
+      await clickBadge(cdp);
+      await outlineSays(cdp, /Copy reference/, "outline label in English");
+      const before = await picked(cdp);
+      const toolBefore = await inManager(cdp, `return document.querySelector("[data-code-layer-tool]").getAttribute("aria-label")`);
+      assert.doesNotMatch(toolBefore, CJK);
+      // An open AI dialog follows too (when AI requests are ready on this machine; opening it sends nothing).
+      const ai = await inManager(cdp, `const b = document.querySelector('[data-code-layer-panel] [data-code-layer-action="agent"]'); if (!b || b.getAttribute("data-ready") !== "true") return null; const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }`);
+      const dialogText = () => inManager(cdp, `return document.querySelector("[data-code-layer-agent-dialog]")?.textContent ?? null`);
+      if (ai) {
+        await click(cdp, ai.x, ai.y);
+        const text = await waitFor(async () => (await dialogText()) || null, { label: "the AI dialog open" });
+        assert.doesNotMatch(text, CJK, text.slice(0, 200));
+      }
+      await inPreview(cdp, `w.__languageMarker = "kept"; return true`);
+      const control = await languageControl(cdp);
+      await click(cdp, control.x, control.y);
+      await outlineSays(cdp, /複製參照/, "outline label in Chinese after the switch");
+      await waitLanguage(cdp, "中", "the control shows 中");
+      const after = await picked(cdp);
+      assert.equal(after.traceId, before.traceId, "the same selection");
+      assert.equal(after.component, "badge-seal");
+      assert.equal(await inPreview(cdp, `return w.__languageMarker ?? null`), "kept", "the preview was not reloaded");
+      assert.match((await languageControl(cdp)).collapse, CJK);
+      const toolAfter = await inManager(cdp, `return document.querySelector("[data-code-layer-tool]").getAttribute("aria-label")`);
+      assert.match(toolAfter, CJK, `the toolbar says ${toolAfter}`);
+      if (ai) {
+        assert.match(await dialogText(), CJK, "the open AI dialog is in Chinese");
+        // The header control closes it again.
+        await click(cdp, ai.x, ai.y);
+        await waitFor(async () => ((await dialogText()) === null ? true : null), { label: "the AI dialog closed" });
+      }
+      // The index is read again (an edit, a hot update): its binding (English) does not take the choice away.
+      await inPreview(cdp, `await w.__CODE_LAYER__.loadIndex(); return true`);
+      assert.equal(await inPreview(cdp, `return w.__CODE_LAYER__.index.locale`), "en");
+      await delayMs(300);
+      assert.match((await overlayState(cdp)).selectLabel, /複製參照/, "still Chinese after the index was reloaded");
+      // A page that loads afterwards gets the choice from the manager as soon as its preview is ready.
+      await reloadActive(cdp);
+      await waitLanguage(cdp, "中", "中 after the reload");
+      await clickBadge(cdp);
+      await outlineSays(cdp, /複製參照/, "the reloaded preview labels in Chinese");
+      return `${before.label}: Copy reference → 複製參照${ai ? ", AI dialog too" : " (AI requests not ready: dialog not checked)"}; selection and page kept`;
+    } finally {
+      await forgetLocale(cdp);
+      await patchIndex(cdp, null);
+    }
+  });
+
+  await check("18.3 the stage left the project as it found it", async () => {
+    await forgetLocale(cdp);
+    assert.equal(await storedLocale(cdp), null);
+    assert.deepEqual(governedHashes(), start);
+    const state = await serverState();
+    assert.deepEqual([state.undoStack.length, state.pendingDocs.length], [0, 0]);
+    return `${Object.keys(start).length} governed files unchanged`;
+  });
+}
+
 async function main() {
   const chrome = await launchChrome({ headless: !headed });
   chrome.closeTarget = async (page) => {
@@ -3958,6 +4103,7 @@ async function main() {
     if (stages.includes(15)) await stage15(cdp, chrome);
     if (stages.includes(16)) await stage16(cdp, chrome);
     if (stages.includes(17)) await stage17(cdp, chrome);
+    if (stages.includes(18)) await stage18(cdp, chrome);
   } finally {
     cdp.close();
     await chrome.close();

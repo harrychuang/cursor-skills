@@ -8,7 +8,8 @@
 //
 // The script prepares and restores the project itself:
 //   CODE_LAYER_TEST_PROJECT=<storybook root> node test/run_agent_browser.mjs --setup
-//     turns agent runs on in the binding (its exact bytes are kept aside),
+//     turns agent runs on in the binding and lets its language follow the
+//     browser (its exact bytes are kept aside),
 //     writes a runner file for the fake runner and an empty stub file, and
 //     prints the variable Storybook has to be started with.
 //   CODE_LAYER_TEST_CONFIRM=<stub file> storybook dev …   (one instance, as always)
@@ -71,6 +72,8 @@ async function setup() {
   if (fs.existsSync(runners)) fs.copyFileSync(runners, RUNNERS_BACKUP());
   const binding = JSON.parse(bytes.toString("utf8"));
   binding.agent = { enabled: true, confirm: "native-dialog" };
+  // The checks read the interface language from the browser (Chinese, or English for A6): a language fixed in the binding would win over it.
+  delete binding.locale;
   fs.writeFileSync(BINDING, `${JSON.stringify(binding, null, 2)}\n`);
   writeRunnerFile(STATE_DIR(), runnerFileFor());
   fs.writeFileSync(STUB(), "", { mode: 0o600 });
@@ -773,6 +776,38 @@ async function stage(cdp, chrome) {
       assert.ok(!fs.existsSync(path.join(dir, "work")), `the work copy of ${runId} is gone`);
     }
     return `${bodies.length} responses, ${runsMade.size} runs`;
+  });
+
+  await check("A14 after the header's language control switches to English, the request asks for its approval in English", async () => {
+    // This browser is Traditional Chinese (and the setup leaves the binding without a language): only the viewer's choice makes it English.
+    const sent = [];
+    cdp.on("Network.requestWillBeSent", ({ request }) => {
+      if (request.method === "POST" && /\/__code-layer\/agent\/runs$/.test(request.url)) sent.push(JSON.parse(request.postData ?? "{}"));
+    });
+    await inManager(cdp, `localStorage.removeItem("code-layer/v2/locale"); return true`);
+    try {
+      await loadActive(cdp);
+      const language = await waitSeen(() => inManager(cdp, `const b = document.querySelector('[data-code-layer-panel] [data-code-layer-action="language"]'); if (!b) return null; const r = b.getBoundingClientRect(); return { text: b.textContent, x: r.left + r.width / 2, y: r.top + r.height / 2 }`), (b) => b.text === "中", "the control shows 中");
+      await click(cdp, language.x, language.y);
+      await waitSeen(() => headerAgent(cdp), (b) => b.title === "Ask AI to change the selected element", "the header in English");
+      setStub("");
+      await selectBy(cdp, ROOT);
+      const runId = await submit(cdp, [mark("english"), "make the corners rounder"]);
+      const waiting = await waitDialog(cdp, (d) => d.runState === "awaiting-confirmation", "awaiting approval");
+      assert.match(waiting.text, /Approve the request in the dialog your computer shows/);
+      assert.equal(sent.length, 1, "one request sent");
+      assert.equal(sent[0].locale, "en", "the request asks for English");
+      setStub("deny");
+      await waitRunState(runId, ["denied"], 10000);
+      await waitReport(cdp, (r) => r.state === "denied", "denied");
+      setStub("");
+      await dismissReport(cdp);
+      await clearInput(cdp);
+      return `POST /agent/runs locale: ${sent[0].locale}`;
+    } finally {
+      setStub("");
+      await inManager(cdp, `localStorage.removeItem("code-layer/v2/locale"); return true`);
+    }
   });
 
   await check("A13 the stage left the project as it found it", async () => {

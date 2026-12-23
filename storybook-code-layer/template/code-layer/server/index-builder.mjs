@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 
 import { buildCssIndex } from "./css-index.mjs";
+import { buildSceneIndex, sceneFiles } from "./scene-index.mjs";
 import { listCssFiles, relativePosix } from "./paths.mjs";
 import { contractDrift } from "./pending-docs.mjs";
 import { listSpecFiles } from "./spec-rows.mjs";
@@ -13,12 +14,16 @@ import { buildTokenIndex } from "./token-index.mjs";
 export const INDEX_SCHEMA_VERSION = 2;
 
 function trackedFiles(config) {
-  const files = [config.tokens.entry.source, config.tokens.entry.mirror];
-  for (const tier of config.tokens.tiers) files.push(tier.source, tier.mirror);
-  files.push(...config.tokens.readonlySources);
-  for (const root of config.components.roots) files.push(...listCssFiles(root));
-  // Specifications feed the governance summary (documented rows versus token files).
-  files.push(...listSpecFiles(config.governance.componentSpecsDir).map((f) => f.abs));
+  const files = [];
+  if (config.tokens) {
+    files.push(config.tokens.entry.source, config.tokens.entry.mirror);
+    for (const tier of config.tokens.tiers) files.push(tier.source, tier.mirror);
+    files.push(...config.tokens.readonlySources);
+    for (const root of config.components.roots) files.push(...listCssFiles(root));
+    // Specifications feed the governance summary (documented rows versus token files).
+    files.push(...listSpecFiles(config.governance.componentSpecsDir).map((f) => f.abs));
+  }
+  files.push(...sceneFiles(config));
   return files.filter(Boolean);
 }
 
@@ -52,11 +57,48 @@ export function buildIndex({ config, postcss }) {
   for (const file of tokenIndex.files) hash.update(`${file.id}:${file.diskHash}\n`);
   for (const mirror of tokenIndex.mirrors) hash.update(`${mirror.id}:${mirror.inSync}\n`);
   for (const file of cssIndex.files) hash.update(`${file.file}:${file.diskHash}\n`);
+  const scene = buildSceneIndex(config);
+  if (scene) hash.update(JSON.stringify(scene));
   return {
     revision: `sha256:${hash.digest("hex")}`,
     fingerprint: indexFingerprint(config),
     tokenIndex,
     cssIndex,
+    scene,
+  };
+}
+
+/** The index of a binding without a token system: empty token and stylesheet lists, and the scene. */
+export function buildSceneOnlyIndex({ config }) {
+  const scene = buildSceneIndex(config);
+  const hash = crypto.createHash("sha256").update(JSON.stringify(scene));
+  return {
+    revision: `sha256:${hash.digest("hex")}`,
+    fingerprint: indexFingerprint(config),
+    tokenIndex: {
+      tokens: new Map(),
+      files: [],
+      mirrors: [],
+      entry: null,
+      tokenEditing: { ok: false, problems: ["no-token-system"] },
+      diagnostics: [],
+    },
+    cssIndex: { files: [] },
+    scene,
+  };
+}
+
+export function createSceneOnlyIndexCache({ config }) {
+  let current = null;
+  return {
+    get() {
+      const fingerprint = indexFingerprint(config);
+      if (!current || current.fingerprint !== fingerprint) current = buildSceneOnlyIndex({ config });
+      return current;
+    },
+    invalidate() {
+      current = null;
+    },
   };
 }
 
@@ -87,8 +129,8 @@ export function serializeIndex(index, config) {
     projectId: config.projectId,
     revision: index.revision,
     tokens: {
-      prefix: config.tokens.prefix,
-      entry: tokenIndex.entry,
+      prefix: config.tokens?.prefix ?? "",
+      entry: tokenIndex.entry ?? { source: "", mirror: null, devId: null, blocks: [] },
       files: tokenIndex.files,
       mirrors: tokenIndex.mirrors,
       editing: tokenIndex.tokenEditing,
@@ -155,10 +197,11 @@ export function serializeIndex(index, config) {
       componentSpecsDir: config.governance.componentSpecsDir ? relativePosix(config.workspaceRoot, config.governance.componentSpecsDir) : null,
       specs: listSpecFiles(config.governance.componentSpecsDir).map((f) => ({ componentId: f.componentId, file: relativePosix(config.workspaceRoot, f.abs) })),
       pairing: config.governance.pairing,
-      drift: summarizeDrift(contractDrift({ config, index, specFiles: listSpecFiles(config.governance.componentSpecsDir) })),
+      drift: config.tokens ? summarizeDrift(contractDrift({ config, index, specFiles: listSpecFiles(config.governance.componentSpecsDir) })) : null,
     },
     locale: config.locale,
     diagnostics: tokenIndex.diagnostics,
+    scene: index.scene ?? null,
   };
 }
 

@@ -25,6 +25,18 @@ export async function launchChrome({ port = 9333, headless = true, width = 1440,
     "about:blank",
   ];
   const child = spawn(CHROME, args, { stdio: "ignore" });
+  // Port 0: Chrome picks a free port and writes it to DevToolsActivePort in its profile.
+  if (port === 0) {
+    const file = path.join(userDataDir, "DevToolsActivePort");
+    for (let i = 0; i < 100 && port === 0; i += 1) {
+      try {
+        port = Number(fs.readFileSync(file, "utf8").split("\n")[0]) || 0;
+      } catch {
+        await delay(100);
+      }
+    }
+    if (port === 0) throw new Error("Chrome did not report its debugging port");
+  }
   let version = null;
   for (let i = 0; i < 100 && !version; i += 1) {
     try {

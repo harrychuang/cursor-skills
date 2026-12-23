@@ -32,8 +32,25 @@ export const EVENTS = {
   children: "code-layer/children",
   /** preview → manager: where the story's components are, so the inspector can keep out of their way. */
   layout: "code-layer/layout",
-  /** manager → preview: whether AI runs are ready (the selection label shows its AI button only then). */
+  /**
+   * manager → preview: whether AI runs are ready, and for what (`scope`: "dom" for elements, "scene" for
+   * 3D objects, "both" for either with a binding that has tokens and 3D writes); the selection label shows
+   * its AI button only for a selection of a kind the scope has.
+   */
   agent: "code-layer/agent",
+  /** manager → preview: reload the preview, so models replaced by an AI import (or its undo) are loaded again. */
+  reload: "code-layer/reload",
+  /**
+   * manager → preview: a placed object is swapped (`object` → `to`; `phase` "expect" before the write, "written"
+   * after it, "cancel" when nothing was written). The story updates through hot reload: the preview selects the
+   * new object that appears where the old one was, or clears the selection when none does.
+   */
+  selectSwapped: "code-layer/select-swapped",
+  /**
+   * manager → preview: the language the viewer chose in the panel (null: none). The preview cannot read
+   * the manager's storage (under composition it can be another origin), so the manager tells it.
+   */
+  locale: "code-layer/locale",
 } as const;
 
 /** Version of the channel payloads, of the trace and of stored drafts. */
@@ -191,6 +208,16 @@ export type IndexJson = {
     drift: { rows: number; undocumented: number } | null;
   };
   locale?: "zh-Hant" | "en" | null;
+  /** The binding's scene key, read: palette entries with their lines, the material rule, the object names. */
+  scene?: SceneIndex | null;
+};
+
+export type SceneIndex = {
+  palette: { file: string | null; block: string | null; entries: Array<{ name: string; value: string; line: number }> };
+  materialToken: string | null;
+  components: { file: string | null; names: string[] };
+  units: string | null;
+  problems: string[];
 };
 
 // ---- trace -----------------------------------------------------------------
@@ -326,6 +353,52 @@ export type ElementTrace = {
   /** How long the trace took, for the README's measurements. */
   durationMs: number;
   rows: RowTrace[];
+  /** Set when the selection is a node of a three.js scene; `rows` is then empty and nothing can be edited. */
+  scene?: SceneTrace | null;
+};
+
+/** One material under a selected scene node: its source token and what is on screen now. */
+export type SceneMaterialInfo = {
+  name: string;
+  type: string;
+  /** The token the binding's material rule reads from the name, its palette value and where that is declared. */
+  token: string | null;
+  tokenValue: string | null;
+  tokenFile: string | null;
+  tokenLine: number | null;
+  /** The base color on screen now (#RRGGBB), and whether it differs from the token's value. */
+  shown: string | null;
+  differs: boolean;
+  roughness: number | null;
+  metalness: number | null;
+  opacity: number;
+  transparent: boolean;
+  emissive: string | null;
+  /** Names of the meshes under the selection that use it. */
+  usedBy: string[];
+};
+
+export type SceneTrace = {
+  engine: "three";
+  type: string;
+  name: string;
+  /** The object (component root) the node belongs to, and the node's name when it is a part of it. */
+  component: string | null;
+  part: string | null;
+  /** Labels from the object down to the node. */
+  path: string[];
+  /** World-space width × height × depth (x, y, z), in scene units. */
+  dimensions: [number, number, number] | null;
+  units: string | null;
+  meshes: number;
+  triangles: number;
+  position: [number, number, number];
+  rotation: [number, number, number];
+  scale: [number, number, number];
+  materials: SceneMaterialInfo[];
+  moreMaterials: number;
+  canvas: { width: number; height: number; camera: string };
+  problems: string[];
 };
 
 export type SelectionPayload = {

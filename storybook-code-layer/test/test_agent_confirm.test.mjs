@@ -183,3 +183,22 @@ test("a denied or timed-out request creates no working copy and starts no proces
     assert.deepEqual(treeHashes(w.ws), before);
   }
 });
+
+test("the confirmation's labels follow the language the request asks for, whatever the binding says", async () => {
+  // spec "Interface language", Scenario "The confirmation follows the chosen language": the panel sends its current language.
+  for (const [locale, label] of [["en", "Project"], ["zh-Hant", "專案"]]) {
+    const confirmer = testConfirmer({ auto: null });
+    const w = await agentWorkspace({ confirmer });
+    const runs = createAgentRuns({ config: { ...w.config, locale: locale === "en" ? "zh-Hant" : "en" }, engine: w.engine, postcss, log: { info() {}, warn() {}, error() {} }, confirmer, indexFor: () => buildIndex({ config: w.config, postcss }), launchImpl: () => {
+      throw new Error("must not launch");
+    } });
+    await runs.settled();
+    const { runId } = runs.submit(requestBody("make the corners rounder", { locale }));
+    assert.equal(confirmer.seen.length, 1);
+    assert.equal(confirmer.seen[0].locale, locale);
+    const projectLine = confirmer.seen[0].summary.split("\n").find((line) => line.includes(w.config.projectId));
+    assert.ok(projectLine?.startsWith(label), `${locale}: ${projectLine}`);
+    confirmer.answer(runId, "deny");
+    await waitFinal(runs, runId);
+  }
+});

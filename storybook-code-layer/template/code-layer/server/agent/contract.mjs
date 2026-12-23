@@ -22,7 +22,7 @@ export const CHECK_RESULT_SCRIPT = fileURLToPath(new URL("./check-result.mjs", i
  * runnerFile: the parsed agent-runners.json; runId: Code Layer's run id;
  * timeoutMs: the binding's limit per runner (the runner file may set less).
  */
-export function buildContract({ runnerFile, runId, timeoutMs }) {
+export function buildContract({ runnerFile, runId, timeoutMs, scene = false, swap = false }) {
   return {
     schemaVersion: 1,
     stateDir: CONTRACT_STATE_DIR,
@@ -37,7 +37,8 @@ export function buildContract({ runnerFile, runId, timeoutMs }) {
     tasks: {
       [TASK_ID]: {
         instruction: TASK_INSTRUCTION,
-        verification: [{ command: runnerFile.node, args: [CHECK_RESULT_SCRIPT, "--run-id", runId], timeoutMs: 30000 }],
+        // A 3D request's result may carry part assignments, a swap's the swapped names: the check accepts them only then.
+        verification: [{ command: runnerFile.node, args: [CHECK_RESULT_SCRIPT, "--run-id", runId, ...(scene ? ["--scene"] : []), ...(swap ? ["--swap"] : [])], timeoutMs: 30000 }],
         requiredArtifacts: [RESULT_FILE],
       },
     },

@@ -2,8 +2,8 @@
 // on without seeing the page. One version marker line, where the element is,
 // then one line per traced row with its property, token chain and value.
 import { t, tMaybe } from "./i18n";
-import { rowLabel, scopeLabel } from "./labels";
-import type { ElementTrace, RowTrace } from "./protocol";
+import { formatDimensions, formatVector, rowLabel, scopeLabel } from "./labels";
+import type { ElementTrace, RowTrace, SceneTrace } from "./protocol";
 
 export const REFERENCE_VERSION = 2;
 
@@ -65,6 +65,24 @@ export function referenceRows(trace: ElementTrace): RowTrace[] {
   return trace.rows.filter((row) => row.source !== "none" || row.layout !== null || (row.inheritedFrom !== null && row.inheritedFrom.kind !== "default"));
 }
 
+/** A scene node: what it is, its size and placement, each material with its palette token. */
+function sceneLines(scene: SceneTrace): string[] {
+  const lines = [t("reference.scene.object", { object: scene.component ?? "—", part: scene.part ?? "—", type: scene.type })];
+  if (scene.dimensions) lines.push(t("reference.scene.size", { size: formatDimensions(scene.dimensions, scene.units) }));
+  lines.push(t("reference.scene.transform", { position: formatVector(scene.position), rotation: scene.rotation.join(", "), scale: formatVector(scene.scale) }));
+  for (const material of scene.materials) {
+    const shown = material.differs && material.shown ? t("reference.scene.shownDiffers", { shown: material.shown }) : "";
+    if (material.token && material.tokenValue) {
+      const where = material.tokenFile ? t("reference.at", { file: material.tokenFile, line: material.tokenLine ?? "?" }) : "";
+      lines.push(t("reference.scene.material", { name: material.name, type: material.type, token: material.token, value: material.tokenValue, where, shown }));
+    } else {
+      lines.push(t("reference.scene.materialNoToken", { name: material.name || "—", type: material.type, shown: material.shown ?? "—" }));
+    }
+  }
+  if (scene.moreMaterials > 0) lines.push(t("reference.scene.more", { count: scene.moreMaterials }));
+  return lines;
+}
+
 export function buildReference(trace: ElementTrace, onlyRowIds: string[] | null = null): string {
   const lines: string[] = [t("reference.marker", { version: REFERENCE_VERSION })];
   const storyTitle = trace.storyTitle && trace.storyName ? t("reference.storyTitle", { title: trace.storyTitle, name: trace.storyName }) : "";
@@ -75,6 +93,10 @@ export function buildReference(trace: ElementTrace, onlyRowIds: string[] | null 
       : t("reference.element", { element: trace.label }),
   );
   lines.push(t("reference.path", { path: trace.pathText }));
+  if (trace.scene) {
+    lines.push(...sceneLines(trace.scene), t("reference.scene.footer"));
+    return lines.join("\n");
+  }
   // Every stylesheet rule the rows point at, with its ordinal and line.
   const rules = new Map<string, string>();
   if (trace.ownRule) {

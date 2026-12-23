@@ -58,6 +58,10 @@ test("wireTsconfig adds the exclude entry only when the include list covers the 
   assert.equal(wireTsconfig(out.source).status, "present");
   assert.equal(wireTsconfig(TSCONFIG.replace('    ".storybook/**/*.ts",\n', "")).status, "not-needed");
   assert.equal(wireTsconfig('{ "include": ["src"] }').status, "not-needed");
+  // A directory whose name starts with a dot is a directory, not a file with an extension.
+  assert.equal(wireTsconfig('{ "include": ["src", ".storybook"] }').status, "manual", "include .storybook, no exclude list: manual");
+  assert.equal(wireTsconfig('{ "include": ["src", "./.storybook/"], "exclude": [] }').status, "added");
+  assert.equal(wireTsconfig('{ "include": ["src", "site/main.tsx"] }').status, "not-needed", "a file entry is a file");
   assert.equal(wireTsconfig('{ "compilerOptions": {} }').status, "manual", "default include covers it, no exclude list: manual");
   const jsonc = '{\n  // comment with "exclude": [\n  "include": [".storybook/**/*"], /* trailing */\n  "exclude": ["node_modules",],\n}\n';
   assert.deepEqual(parseJsonc(jsonc).exclude, ["node_modules"]);
@@ -355,4 +359,35 @@ test("an existing binding is kept even when --config differs; an install directo
   }
   assert.equal(treeHash(linked.ws), before);
   assert.deepEqual(fs.readdirSync(elsewhere), []);
+});
+
+test("the Storybook version is reported, never refused: 10.x silent, 11.x partly verified, others unverified", async () => {
+  const { platformIssues } = await import("../scripts/lib/plan.mjs");
+  const mainSource = 'export default { framework: "@storybook/react-vite" };\n';
+  const versionIssues = (version) => {
+    const { project } = makeProject();
+    if (version) {
+      fs.mkdirSync(path.join(project, "node_modules/storybook"), { recursive: true });
+      fs.writeFileSync(path.join(project, "node_modules/storybook/package.json"), JSON.stringify({ name: "storybook", version }));
+    }
+    return platformIssues({ projectRoot: project, mainSource, mainName: "main.ts", previewFiles: [] }).map((issue) => [issue.severity, issue.code]);
+  };
+  assert.deepEqual(versionIssues("10.1.4"), []);
+  assert.deepEqual(versionIssues("11.0.0"), [["warning", "storybook-version-partly-verified"]]);
+  assert.deepEqual(versionIssues("12.0.0"), [["warning", "storybook-version-unverified"]]);
+  assert.deepEqual(versionIssues(null), [["warning", "storybook-version-unverified"]]);
+});
+
+test("check: adding the tsconfig exclude entry by hand after tsconfig-manual leaves the installation complete; --update records it", async () => {
+  const { project, binding } = makeProject({ tsconfig: '{\n  "include": ["src", ".storybook"]\n}\n' });
+  const installed = await run({ projectRoot: project, config: binding });
+  assert.equal(installed.result, "installed");
+  assert.ok(installed.issues.some((issue) => issue.code === "tsconfig-manual"));
+  fs.writeFileSync(path.join(project, "tsconfig.json"), '{\n  "include": ["src", ".storybook"],\n  "exclude": [".storybook/code-layer/**"]\n}\n');
+  const checked = await run({ projectRoot: project, mode: "check" });
+  assert.deepEqual([checked.result, codes(checked)], ["complete", []]);
+  const updated = await run({ projectRoot: project, mode: "update" });
+  assert.deepEqual(updated.actions.map((a) => a.action), ["write-receipt"]);
+  const receipt = JSON.parse(fs.readFileSync(path.join(project, ".storybook/code-layer/INSTALL_RECEIPT.json"), "utf8"));
+  assert.equal(receipt.wiring.tsconfig, "present", "found, not added: uninstall leaves the entry");
 });

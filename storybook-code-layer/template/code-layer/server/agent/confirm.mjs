@@ -33,7 +33,7 @@ const MAX_CODE_ATTEMPTS = 3;
  * question. The answer is what is new, so it comes first and gets the full
  * length; the earlier request and the question are shortened context.
  */
-export function confirmationSummary({ locale, projectId, element, runner, allowed, text, followUp = null }) {
+export function confirmationSummary({ locale, projectId, element, runner, allowed, text, followUp = null, scene = null }) {
   const t = TEXT[locale] ?? TEXT["zh-Hant"];
   const clip = (value, limit) => {
     const chars = [...value];
@@ -58,10 +58,11 @@ export function confirmationSummary({ locale, projectId, element, runner, allowe
     `${t.project}${t.colon}${projectId}`,
     `${t.element}${t.colon}${element}`,
     `${t.runner}${t.colon}${runner}`,
-    `${t.allowed}${t.colon}${allowed.join(", ")}`,
+    `${t.allowed}${t.colon}${(scene && !scene.swap ? t.sceneAllowed(scene.palette) : allowed).join(", ")}`,
     "",
     ...request,
     "",
+    ...(scene?.swap ? [t.swapNote, ""] : scene ? [t.sceneNote, ""] : []),
     t.cost,
   ].join("\n");
 }

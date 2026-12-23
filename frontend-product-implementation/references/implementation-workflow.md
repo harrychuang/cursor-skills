@@ -59,12 +59,38 @@ Do not start with a React/Vite scaffold, or any other template, merely because i
 
 ## Design-System Governance Gate
 
+Reuse authorization already recorded for the same token or shared-component scope under `$design-system-governance`; the ask steps below apply only to unresolved decisions.
+
 Before any UI implementation:
 
 1. Apply `$design-system-governance` Phase 0 discovery.
 2. List existing tokens and shared components relevant to the handoff.
-3. Attempt composition from existing shared components.
-4. Stop and ask if a required token or shared component is missing.
+3. Draft the Component Reuse Map (below) and resolve every row, attempting composition from existing shared components first.
+4. Stop and ask if a required token or shared component is missing: an unresolved row raises the Composition Gate ask — or the Token Gate ask when the blocker is a missing token — before any UI code for the affected surfaces is written.
+
+### Component Reuse Map
+
+The map is the gate's product: one row per in-scope handoff component, resolved against the production repo before UI code. The completed map is carried into `IMPLEMENTATION_MAP.md` as the `## Component Map` section (`verification-reporting.md`).
+
+Row source — the first available source wins:
+
+1. The `PRODUCTION_HANDOFF.md` Per-screen composition echo: the deduplicated set of components named for in-scope routes (Scope `B` rows, plus `U` rows resolved into work).
+2. When the handoff has no composition echo: the `UI_SPEC.md` per-route component composition.
+3. When neither source exists: record the literal lead-in bullet `- source: none`; row-level obligations are waived.
+
+Components belonging only to Scope `A` routes never produce rows. A component discovered during implementation that no source listed is appended as a row marked source `discovered`; the audit does not distinguish row sources.
+
+Resolution — each row resolves to exactly one of five terminal values:
+
+- `reused` — an existing production component is used directly.
+- `composed` — the surface is assembled from existing production components, including the case where a prototype-local component becomes feature-local code composed from existing shared components.
+- `extended` — an existing shared component gains an approved variant or state.
+- `created` — a new shared component is created with approval, following Approved Component Porting (below) when a prototype counterpart exists.
+- `deferred` — the component is not built in this pass, with a reason.
+
+`extended` and `created` rows exist only after the user approved them through the governance gates. At completion, no row may remain unresolved.
+
+Targets seed — when a component's `meta.components` entry carries a `targets` value naming a production component for the implementing platform, treat that name as a candidate: verify the named component exists under the production root and record its repo-relative path as the row's evidence. A stale or wrong name is resolved by repo search, never copied as evidence. An explicit `null` targets value for the platform pre-signals that the row requires the `created` path, which still requires the Composition Gate approval.
 
 When discovery finds no token system in the target root and the user approves establishing one, read `token-bootstrap.md` and follow its procedure before continuing UI implementation. When a token system exists, this gate proceeds unchanged.
 
@@ -112,14 +138,21 @@ Greenfield work should be minimal but production-like: clear folders, typed cont
 
 ## API/Data Adapter Pattern
 
-When real integration is out of scope, create:
+Real integration is never in scope for this skill. For every feature, create the named adapter seam:
 
-- `types` for request, response, error, and UI state
+- typed UI models and UI-facing input/error types from the classified UI schema; reuse the DATA_SPEC state vocabulary (`default`, `loading`, `empty`, `error`) plus documented disabled/permission branches. Transport DTOs require separately confirmed transport source evidence and never derive authority from the fixture's field names
+- a `<Feature>DataSource` interface with one method per handoff fixture group (web: TypeScript interface; the same name carries to a protocol or interface on other platforms)
+- a `Mock<Feature>DataSource` implementation returning the deterministic fixtures — loading the handoff's `fixtures/<group>.json` exports when they exist, otherwise porting the fixture values
 - fixtures for documented success, loading, empty, error, disabled, and permission states
-- mock adapter or hook returning deterministic data
-- clear replacement point for the receiving implementation
+- a clear replacement point: record its file path and injection symbol, alongside the UI model, interface, mock implementation, schema authority/source, and integration status/owner in the implementation map; fill the handoff's `Adapter interface` column when updating handoff docs
 
-Do not invent real endpoints. Do not add secrets, environment variables, auth flows, or persistence without explicit scope.
+Do not invent real endpoints. Do not add secrets, environment variables, auth flows, or persistence; those belong to the named data-integration owner.
+
+Use confirmed UI requirements to shape the interface. If pagination, freshness, mutation, or error semantics are open, keep any mock-only signature explicitly provisional and record which signature or behavior needs an owner decision before real wiring. Do not guess transport parameters from fixtures. Fake-only assembly may finish with a working UI seam and an integration status of `open`; the next stage can add a mapper from its confirmed transport DTO to this UI model. Missing business semantics, rather than different wire field names, require a product/data decision.
+
+Remote Config may arrive as product prose naming the controlled region, on/off or other demonstrated states, unknown technical decisions, and RD owner. Implement those declared UI states through the mock seam. Leave provider, key, production default, refresh/cache policy, permission and rollout choices open until supported by a confirmed source.
+
+For navigation, consume `presentation`, return `backBehavior`, `motion`, and custom `motionRef` per `handoff-ingestion.md`. Resolve missing intent only from existing explicit authorization or the named decision; do not supply push, single-step back, or platform animation defaults. An unresolved edge blocks that behavior and complete flow acceptance, while unrelated confirmed work continues.
 
 ## Documentation Updates
 
@@ -130,3 +163,7 @@ When implementation changes or narrows the handoff:
 - update the runtime architecture record when an approved implementation decision changes it
 - record deferred handoff requirements
 - record new open decisions for product, design, data, API, auth, runtime architecture, platform, or release ownership
+
+For every changed decision, list affected `DATA_SPEC`, `PRODUCTION_HANDOFF`, `FLOW_SPEC`, `ACCEPTANCE`, fixture files, metadata/flow carriers, and regression tests; update the affected entries and mark replaced clauses `superseded`. Do not turn proposed suggestions into normative text while synchronizing. Re-review the changed scope before a new handoff snapshot is published, then record and verify its new digests; generating hashes alone does not perform the review.
+
+Copy only the skills actually used, by explicit name, from harrychuang/cursor-skills into the project-level skills folder. Required dependencies have their own role and are not automatically claimed as used. Preserve existing repo instructions outside the managed `CLAUDE.md`/`AGENTS.md` blocks and verify any `docs/SKILL_USAGE.json` record plus the repo-relative installed paths. A mention of a future integration owner is not evidence that its skill ran.

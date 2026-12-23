@@ -14,6 +14,15 @@ export type __FEATURE_PASCAL__FlowTargetId =
   | __FEATURE_PASCAL__RouteId
   | __FEATURE_PASCAL__FlowNodeId;
 
+export type __FEATURE_PASCAL__FormFactor = "phone" | "tablet" | "desktop";
+
+/** Review viewport for the whole flow; consumers without one assume phone 375x812. */
+export type __FEATURE_PASCAL__Viewport = {
+  formFactor: __FEATURE_PASCAL__FormFactor;
+  width: number;
+  height: number;
+};
+
 export type __FEATURE_PASCAL__Route = {
   id: __FEATURE_PASCAL__RouteId;
   title: string;
@@ -24,6 +33,18 @@ export type __FEATURE_PASCAL__Route = {
   flowPosition?: {
     x: number;
     y: number;
+  };
+  /** Route parameters production navigation needs, e.g. [{ name: "alertId", type: "string" }]. */
+  params?: {
+    name: string;
+    type: string;
+  }[];
+  /** Deep-link entry pattern, e.g. "/alerts/:alertId" or "app://alerts/:alertId". */
+  deepLink?: string;
+  /** Per-route preview size override for mixed flows; falls back to the flow viewport. */
+  viewport?: {
+    width: number;
+    height: number;
   };
 };
 
@@ -57,6 +78,30 @@ export type __FEATURE_PASCAL__Transition = {
     | "secondary"
     | "outcome"
     | "condition";
+  /** How the target surface is presented (web modal vs page, iOS push vs sheet, Android dialog). */
+  presentation?: "push" | "modal" | "sheet" | "fullscreen" | "replace";
+  /** How the surface is left again; production back/dismiss semantics. */
+  backBehavior?: "pop" | "popToRoot" | "dismiss" | "none";
+  /** Explicit animation intent; omission in a draft never implies a default. Required for visible-route handoff. */
+  motion?: "none" | "platform-default" | "custom";
+  /** Required for custom motion: FLOW_SPEC.md#an-explicit-html-anchor. */
+  motionRef?: string;
+};
+
+/**
+ * A feature journey, one per PRD Core Journey ("### Journey N: <Name>"): an id
+ * in lowercase kebab-case, the journey name as title, and the route or flow
+ * node ids in order. A step may repeat (a journey that returns to a screen).
+ * UI Flow lists journeys and shows one at a time in a single line.
+ *
+ * Example entry:
+ *   { id: "approve-request", title: "Approve a request", steps: ["intake", "review", "handoff"] }
+ */
+export type __FEATURE_PASCAL__Journey = {
+  id: string;
+  title: string;
+  description?: string;
+  steps: __FEATURE_PASCAL__FlowTargetId[];
 };
 
 export const __FEATURE_CAMEL__Routes = [
@@ -77,10 +122,21 @@ export const __FEATURE_CAMEL__FlowNodes: __FEATURE_PASCAL__FlowNode[] =
 export const __FEATURE_CAMEL__Transitions: __FEATURE_PASCAL__Transition[] =
   [] satisfies __FEATURE_PASCAL__Transition[];
 
+export const __FEATURE_CAMEL__Journeys: __FEATURE_PASCAL__Journey[] =
+  [] satisfies __FEATURE_PASCAL__Journey[];
+
+export const __FEATURE_CAMEL__Viewport = {
+  formFactor: "__FORM_FACTOR__",
+  height: __VIEWPORT_HEIGHT__,
+  width: __VIEWPORT_WIDTH__,
+} satisfies __FEATURE_PASCAL__Viewport;
+
 export const __FEATURE_CAMEL__Flow = {
+  journeys: __FEATURE_CAMEL__Journeys,
   nodes: __FEATURE_CAMEL__FlowNodes,
   routes: __FEATURE_CAMEL__Routes,
   transitions: __FEATURE_CAMEL__Transitions,
+  viewport: __FEATURE_CAMEL__Viewport,
 };
 
 export function get__FEATURE_PASCAL__Route(routeId: __FEATURE_PASCAL__RouteId) {

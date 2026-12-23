@@ -1,5 +1,6 @@
 import type { __FEATURE_PASCAL__RouteId } from "./__FEATURE_CAMEL__Flow";
 
+/** FAKE deterministic values for UI/mock review. Schema authority lives in docs/DATA_SPEC.md; these values never establish a backend contract. */
 export type __FEATURE_PASCAL__RouteContent = {
   id: __FEATURE_PASCAL__RouteId;
   title: string;
@@ -17,9 +18,9 @@ export const __FEATURE_CAMEL__Routes = [
   // Add one fixture per route, and non-default state fixtures for branch
   // states in scope, for example:
   // {
-  //   description: "Shown while portfolio data loads.",
-  //   id: "portfolio-loading",
+  //   description: "Shown while cart data loads.",
+  //   id: "cart-loading",
   //   state: "loading",
-  //   title: "Loading portfolio",
+  //   title: "Loading cart",
   // },
 ] satisfies __FEATURE_PASCAL__RouteContent[];

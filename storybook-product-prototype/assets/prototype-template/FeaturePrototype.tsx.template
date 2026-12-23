@@ -7,9 +7,18 @@ import {
 } from "./__FEATURE_CAMEL__Data";
 import {
   get__FEATURE_PASCAL__Route,
+  __FEATURE_CAMEL__Flow,
   __FEATURE_CAMEL__RouteIds,
   type __FEATURE_PASCAL__RouteId,
 } from "./__FEATURE_CAMEL__Flow";
+
+// Preview size comes from the flow contract at runtime so hand-edits to
+// Flow.viewport resize the shell without re-scaffolding.
+const __FEATURE_CAMEL__ShellViewport = __FEATURE_CAMEL__Flow.viewport ?? {
+  formFactor: "phone" as const,
+  height: 812,
+  width: 375,
+};
 
 export type __FEATURE_PASCAL__Props = {
   initialRouteId?: __FEATURE_PASCAL__RouteId;
@@ -37,6 +46,16 @@ function getFlowPreviewFromLocation() {
   }
 
   return new URLSearchParams(window.location.search).get("prototypeFlowPreview") === "true";
+}
+
+// UI Flow interact mode: with prototypeRoute, the preview starts on that
+// route and in-preview navigation may leave it.
+function getInteractivePreviewFromLocation() {
+  if (typeof window === "undefined") {
+    return false;
+  }
+
+  return new URLSearchParams(window.location.search).get("prototypeFlowInteractive") === "true";
 }
 
 function RoutePanel({
@@ -86,10 +105,11 @@ export function __FEATURE_PASCAL__({
   isFlowPreview = false,
 }: __FEATURE_PASCAL__Props) {
   const previewRoute = getRouteFromLocation();
+  const isInteractivePreview = Boolean(previewRoute) && getInteractivePreviewFromLocation();
   const [routeId, setRouteId] = useState<__FEATURE_PASCAL__RouteId>(
     previewRoute ?? initialRouteId,
   );
-  const visibleRoute = previewRoute ?? routeId;
+  const visibleRoute = isInteractivePreview ? routeId : previewRoute ?? routeId;
   const activeRoute = get__FEATURE_PASCAL__Route(visibleRoute);
   const routeContent = useMemo(
     () =>
@@ -100,7 +120,7 @@ export function __FEATURE_PASCAL__({
   const isEmbeddedFlowPreview = isFlowPreview || getFlowPreviewFromLocation();
 
   const goTo = (nextRoute: __FEATURE_PASCAL__RouteId) => {
-    if (!previewRoute) {
+    if (!previewRoute || isInteractivePreview) {
       setRouteId(nextRoute);
     }
   };
@@ -115,35 +135,47 @@ export function __FEATURE_PASCAL__({
         .join(" ")}
       data-prototype-root="true"
       data-route={visibleRoute}
+      data-prototype-interactive={isInteractivePreview ? "true" : undefined}
       aria-label="__FEATURE_TITLE__"
       role="region"
     >
       <section
         className="__FEATURE_CSS_CLASS____shell"
         data-prototype-route-preview="true"
+        style={{
+          ["--prototype-flow-route-preview-height" as string]: `${activeRoute.viewport?.height ?? __FEATURE_CAMEL__ShellViewport.height}px`,
+          ["--prototype-flow-route-preview-width" as string]: `${activeRoute.viewport?.width ?? __FEATURE_CAMEL__ShellViewport.width}px`,
+        }}
       >
-        <header className="__FEATURE_CSS_CLASS____header">
-          <div>
-            <p className="__FEATURE_CSS_CLASS____eyebrow">Prototype</p>
-            <h1>{activeRoute.title}</h1>
-          </div>
-        </header>
+        {/* Prototype chrome (header + route nav) is review tooling, not product
+            UI — flow preview must render the bare route so UI Flow cards and
+            iframe previews match the real page. */}
+        {!isEmbeddedFlowPreview && (
+          <>
+            <header className="__FEATURE_CSS_CLASS____header">
+              <div>
+                <p className="__FEATURE_CSS_CLASS____eyebrow">Prototype</p>
+                <h1>{activeRoute.title}</h1>
+              </div>
+            </header>
 
-        <nav className="__FEATURE_CSS_CLASS____nav" aria-label="Prototype routes">
-          {__FEATURE_CAMEL__RouteIds.map((id) => {
-            const route = get__FEATURE_PASCAL__Route(id);
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={visibleRoute === id}
-                onClick={() => goTo(id)}
-              >
-                {route.title}
-              </button>
-            );
-          })}
-        </nav>
+            <nav className="__FEATURE_CSS_CLASS____nav" aria-label="Prototype routes">
+              {__FEATURE_CAMEL__RouteIds.map((id) => {
+                const route = get__FEATURE_PASCAL__Route(id);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={visibleRoute === id}
+                    onClick={() => goTo(id)}
+                  >
+                    {route.title}
+                  </button>
+                );
+              })}
+            </nav>
+          </>
+        )}
 
         <RoutePanel route={routeContent} />
       </section>

@@ -9,6 +9,19 @@ import { __FEATURE_CAMEL__Routes } from "./__FEATURE_CAMEL__Data";
 import { __FEATURE_CAMEL__Flow } from "./__FEATURE_CAMEL__Flow";
 
 export const __FEATURE_CAMEL__Meta = {
+  components: {
+    // Optional classPrefix: the project's component root-class convention (e.g. "app-")
+    // lets the inspector derive highlight selectors as "." + classPrefix + kebab(name).
+    routes: [
+      {
+        // Fill in workflow step 6 from docs/UI_SPEC.md Component Map / Component Gaps.
+        // Entry shape: { name, origin: "shared" | "local" | "promoted", importPath, storyId?, storyTitle?, domSelector?, note? }
+        // domSelector overrides the derived highlight selector for roots that do not follow classPrefix.
+        components: [],
+        route: "__ENTRY_ROUTE_ID__",
+      },
+    ],
+  },
   data: {
     fixtures: {
       routeCount: __FEATURE_CAMEL__Routes.length,
@@ -19,9 +32,9 @@ export const __FEATURE_CAMEL__Meta = {
     },
     overview: {
       contract:
-        "Data tab documents the local fixtures and future API replacement points for this prototype.",
+        "Fixture values are FAKE. Data Authority in docs/DATA_SPEC.md separately records UI-model and transport confirmation; the Inspector reads that registry directly.",
       owner: "__OWNER__",
-      status: "Draft data contract",
+      status: "Draft UI data requirements; transport authority is unverified until source-confirmed",
     },
     routeDataRequirements: [
       {
@@ -48,5 +61,9 @@ export const __FEATURE_CAMEL__Meta = {
   id: "__FEATURE_KEBAB__",
   owner: "__OWNER__",
   status: "draft",
+  // Preview sizing lives on flow.viewport (reachable via parameters.prototype.flow.viewport); surface only records the target platform.
+  surface: {
+    target: "__TARGET_SURFACE__",
+  },
   title: "__FEATURE_TITLE__",
 };

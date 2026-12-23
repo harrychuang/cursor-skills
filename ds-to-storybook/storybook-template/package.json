@@ -8,11 +8,10 @@
     "storybook": "storybook dev -p 6006",
     "storybook:build": "storybook build",
     "init-template": "node scripts/init-storybook-template.mjs",
-    "build:figma-plugin": "node scripts/build-figma-plugin.mjs",
     "build": "storybook build",
     "typecheck": "tsc --noEmit",
     "check:storybook-catalog": "node scripts/check-storybook-catalog.mjs",
-    "check:figma-plugin": "node scripts/build-figma-plugin.mjs --check",
+    "check:figma-plugin": "node scripts/check-figma-plugin.mjs",
     "check:tokens": "node scripts/check-token-inheritance.mjs",
     "check": "npm run check:tokens && npm run check:storybook-catalog && npm run check:figma-plugin && npm run typecheck"
   },

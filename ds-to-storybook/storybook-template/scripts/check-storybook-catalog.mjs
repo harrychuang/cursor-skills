@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
 const { storybookTemplateProjectConfig } = await import(
@@ -14,20 +14,20 @@ const titleById = new Map(
   componentCatalogEntries.map((entry) => [entry.id, entry.storyTitle]),
 );
 
-// Walk the stories root with node:fs so the check needs no external binaries.
-function findStoryFiles(root) {
-  if (!existsSync(root)) return [];
-  const found = [];
-  for (const entry of readdirSync(root, { withFileTypes: true })) {
-    const entryPath = join(root, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
-      found.push(...findStoryFiles(entryPath));
-    } else if (entry.isFile() && entry.name.endsWith(".stories.tsx")) {
-      found.push(entryPath);
-    }
+function findStoryFiles(directory) {
+  if (!existsSync(directory)) {
+    return [];
   }
-  return found;
+
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+
+    if (entry.isDirectory()) {
+      return entry.name === "node_modules" ? [] : findStoryFiles(path);
+    }
+
+    return entry.name.endsWith(".stories.tsx") ? [path] : [];
+  });
 }
 
 const storyFiles = findStoryFiles(componentStoriesRoot).sort();

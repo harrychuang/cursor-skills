@@ -7,7 +7,7 @@ Requirements: Node.js 22.18 or later (Storybook 10, and the check scripts import
 ## What Ships In The Template
 
 - `tokens/`: a neutral starter token set (`ref -> sys -> comp`). The comp layer holds only the `example-card` slots; replace the whole set with your design-system-extractor output.
-- `design-system/`: an empty design-system-extractor package plus one starter entry (`Example Card`) and the Storybook planning files generated from it. Run design-system-extractor on your own sources to replace it.
+- `design-system/`: the Storybook architecture and Figma export notes, the component specification template, and one starter specification (`Example Card`). Run design-system-extractor on your own sources to add the full package.
 - `src/components/example-card`: the smallest catalog-backed component, bound only to comp tokens.
 - `src/stories/foundations`: Color, Typography, Spacing, Shape, Shadow, Size, Opacity, Border, and Token Catalog guides driven by `src/stories/_shared/copy.ts` and the token files.
 - `src/pages/prototypes/example-prototype`: the neutral prototype that exercises Story, Docs, UI Flow, Data, and Static Flow.
@@ -32,9 +32,9 @@ Prefix rules:
 - May contain lowercase ASCII letters, digits, and single hyphens.
 - Must not end with a hyphen or contain consecutive hyphens.
 - Examples: `acme`, `acme-ds1`.
-- Rejected examples: `cm-`, `cm--lab`, `Cm_DS`.
+- Rejected examples: `acme-`, `acme--lab`, `Acme_DS`.
 
-The command updates `.storybook/project.config.ts`, `package.json`, and the starter prefix references in `tokens/`, `src/`, `design-system/`, and `docs/design-system/`. Each project chooses its own prefix; `sbt` is only the template placeholder.
+The command updates `.storybook/project.config.ts`, `package.json`, and starter token/CSS prefix references. The template has no default project prefix; each project should choose its own.
 
 ## Project Config
 
@@ -91,20 +91,22 @@ src/pages/prototypes/<feature-prototype>/
     DATA_SPEC.md
     ACCEPTANCE.md
     IMPLEMENTATION_GUIDE.md
+    PRODUCTION_HANDOFF.md (optional)
 ```
 
-Attach review metadata through `parameters.prototype`. The inspector reads `id`, `title`, `description`, `docs`, `flow.routes`, `flow.nodes`, `flow.transitions`, and `data` to render Story, Docs, UI Flow, and Data modes.
+Attach review metadata through `parameters.prototype`. The inspector reads `id`, `title`, `description`, `docs`, `flow.routes`, `flow.nodes`, `flow.transitions`, `components`, and `data` to render Story, Docs, UI Flow, Components, and Data modes. The optional `docs.productionHandoff` document adds a Frontend Handoff tab in Docs mode, and the optional `components` block (per-route entries with `origin`, story links, plus `classPrefix` and per-entry `domSelector` for highlight selectors) drives the Components workspace.
 
 The starter example lives at `src/pages/prototypes/example-prototype` and includes a Static Flow story id for Figma export review.
 
 ## Figma Importer Plugin
 
-The local Figma plugin at `figma/storybook-code-to-design` imports `.sbfx.json` files exported from the Storybook Figma panel. Its `main.js` is generated from `@harrychuang/storybook-addon-figma-export/plugin-code`, so importer behavior stays aligned with the addon payload schema and remains project-neutral.
+The local Figma plugin at `figma/storybook-code-to-design` imports `.sbfx.json` files exported from the Storybook Figma panel. It is a ready-to-use copy of the importer bundled with the `design-system-to-storybook` skill: import `manifest.json` in Figma as a development plugin. To get a newer importer, copy the skill's bundled files again instead of editing `code.js` by hand.
 
 ```sh
-npm run build:figma-plugin
 npm run check:figma-plugin
 ```
+
+The check confirms that every file named by the manifest exists and that `code.js` parses in the Figma plugin runtime.
 
 ## Verification
 
@@ -114,4 +116,4 @@ npm run storybook:build
 npm run typecheck
 ```
 
-The template is product-neutral: `src/components` contains only the starter `example-card`, `src/pages` contains only prototype infrastructure plus the example prototype, and `design-system/` contains only the starter package. Foundation guide copy (`src/stories/_shared/copy.ts`) lists only tokens that exist in `tokens/`; when you replace the tokens, prune or extend the guide entries to match. The guide pages' own styling (`src/styles/storybook.css`) does not read `tokens/`: it uses template-owned `--sbt-guide-*` values copied from the starter set, so Governance, Foundations, and Token Catalog stay styled after you replace the tokens, while the previews inside them (swatches, type samples) show your tokens.
+Executable template source is neutral: `src/components` contains only the starter `example-card`, and `src/pages` contains only prototype infrastructure plus the example prototype. `design-system/components` contains only the `example-card` specification. The token files hold neutral starter values, and the primary color is black or white on purpose: replace them with values backed by the project's own design evidence.

@@ -1,5 +1,5 @@
-import { b as FigmaExportAddonOptions } from './options-BycGBdfI.js';
-import './visualComment-DawOAq7P.js';
+import { b as FigmaExportAddonOptions } from './options-pWb_XEzN.js';
+import './visualComment-DFPXUtKq.js';
 
 type FigmaExportPreviewContext = {
     globals?: Record<string, unknown>;
@@ -12,10 +12,12 @@ type FigmaExportPreviewContext = {
 
 declare function getFigmaExportGlobalName(options?: FigmaExportAddonOptions): string;
 declare function createFigmaExportDecorator(options?: FigmaExportAddonOptions): <StoryResult>(storyFn: () => StoryResult, context: FigmaExportPreviewContext) => StoryResult;
+declare function figmaExportHostDecorator<StoryResult>(storyFn: () => StoryResult, context: FigmaExportPreviewContext): StoryResult;
+declare const decorators: (typeof figmaExportHostDecorator)[];
 declare function createFigmaExportGlobalTypes(options?: FigmaExportAddonOptions): Record<string, {
     defaultValue: "off";
     description: string;
 }>;
 declare function createFigmaExportInitialGlobals(options?: FigmaExportAddonOptions): Record<string, "off">;
 
-export { type FigmaExportPreviewContext, createFigmaExportDecorator, createFigmaExportGlobalTypes, createFigmaExportInitialGlobals, getFigmaExportGlobalName };
+export { type FigmaExportPreviewContext, createFigmaExportDecorator, createFigmaExportGlobalTypes, createFigmaExportInitialGlobals, decorators, figmaExportHostDecorator, getFigmaExportGlobalName };

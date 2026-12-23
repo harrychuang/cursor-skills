@@ -1,7 +1,9 @@
 import {
   beginVisualCommentCapture,
   resolveVisualCommentTarget,
+  type VisualCommentAnchor,
   type VisualCommentCaptureController,
+  type VisualCommentKind,
   type VisualCommentPin,
 } from "./visualComment";
 
@@ -32,13 +34,19 @@ export type VisualCommentOverview = {
     captureCount: number;
     commentCount: number;
   } | null;
+  activeProjectRelativeSessionPath?: string | null;
   activeReportUrl: string | null;
+  activeTracking?: { open: number; total: number };
   comments: Array<{
     id: string;
+    // Meeting that stores the comment.
+    sessionId: string;
     authorName: string;
     body: string;
     createdAt: string;
+    kind?: VisualCommentKind;
     ordinal: number;
+    pin?: VisualCommentPin;
     preview: {
       imageUrl: string;
       width: number;
@@ -46,6 +54,25 @@ export type VisualCommentOverview = {
       pin: VisualCommentPin;
     } | null;
     resolvedAt?: string | null;
+    state?: { routeId?: string; stateId?: string };
+    // Host-declared view; servers before views existed omit it (read as story).
+    view?: string;
+    anchor?: VisualCommentAnchor;
+    // Set when the comment was moved somewhere its screenshot no longer shows.
+    movedAt?: string;
+  }>;
+  // Present when the overview is requested for a Story: the panel's meeting rows.
+  meetings?: Array<{
+    id: string;
+    title: string;
+    startedAt: string;
+    closedAt: string | null;
+    active: boolean;
+    commentCount: number;
+    storyCommentCount: number;
+    tracking: { open: number; total: number };
+    projectRelativeSessionPath: string | null;
+    reportUrl: string;
   }>;
   recentSessions: Array<{
     id: string;
@@ -56,6 +83,38 @@ export type VisualCommentOverview = {
     commentCount: number;
   }>;
   reportUrl: string;
+};
+
+export type VisualCommentMeeting = {
+  captures: Record<
+    string,
+    {
+      capturedAt: string;
+      image: { mimeType: string; path: string };
+      story: {
+        id: string;
+        name: string;
+        prototypeId?: string;
+        routeId?: string;
+        stateId?: string;
+        title: string;
+        url?: string;
+        view?: string;
+      };
+      viewport: { devicePixelRatio: number; height: number; width: number };
+    }
+  >;
+  comments: Array<{
+    body: string;
+    captureId: string;
+    createdAt: string;
+    id: string;
+    kind?: VisualCommentKind;
+    pin: VisualCommentPin;
+    anchor?: VisualCommentAnchor;
+    movedAt?: string;
+    resolvedAt?: string | null;
+  }>;
 };
 
 type FetchLike = typeof fetch;
@@ -111,6 +170,37 @@ export function createVisualCommentsController({
         `${apiPath}${path}`,
         { method: "DELETE" },
         `Visual comments DELETE ${apiPath}${path}`,
+      );
+    },
+    // Returns the active meeting, creating one with this title when none exists.
+    // HTTP 409 means another browser started one first; that meeting is used.
+    async ensureMeeting(title: string): Promise<string> {
+      const operation = `Visual comments POST ${apiPath}/sessions`;
+      const response = await fetcher(`${apiPath}/sessions`, {
+        body: JSON.stringify({ title }),
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        activeMeeting?: { id?: string } | null;
+        error?: string;
+        meeting?: { session?: { id?: string } };
+      };
+      const createdId = response.ok ? payload.meeting?.session?.id : undefined;
+      if (createdId) return createdId;
+      const activeId = response.status === 409 ? payload.activeMeeting?.id : undefined;
+      if (activeId) return activeId;
+      throw new Error(
+        `${operation} returned HTTP ${response.status}${payload.error ? `: ${payload.error}` : "."}`,
+      );
+    },
+    // The whole meeting, including the captures of every Story.
+    getMeeting(sessionId: string) {
+      return requestJson<VisualCommentMeeting>(
+        fetcher,
+        `${apiPath}/sessions/${encodeURIComponent(sessionId)}`,
+        undefined,
+        `Visual comments GET ${apiPath}/sessions`,
       );
     },
     getOverview(storyId: string) {

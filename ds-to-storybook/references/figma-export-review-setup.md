@@ -7,9 +7,10 @@ Also use this reference before wiring `.storybook/main.*` or `.storybook/preview
 The addon has two preview UIs:
 
 - `createFigmaExportDecorator`: shows the export overlay for copying JSON or plugin-console code.
-- `createFigmaExportReviewDecorator`: returns the story result unchanged while synchronizing the export/review DOM workspace and Open source action outside the story root.
+- `configureFigmaExportReview` (addon 0.14.0+): called once at module level in `.storybook/preview.*`; hands the export overlay, the review workspace, and the Open source action to the decorator the addon registers itself, so they also run in views another addon renders (such as the Prototype Inspector's UI Flow).
+- `createFigmaExportReviewDecorator`: the older form of the same UI as a `decorators` entry. It still works, and the panel mounts once when a project keeps it next to `configureFigmaExportReview`, but views rendered by an addon listed after this one get no panel or comments.
 
-For this skill, use `createFigmaExportReviewDecorator` by default. Do not configure only `createFigmaExportDecorator` unless the user explicitly opts out of review/Open source.
+For this skill, use `configureFigmaExportReview` by default. Do not configure only `createFigmaExportDecorator` unless the user explicitly opts out of review/Open source.
 
 ## Installer And Config
 
@@ -75,9 +76,9 @@ The generated config covers:
 
 ## Configuration Rules
 
-1. Add `"@harrychuang/storybook-addon-figma-export"` to `.storybook/main.*` `addons`, preserving existing addons.
+1. Add `"@harrychuang/storybook-addon-figma-export"` to `.storybook/main.*` `addons`, preserving existing addons. Place it before the Prototype Inspector preset (`./prototype-inspector/preset.js`) and any other addon whose decorator renders its own view: an addon's decorator wraps the decorators of addons listed after it, so the wrong order leaves those views without the panel. The generated wiring places it this way.
 2. Import `figmaExportProjectConfig` from `.storybook/figma-export.config.ts` and build `figmaExportOptions` from that config.
-3. Merge `createFigmaExportReviewDecorator`, `globalTypes`, and `initialGlobals` into the existing preview export. Do not overwrite existing decorators or globals.
+3. Call `configureFigmaExportReview(figmaExportOptions, reviewOptions)` once at module level and merge `globalTypes` and `initialGlobals` into the existing preview export. Do not overwrite existing decorators or globals, and do not add a review decorator to `decorators`.
 4. Use plain `createFigmaExportDecorator` only if the user explicitly opts out of review/Open source.
 5. Set `tokenPrefix` only when the CSS token prefix is explicit or auto-detection would be ambiguous.
 6. Keep `tokenLayers` aligned to `ref`, `sys`, and `comp` unless the extraction uses different segment names.
@@ -90,11 +91,12 @@ The generated config covers:
 
 Common causes:
 
-- `.storybook/preview.*` imports only `createFigmaExportDecorator`, not `createFigmaExportReviewDecorator`.
+- `.storybook/preview.*` imports only `createFigmaExportDecorator` and never calls `configureFigmaExportReview` (or registers `createFigmaExportReviewDecorator`).
+- The overlay works on stories but not in a view another addon renders, such as UI Flow: the addon is listed after that addon in `.storybook/main.*` `addons`, or the project still uses `createFigmaExportReviewDecorator` instead of `configureFigmaExportReview`.
 - `.storybook/preview.*` does not import `@harrychuang/storybook-addon-figma-export/styles.css`; this stylesheet includes both exporter and review overlay styles.
 - Storybook toolbar global `figmaExport` is still `off`; the review overlay renders only after the toolbar is toggled on.
 - `figmaExportOptions.storyTitlePrefix` excludes the current story title. When this happens with the toolbar on, the preview shows a dismissible "Figma export" notice naming the configured prefixes. Check first that the filter covers the story's top-level namespace: the correct level is `Components/`, not `Components/Examples/`. Use `false` to include all stories, or include every top-level namespace such as `Components/`, `Pages/`, and `Foundations/`.
-- The current entry is a Docs page. The export overlay mounts in Story view only; with the toolbar on, the preview shows a notice saying so.
+- The current entry is a Docs (autodocs) page. Since addon 0.9.1 the addon is intentionally absent there: the toolbar toggle, export overlay, and review panel mount in Story view only, with no notice on docs pages. Open the entry as a story.
 - `.storybook/main.*` does not include `"@harrychuang/storybook-addon-figma-export"` in `addons`, so the toolbar control is missing.
 - `.storybook/main.*` does not mount `createFigmaReviewStatusPlugin`, so the overlay may show a save/load error after it renders.
 
@@ -117,7 +119,7 @@ import {
   createFigmaExportInitialGlobals,
   type FigmaExportAddonOptions,
 } from "@harrychuang/storybook-addon-figma-export";
-import { createFigmaExportReviewDecorator } from "@harrychuang/storybook-addon-figma-export/review";
+import { configureFigmaExportReview } from "@harrychuang/storybook-addon-figma-export/review";
 import { getFigmaSourceUrl } from "@harrychuang/storybook-addon-figma-export/source";
 import "@harrychuang/storybook-addon-figma-export/styles.css";
 
@@ -125,19 +127,17 @@ import { figmaExportProjectConfig } from "./figma-export.config";
 
 const figmaExportOptions: FigmaExportAddonOptions = figmaExportProjectConfig.addon;
 
-export const decorators = [
-  createFigmaExportReviewDecorator(figmaExportOptions, {
-    apiPath: figmaExportProjectConfig.review.apiPath,
-    enabled: figmaExportProjectConfig.review.enabled,
-    visualComments: figmaExportProjectConfig.review.visualComments,
-    getFigmaSourceUrl: (context, componentTitle) =>
-      getFigmaSourceUrl(context.parameters, componentTitle, {
-        componentSpecModules,
-        designSystemFileUrl: figmaExportProjectConfig.source.designSystemFileUrlFallback,
-        nodeOverrides: figmaExportProjectConfig.source.nodeOverrides,
-      }),
-  }),
-];
+configureFigmaExportReview(figmaExportOptions, {
+  apiPath: figmaExportProjectConfig.review.apiPath,
+  enabled: figmaExportProjectConfig.review.enabled,
+  visualComments: figmaExportProjectConfig.review.visualComments,
+  getFigmaSourceUrl: (context, componentTitle) =>
+    getFigmaSourceUrl(context.parameters, componentTitle, {
+      componentSpecModules,
+      designSystemFileUrl: figmaExportProjectConfig.source.designSystemFileUrlFallback,
+      nodeOverrides: figmaExportProjectConfig.source.nodeOverrides,
+    }),
+});
 
 export const globalTypes = {
   ...createFigmaExportGlobalTypes(figmaExportOptions),
@@ -187,13 +187,24 @@ Vite status plugin while the capability report says `unsupported`.
 
 Visual comments are additive to the existing review status, Figma source, and
 notes, but render in a separate top-right panel instead of inside Export review.
-The panel defaults to an Edit icon launcher and expands on demand. The complete
+The panel defaults to a Comment icon launcher and expands on demand. The complete
 workflow is verified in React + Vite and Vue 3 + Vite Story view on Storybook 10.
+
+From addon 0.11.0 the flow is: press **C** or choose **Add comment**, click the
+element, type in the composer that opens beside the pin, and press
+**Cmd/Ctrl+Enter**. No meeting has to be started first: the first saved comment
+creates one titled `Notes YYYY-MM-DD`, and **Start a named meeting** in the panel
+footer remains for group reviews. Saving does not reload the preview, because the
+plugin excludes its evidence paths from the dev server's file watching without
+any project configuration. The display name is set once under **Commenting as**
+in the panel footer. Set `visualComments.shortcuts` to `false` when the prototype
+uses the **C** key itself; **Esc** keeps cancelling.
+
 The browser intercepts the selected
 pointer sequence before prototype handlers, captures the current in-memory UI,
 and stores a normalized pin plus immutable screenshot. Point selection immediately
-shows the next meeting-wide numbered tag. Before Save, the point can be adjusted
-inside the snapshot by click, Pointer Events drag, Arrow keys (1%), or Shift+Arrow
+shows the next meeting-wide numbered tag. Before Save, the pin is adjusted on the
+Story itself by Pointer Events drag, Arrow keys (1%), or Shift+Arrow
 keys (5%). Saved-comment Edit in the Visual comments panel opens a capture-ignored
 overlay modal with a larger responsive screenshot and numbered pin; Reports keeps
 its inline editor. Both surfaces keep the original screenshot read-only while
@@ -213,6 +224,76 @@ published as a production service. `html-to-image` cannot guarantee exact
 framebuffer output for video, WebGL, nested iframes, or cross-origin images
 without CORS. The screenshot—not route metadata—is the durable state evidence;
 the addon does not replay component state.
+
+## Tracking Comments
+
+From addon 0.10.0 every visual comment has a kind, **Visual fix** (default) or
+**Tracking**. Developers mark an analytics requirement on a Story by setting
+**Comment type** to **Tracking** in the composer and writing the requirement in
+free text. On the report, a Tracking card's **Copy AI prompt** produces a
+`# Tracking Instrumentation Request`, and **Copy tracking prompts** copies one
+request for every Open Tracking comment of the meeting, optionally narrowed to
+one Story with **Tracking scope**. The request asks the assistant to derive the
+event name, parameters, recording timing, and value definitions, to mark an
+unstated field `unspecified`, and to ask before implementing it.
+
+No setup change is needed: there is no new option in
+`.storybook/figma-export.config.ts`, and existing meetings load unchanged
+because a comment without a stored kind reads as Visual fix. The kind can be
+corrected later in the panel edit modal or the report editor without replacing
+the screenshot. The addon never calls an AI service. The composer preselects the
+kind of the last saved comment; saving no longer reloads the preview, and a
+15-second, read-once `sessionStorage` entry carries the kind across reloads from
+other causes. A manual refresh or a new tab starts from Visual fix again.
+
+From addon 0.12.0 the hand-off no longer requires leaving the Story: the panel
+footer offers **Copy tracking prompts** for the current Story's Open Tracking
+comments and **Copy all stories** when other Stories have some too, producing the
+same Markdown as the report. While the panel is expanded, saved comments appear
+as numbered pins on the Story (circle for Visual fix, rounded square for
+Tracking); a pin is a position ratio, so it does not follow a component that
+moves, and a comment captured in another route or state shows no pin. The report
+gains a kind filter and **Hide completed** whose state lives in the URL fragment,
+a side-by-side layout from 1024px wide, and local-time timestamps.
+
+From addon 0.13.0 the panel's **Meetings** section lists the active meeting, the
+five most recent closed meetings, and any older meeting with comments on the
+current Story. A meeting with comments on the current Story has a **View**
+switch (for example **View 2**); turning it on lays that meeting's comments and
+pins over the Story, with the same numbers as its report, and the list, kind
+counts, Edit, Delete, and **Copy tracking prompts** follow it, closed meetings
+included. One meeting is viewed at a time and every switch starts off, so the
+panel no longer shows the active meeting's comments until its View is on;
+saving a comment turns on the meeting that stored it. Hovering or focusing a
+saved pin shows a card with the comment and the screenshot taken when it was
+made. No configuration change is needed; the overview request with `storyId`
+now returns that Story's comments from every meeting plus a `meetings` list.
+
+From addon 0.14.0 a host page can declare comment views and anchors with DOM
+attributes (`data-sbfx-view`, `data-sbfx-anchor`, `data-sbfx-anchor-kind="path"`,
+`data-sbfx-canvas`, `data-sbfx-canvas-world`, `data-sbfx-comments="unavailable"`,
+`data-sbfx-export="unavailable"`) and two events (`sbfx:anchors-moved`,
+`sbfx:reveal-anchor`); see the addon README section "Comment views and
+anchors". Comments record their view, the panel and the report filter by view,
+and a pin on a frame, a connection line, or empty canvas keeps its place through
+panning and zooming. Comment screenshots keep the color of SVG children styled
+by stylesheet rules. To upgrade wiring, replace the `createFigmaExportReviewDecorator`
+entry in `decorators` with a module-level `configureFigmaExportReview` call and
+list the addon before the Prototype Inspector preset in `addons`; stored
+meetings need no migration.
+
+From addon 0.15.0 saved pins can be dragged to move their comments (Arrow keys
+move a focused pin; **Undo** is offered for 5 seconds), and clicking a pin or Edit opens an edit panel beside the pin, with the
+comment's screenshot, instead of a centered modal while the pin is shown. Line
+and canvas comments capture the pages of the visible frames (up to 12). A move
+is resolved like a new comment (frame, line, canvas); moving a comment off the
+frame it was captured on marks it **Moved since the screenshot** and keeps the
+screenshot point fixed. The review server must be 0.15.0 as well; an older one
+rejects moves. No wiring change is needed.
+
+For a prototype that keeps a Data Authority registry, record the resulting
+event as a `proposed` `analytics` contract; see
+`storybook-product-prototype/references/handoff-authority.md`.
 
 Reports under `design-system/figma-export-review/` use relative assets and may
 be copied or zipped with their session directory. When rolling back the addon,

@@ -18,6 +18,8 @@ node <skill-root>/scripts/check_component_docs.mjs <product-repo-root> --design-
 
 Use `--strict` when missing docs, inventory entries, stories, or review-status entries should fail the pass.
 
+Treat checker output as an implementation checklist, not as a substitute for reading the component spec. Every new or changed shared component must leave its design-system documentation synchronized with the implementation state.
+
 ## Backfill Rules
 
 For each component created or changed in the pass:

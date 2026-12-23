@@ -23,7 +23,7 @@ Storybook is the verification surface for this design system. The source of trut
 
 Component and page stories live next to their source so implementation, CSS, exports, and visual states can be reviewed as one unit. `src/stories/` is reserved for cross-cutting Storybook content such as foundations, governance, and shared guide data.
 
-The template default surface is controlled by `storybook.stories` in `.storybook/project.config.ts`. The default surface loads generic governance, the starter foundation story, `example-card`, and `example-prototype`. Legacy project-specific material can remain in the repository as reference input, but it is not part of the initialized Storybook navigation.
+The template default surface is controlled by `storybook.stories` in `.storybook/project.config.ts`. The default surface loads generic governance, the starter foundation story, `example-card`, and `example-prototype`.
 
 ## Project Configuration
 
@@ -41,7 +41,7 @@ The initializer generates project settings for:
 - Prototype inspector naming and route preview measurement selector.
 - Component catalog story root.
 
-`cm` is not a template default. Each project must set its own prefix through `.storybook/project.config.ts` or `npm run init-template`.
+The template has no default project prefix. Each project must set its own prefix through `.storybook/project.config.ts` or `npm run init-template`.
 
 ## Component Taxonomy And AI Discovery
 

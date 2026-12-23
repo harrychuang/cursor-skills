@@ -7,6 +7,7 @@ import { URL } from "node:url";
 const args = process.argv.slice(2);
 const writeReport = args.includes("--write");
 const jsonOnly = args.includes("--json");
+const fullOutput = args.includes("--full");
 const positional = args.filter((arg) => !arg.startsWith("--"));
 const targetRoot = path.resolve(positional[0] || process.cwd());
 
@@ -89,7 +90,7 @@ if (jsonOnly) {
   if (writeReport) {
     fs.writeFileSync(result.reportPath, markdown);
   }
-  process.stdout.write(markdown);
+  process.stdout.write(writeReport && !fullOutput ? renderSummary(result) : markdown);
 }
 
 function resolveDesignSystemDir(root) {
@@ -244,6 +245,8 @@ function scanTextForSources(text, file, lineNumber, component) {
 
   MARKDOWN_LINK_RE.lastIndex = 0;
   for (const match of text.matchAll(MARKDOWN_LINK_RE)) {
+    // A whole link inside inline code is an example of the syntax, not a link.
+    if (text[match.index - 1] === "`" && text[match.index + match[0].length] === "`") continue;
     const locator = decodeURIComponent(stripTrailingPunctuation(match[1]));
     const type = inferType(locator, "");
     if (type !== "url" && type !== "local-path") {
@@ -409,6 +412,22 @@ function serializeSource(source) {
     components: [...source.components],
     context: [...source.context],
   };
+}
+
+function renderSummary(data) {
+  const { totals } = data;
+  const lines = [
+    `Wrote ${relative(data.reportPath)}`,
+    `Sources: ${totals.sources} (Figma ${totals.figma}, images ${totals.images}, frontend folders ${totals.frontendFolders}, rendered routes ${totals.renderedRoutes})`,
+    `Unresolved local sources: ${totals.unresolvedLocal}`,
+  ];
+  const missing = data.sources.filter((source) => source.local && !source.exists);
+  for (const source of missing.slice(0, 20)) {
+    lines.push(`Missing: ${source.locator} (in ${source.seenIn[0]?.replace(/:\d+$/, "") || "-"})`);
+  }
+  if (missing.length > 20) lines.push(`... and ${missing.length - 20} more under "Missing Or Ambiguous Sources".`);
+  lines.push("Next: resolve missing sources, then run plan_component_batches.mjs --write --queue. Use --full to print the whole trace.");
+  return `${lines.join("\n")}\n`;
 }
 
 function renderMarkdown(data) {

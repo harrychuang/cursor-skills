@@ -16,6 +16,55 @@ function writeCollapsePreference(storageKey, collapsed) {
   }
 }
 
+// src/captureStyleProperties.ts
+var sharedListKey = /* @__PURE__ */ Symbol.for("sbfx.captureStyleProperties");
+function sharedList() {
+  const host2 = globalThis;
+  return host2[sharedListKey] ??= [];
+}
+var customPropertyReference = /var\(\s*(--[^\s,)]+)/g;
+function collectReferencedCustomProperties(markup) {
+  const names = /* @__PURE__ */ new Set();
+  for (const match of markup.matchAll(customPropertyReference)) {
+    names.add(match[1]);
+  }
+  return [...names];
+}
+function getCaptureStyleProperties(target) {
+  const list = sharedList();
+  if (list.length === 0) {
+    for (const name of Array.from(getComputedStyle(document.documentElement))) {
+      if (!name.startsWith("--")) list.push(name);
+    }
+  }
+  for (const name of collectReferencedCustomProperties(target.outerHTML)) {
+    if (!list.includes(name)) list.push(name);
+  }
+  return list;
+}
+
+// src/commentAnchors.ts
+function closestOrInside(target, selector) {
+  if (!target) return null;
+  return target.matches(selector) ? target : target.querySelector(selector);
+}
+var defaultExportUnavailableLabel = "Figma export is not available in this view.";
+function readExportAvailability(scope) {
+  const element = closestOrInside(scope, '[data-sbfx-export="unavailable"]');
+  if (!element) return { available: true };
+  const label = element.getAttribute("data-sbfx-export-label")?.trim() || defaultExportUnavailableLabel;
+  const hrefValue = element.getAttribute("data-sbfx-export-href");
+  let href;
+  if (hrefValue) {
+    try {
+      const url = new URL(hrefValue, window.location.href);
+      if (url.origin === window.location.origin) href = url.href;
+    } catch {
+    }
+  }
+  return { available: false, label, ...href ? { href } : {} };
+}
+
 // src/domExport.ts
 import { toPng } from "html-to-image";
 
@@ -2154,7 +2203,11 @@ function drawSourceToRasterCapture(source, naturalWidth, naturalHeight) {
 }
 async function captureSubtreeRaster(element) {
   try {
-    const dataUrl = await toPng(element, { cacheBust: false, pixelRatio: 1 });
+    const dataUrl = await toPng(element, {
+      cacheBust: false,
+      includeStyleProperties: getCaptureStyleProperties(element),
+      pixelRatio: 1
+    });
     return dataUrl ? dataUrlToRasterCapture(dataUrl) : void 0;
   } catch {
     return void 0;
@@ -2961,7 +3014,8 @@ function resolveFigmaExportAddonOptions(options) {
       enabled: options?.visualComments?.enabled ?? true,
       apiPath: options?.visualComments?.apiPath ?? "/__figma_export_review_comments",
       captureSelector: options?.visualComments?.captureSelector ?? "#storybook-root",
-      authorStorageKey: options?.visualComments?.authorStorageKey ?? "sbfx:review-author"
+      authorStorageKey: options?.visualComments?.authorStorageKey ?? "sbfx:review-author",
+      shortcuts: options?.visualComments?.shortcuts ?? true
     }
   };
 }
@@ -4297,7 +4351,7 @@ void (async function importStorybookStory(payload) {
 
 // src/version.ts
 function getAddonVersion() {
-  return true ? "0.9.0" : "dev";
+  return true ? "0.15.0" : "dev";
 }
 
 // src/workspace.ts
@@ -4699,8 +4753,20 @@ function buildOverlay() {
     "Copy design to Figma"
   );
   actions.append(json.button, file.button, script.button, design.button);
-  aside.append(header, info, actions);
+  const unavailable = document.createElement("p");
+  unavailable.className = "sbfx-exporter__unavailable";
+  unavailable.dataset.exportUnavailable = "true";
+  unavailable.hidden = true;
+  const unavailableLabel = document.createTextNode("");
+  const unavailableLink = document.createElement("a");
+  unavailableLink.className = "sbfx-exporter__unavailable-link";
+  unavailableLink.target = "_blank";
+  unavailableLink.rel = "noopener noreferrer";
+  unavailableLink.textContent = "Open";
+  unavailable.append(unavailableLabel, " ", unavailableLink);
+  aside.append(header, info, actions, unavailable);
   return {
+    actions,
     aside,
     buttons: {
       design: { button: design.button, icon: design.iconSpan, label: design.label },
@@ -4713,8 +4779,39 @@ function buildOverlay() {
     subtitle,
     summary,
     toggle,
-    toggleIcon
+    toggleIcon,
+    unavailable,
+    unavailableLabel,
+    unavailableLink
   };
+}
+function renderExportAvailability() {
+  if (!overlayRefs) return true;
+  const availability = readExportAvailability(resolveExportScope().scope);
+  const { actions, aside, info, unavailable, unavailableLabel, unavailableLink } = overlayRefs;
+  aside.dataset.exportAvailable = availability.available ? "true" : "false";
+  actions.hidden = !availability.available;
+  info.hidden = !availability.available;
+  unavailable.hidden = availability.available;
+  if (!availability.available) {
+    if (unavailableLabel.textContent !== availability.label) {
+      unavailableLabel.textContent = availability.label;
+    }
+    unavailableLink.hidden = !availability.href;
+    if (availability.href && unavailableLink.href !== availability.href) {
+      unavailableLink.href = availability.href;
+    }
+  }
+  return availability.available;
+}
+var availabilityTimer = 0;
+function startAvailabilityWatch() {
+  if (availabilityTimer) return;
+  availabilityTimer = window.setInterval(renderExportAvailability, 500);
+}
+function stopAvailabilityWatch() {
+  window.clearInterval(availabilityTimer);
+  availabilityTimer = 0;
 }
 function renderOverlay() {
   if (!overlayRefs || !overlayState) return;
@@ -4727,6 +4824,8 @@ function renderOverlay() {
   if (overlayWorkspace?.root.isConnected) {
     overlayWorkspace.root.dataset.exportCollapsed = collapsed ? "true" : "false";
   }
+  if (collapsed) document.documentElement.dataset.sbfxWorkspaceCollapsed = "true";
+  else delete document.documentElement.dataset.sbfxWorkspaceCollapsed;
   const toggleLabel = collapsed ? "Expand Figma export panel" : "Collapse Figma export panel";
   toggle.setAttribute("aria-expanded", String(!collapsed));
   toggle.setAttribute("aria-label", toggleLabel);
@@ -4748,6 +4847,7 @@ function renderOverlay() {
   } else if (status !== "copying" && progress) {
     progress.remove();
   }
+  renderExportAvailability();
   Object.keys(buttons).forEach((format) => {
     const entry = buttons[format];
     if (!entry) return;
@@ -4767,6 +4867,7 @@ function setOverlayStatus(status, summary) {
 }
 async function handleCopy(format) {
   if (!overlayState) return;
+  if (!renderExportAvailability()) return;
   const { context, options } = overlayState;
   const componentTitle = getExportComponentTitle(context.title, options);
   const { scope, warning } = resolveExportScope();
@@ -4858,6 +4959,7 @@ async function handleCopy(format) {
   }
 }
 function unmountOverlay() {
+  stopAvailabilityWatch();
   if (overlayRefs) {
     overlayRefs.aside.remove();
     overlayRefs = null;
@@ -4865,6 +4967,7 @@ function unmountOverlay() {
   if (overlayWorkspace?.root.isConnected) {
     delete overlayWorkspace.root.dataset.exportCollapsed;
   }
+  delete document.documentElement.dataset.sbfxWorkspaceCollapsed;
   overlayWorkspace?.release();
   overlayWorkspace = null;
   overlayState = null;
@@ -4872,10 +4975,7 @@ function unmountOverlay() {
 var noticeElement = null;
 var mountedNoticeKey = null;
 var dismissedNoticeKey = null;
-function getNoticeMessage(reason, options) {
-  if (reason === "not-story-view") {
-    return "Figma export overlay is available in Story view only. Open this entry as a story to export it.";
-  }
+function getNoticeMessage(options) {
   const prefixes = options.storyTitlePrefix === false ? [] : options.storyTitlePrefix;
   const prefixList = prefixes.length ? ` (${prefixes.join(", ")})` : "";
   return `This story is excluded by storyTitlePrefix${prefixList}. Add this story's top-level namespace to storyTitlePrefix, or set it to false to include all stories.`;
@@ -4913,7 +5013,7 @@ function syncFigmaExportNotice(context, options, reason) {
   title.textContent = "Figma export";
   const message = document.createElement("p");
   message.className = "sbfx-exporter-notice__message";
-  message.textContent = getNoticeMessage(reason, options);
+  message.textContent = getNoticeMessage(options);
   body.append(title, message);
   const dismiss = document.createElement("button");
   dismiss.type = "button";
@@ -4942,13 +5042,14 @@ function syncFigmaExportOverlay(context, options) {
     dismissedNoticeKey = null;
     return;
   }
-  if (!isStoryView || !includedStory) {
+  if (!isStoryView) {
     unmountOverlay();
-    syncFigmaExportNotice(
-      context,
-      resolvedOptions,
-      !isStoryView ? "not-story-view" : "excluded-story"
-    );
+    unmountNotice();
+    return;
+  }
+  if (!includedStory) {
+    unmountOverlay();
+    syncFigmaExportNotice(context, resolvedOptions, "excluded-story");
     return;
   }
   unmountNotice();
@@ -4969,6 +5070,29 @@ function syncFigmaExportOverlay(context, options) {
     overlayWorkspace.slot.append(overlayRefs.aside);
   }
   renderOverlay();
+  startAvailabilityWatch();
+  window.setTimeout(renderExportAvailability, 0);
+}
+
+// src/reviewRegistry.ts
+var registryKey = /* @__PURE__ */ Symbol.for("sbfx.review.registry");
+var activeRenderKey = /* @__PURE__ */ Symbol.for("sbfx.review.activeRender");
+function host() {
+  return globalThis;
+}
+function getFigmaReviewRegistration() {
+  const registration = host()[registryKey];
+  return typeof registration?.sync === "function" ? registration : void 0;
+}
+function runHostRender(storyFn) {
+  const previous = host()[activeRenderKey];
+  const token = {};
+  host()[activeRenderKey] = token;
+  try {
+    return storyFn();
+  } finally {
+    host()[activeRenderKey] = previous;
+  }
 }
 
 // src/preview.ts
@@ -4981,6 +5105,13 @@ function createFigmaExportDecorator(options) {
     return storyFn();
   };
 }
+function figmaExportHostDecorator(storyFn, context) {
+  const registration = getFigmaReviewRegistration();
+  if (!registration) return storyFn();
+  registration.sync(context);
+  return runHostRender(storyFn);
+}
+var decorators = [figmaExportHostDecorator];
 function createFigmaExportGlobalTypes(options) {
   return {
     [getFigmaExportGlobalName(options)]: {
@@ -4998,6 +5129,8 @@ export {
   createFigmaExportDecorator,
   createFigmaExportGlobalTypes,
   createFigmaExportInitialGlobals,
+  decorators,
+  figmaExportHostDecorator,
   getFigmaExportGlobalName
 };
 //# sourceMappingURL=preview.js.map

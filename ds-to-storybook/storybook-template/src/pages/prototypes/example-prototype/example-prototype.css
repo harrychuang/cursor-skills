@@ -29,6 +29,13 @@
   border-radius: var(--sbt-sys-shape-corner-none);
 }
 
+/* Defensive backstop: even if markup still renders the prototype chrome,
+   flow preview must show the bare route only. */
+.sbt-example-prototype--flow-preview .sbt-example-prototype__topbar,
+.sbt-example-prototype--flow-preview .sbt-example-prototype__tabs {
+  display: none;
+}
+
 .sbt-example-prototype__topbar {
   display: flex;
   align-items: center;
@@ -155,6 +162,7 @@
 .sbt-example-flow-export {
   --example-flow-edge-color: var(--sbt-sys-color-annotation-flow);
   --example-flow-edge-label-background: var(--sbt-ref-color-violet-50);
+  --example-flow-edge-label-color: var(--sbt-sys-color-on-primary);
 
   position: relative;
   inline-size: var(--example-flow-width);
@@ -203,24 +211,28 @@
 .sbt-example-flow-export__lines [data-flow-color="secondary"],
 .sbt-example-flow-export__edge-label[data-flow-color="secondary"] {
   --example-flow-edge-color: var(--sbt-sys-color-annotation-ratio);
-  --example-flow-edge-label-background: var(--example-flow-edge-color);
+  --example-flow-edge-label-background: var(--sbt-sys-color-surface-raised);
+  --example-flow-edge-label-color: var(--sbt-sys-color-on-surface-strong);
 }
 
 .sbt-example-flow-export__lines [data-flow-color="tertiary"],
 .sbt-example-flow-export__edge-label[data-flow-color="tertiary"] {
-  --example-flow-edge-color: var(--sbt-sys-color-chart-series-4);
-  --example-flow-edge-label-background: var(--example-flow-edge-color);
+  --example-flow-edge-color: var(--sbt-sys-color-annotation-tertiary);
+  --example-flow-edge-label-background: var(--sbt-sys-color-surface-raised);
+  --example-flow-edge-label-color: var(--sbt-sys-color-on-surface-strong);
 }
 
 .sbt-example-flow-export__lines [data-flow-color="quaternary"],
 .sbt-example-flow-export__edge-label[data-flow-color="quaternary"] {
   --example-flow-edge-color: var(--sbt-ref-color-blue-60);
-  --example-flow-edge-label-background: var(--example-flow-edge-color);
+  --example-flow-edge-label-background: var(--sbt-sys-color-surface-raised);
+  --example-flow-edge-label-color: var(--sbt-sys-color-on-surface-strong);
 }
 
 .sbt-example-flow-export__edge-label {
   --example-flow-edge-color: var(--sbt-sys-color-annotation-flow);
   --example-flow-edge-label-background: var(--sbt-ref-color-violet-50);
+  --example-flow-edge-label-color: var(--sbt-sys-color-on-primary);
 
   position: absolute;
   z-index: 4;
@@ -232,7 +244,7 @@
   inline-size: max-content;
   max-inline-size: none;
   padding: var(--sbt-sys-spacing-xxs) var(--sbt-sys-spacing-sm);
-  color: var(--sbt-sys-color-on-background);
+  color: var(--example-flow-edge-label-color);
   background: var(--example-flow-edge-label-background);
   border: var(--sbt-sys-size-control-border-width-strong) solid
     var(--example-flow-edge-color);

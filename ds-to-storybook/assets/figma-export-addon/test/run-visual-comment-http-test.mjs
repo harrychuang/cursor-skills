@@ -79,6 +79,7 @@ try {
   assert.equal(overview.activeSession.commentCount, 0);
   assert.deepEqual(overview.recentSessions, []);
   assert.equal(overview.reportUrl, `${apiPath}/reports`);
+  assert.equal(overview.activeProjectRelativeSessionPath.startsWith("design-system/"), true);
 
   const commentResponse = await post(`/sessions/${meetingId}/comments`, commentRequest("http-1"));
   assert.equal(commentResponse.status, 201);
@@ -90,6 +91,11 @@ try {
   assert.equal(countedOverview.activeSession.captureCount, 1);
   assert.equal(countedOverview.activeSession.commentCount, 1);
   assert.equal(countedOverview.comments[0].ordinal, 1);
+  assert.deepEqual(countedOverview.comments[0].state, {});
+  assert.equal(
+    countedOverview.activeProjectRelativeSessionPath,
+    `design-system/figma-export-review/sessions/${meetingId}`,
+  );
   assert.deepEqual(
     {
       width: countedOverview.comments[0].preview.width,
@@ -272,6 +278,109 @@ try {
     "an invalid point prevents a valid body from being partially written",
   );
 
+  // Kind: stored on create, corrected through the existing edit route.
+  assert.equal(beforeInvalidAtomic.kind, "visual-fix", "a request without kind is stored as visual-fix");
+  const trackingResponse = await post(`/sessions/${meetingId}/comments`, {
+    ...commentRequest("http-tracking"),
+    kind: "tracking",
+  });
+  assert.equal(trackingResponse.status, 201);
+  const trackingComment = await trackingResponse.json();
+  assert.equal(trackingComment.comment.kind, "tracking");
+  assert.equal(
+    (
+      await post(`/sessions/${meetingId}/comments`, {
+        ...commentRequest("http-bad-kind"),
+        kind: "analytics",
+      })
+    ).status,
+    400,
+    "an unknown kind is rejected on create",
+  );
+  assert.deepEqual(
+    (await (await fetch(`${base}?storyId=demo--story`)).json()).comments.map((entry) => entry.kind),
+    ["visual-fix", "tracking"],
+    "overview exposes every comment kind",
+  );
+  for (const query of ["", "?storyId=demo--story", "?storyId=demo--no-such-story"]) {
+    assert.deepEqual(
+      (await (await fetch(`${base}${query}`)).json()).activeTracking,
+      { open: 1, total: 1 },
+      "overview counts the active meeting's tracking comments across every Story",
+    );
+  }
+  const beforeKindEditMeeting = await (await fetch(`${base}/sessions/${meetingId}`)).json();
+  const kindEditResponse = await patch(
+    `/sessions/${meetingId}/comments/${comment.comment.id}`,
+    { kind: "tracking" },
+  );
+  assert.equal(kindEditResponse.status, 200);
+  const kindEdited = await kindEditResponse.json();
+  assert.deepEqual(
+    kindEdited.comment,
+    { ...beforeInvalidAtomic, kind: "tracking" },
+    "kind-only edit preserves evidence",
+  );
+  assert.deepEqual(
+    kindEdited.meeting.captures,
+    beforeKindEditMeeting.captures,
+    "kind-only edit preserves every capture and image asset record",
+  );
+  assert.deepEqual(
+    kindEdited.meeting.comments.find((entry) => entry.id === trackingComment.comment.id),
+    trackingComment.comment,
+    "kind-only edit does not change another comment",
+  );
+  const trackingBodyEdit = await patch(
+    `/sessions/${meetingId}/comments/${trackingComment.comment.id}`,
+    { body: "Send order_submit_click", pin: { xRatio: 0.5, yRatio: 0.5 } },
+  );
+  assert.equal(trackingBodyEdit.status, 200);
+  assert.equal(
+    (await trackingBodyEdit.json()).comment.kind,
+    "tracking",
+    "a body and point edit preserves a tracking kind",
+  );
+  const kindEditedReport = await (
+    await fetch(`${base}/reports/sessions/${meetingId}/index.html`)
+  ).text();
+  assert.equal(
+    (kindEditedReport.match(/data-comment-card data-comment-ref="[^"]*" data-comment-status="open" data-comment-kind="tracking"/g) ?? []).length,
+    2,
+    "the regenerated report shows the corrected kind on the card",
+  );
+  assert.match(kindEditedReport, /data-comment-kind-label>Tracking<\/span>/);
+  assert.match(kindEditedReport, /"kind":"tracking","ordinal":1/, "the regenerated context carries the corrected kind");
+  assert.match(kindEditedReport, /data-tracking-batch-copy>Copy tracking prompts<\/button>/);
+  for (const [invalidKindPatch, reason] of [
+    [{ body: "This must not be written", kind: "analytics" }, "invalid kind does not partially update"],
+    [{ resolved: true, kind: "visual-fix" }, "resolved cannot combine with kind"],
+    [{ kind: "visual-fix", unknown: true }, "unknown keys are rejected with kind"],
+  ]) {
+    assert.equal(
+      (await patch(`/sessions/${meetingId}/comments/${comment.comment.id}`, invalidKindPatch)).status,
+      400,
+      reason,
+    );
+    assert.deepEqual(
+      (
+        await (await fetch(`${base}/sessions/${meetingId}`)).json()
+      ).comments.find((entry) => entry.id === comment.comment.id),
+      kindEdited.comment,
+      reason,
+    );
+  }
+  const kindRestoreResponse = await patch(
+    `/sessions/${meetingId}/comments/${comment.comment.id}`,
+    { body: "Align the label and point", pin: { xRatio: 0.18, yRatio: 0.29 }, kind: "visual-fix" },
+  );
+  assert.equal(kindRestoreResponse.status, 200, "body, pin, and kind can be edited in one request");
+  assert.deepEqual((await kindRestoreResponse.json()).comment, beforeInvalidAtomic);
+  assert.equal(
+    (await del(`/sessions/${meetingId}/comments/${trackingComment.comment.id}`)).status,
+    200,
+  );
+
   const completeResponse = await patch(
     `/sessions/${meetingId}/comments/${comment.comment.id}`,
     { resolved: true },
@@ -385,6 +494,166 @@ try {
   const directEmptyReportResponse = await fetch(`${base}/reports/sessions/${meetingId}/index.html`);
   assert.equal(directEmptyReportResponse.status, 200, "direct empty session report remains readable");
   assert.match(await directEmptyReportResponse.text(), /This meeting has 0 captures and 0 comments\./);
+  // Screenshot URL follows the comment's meeting: a second store keeps the
+  // main flow's index expectations untouched.
+  const crossRoot = await mkdtemp(join(tmpdir(), "sbfx-comments-http-cross-"));
+  const crossStore = createVisualCommentStore({ cwd: crossRoot });
+  const crossHandler = createVisualCommentsHandler({ basePath: apiPath, store: crossStore });
+  const crossServer = http.createServer((request, response) => {
+    if (request.url?.startsWith(apiPath)) {
+      request.url = request.url.slice(apiPath.length) || "/";
+    }
+    crossHandler(request, response);
+  });
+  await new Promise((resolve) => crossServer.listen(0, "127.0.0.1", resolve));
+  try {
+    const crossOrigin = `http://127.0.0.1:${crossServer.address().port}`;
+    const crossBase = `${crossOrigin}${apiPath}`;
+    const crossPost = (path, body) =>
+      fetch(`${crossBase}${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const firstMeeting = (await (await crossPost("/sessions", { title: "Design review 7/29" })).json())
+      .meeting.session.id;
+    const closedComment = (await (await crossPost(
+      `/sessions/${firstMeeting}/comments`,
+      { ...commentRequest("cross-closed"), kind: "tracking" },
+    )).json()).comment;
+    assert.equal((await crossPost(`/sessions/${firstMeeting}/close`)).status, 200);
+    const secondMeeting = (await (await crossPost("/sessions", { title: "Design review 10/2" })).json())
+      .meeting.session.id;
+    assert.notEqual(secondMeeting, firstMeeting);
+    const activeComment = (await (await crossPost(
+      `/sessions/${secondMeeting}/comments`,
+      commentRequest("cross-active"),
+    )).json()).comment;
+
+    const storyOverview = await (await fetch(`${crossBase}?storyId=demo--story`)).json();
+    assert.deepEqual(
+      storyOverview.comments.map((entry) => [entry.id, entry.sessionId, entry.ordinal]),
+      [
+        [closedComment.id, firstMeeting, 1],
+        [activeComment.id, secondMeeting, 1],
+      ],
+      "the Story overview returns comments from the closed and the active meeting",
+    );
+    const closedImageUrl = storyOverview.comments[0].preview.imageUrl;
+    assert.match(
+      closedImageUrl,
+      new RegExp(`^${apiPath}/reports/sessions/${firstMeeting}/assets/[a-f0-9]{64}\\.png$`),
+      "a closed meeting's screenshot URL addresses that meeting",
+    );
+    assert.equal((await fetch(`${crossOrigin}${closedImageUrl}`)).status, 200);
+    assert.match(
+      storyOverview.comments[1].preview.imageUrl,
+      new RegExp(`^${apiPath}/reports/sessions/${secondMeeting}/assets/`),
+    );
+    assert.deepEqual(
+      storyOverview.meetings.map((meeting) => [meeting.id, meeting.active, meeting.storyCommentCount, meeting.reportUrl]),
+      [
+        [secondMeeting, true, 1, `${apiPath}/reports/sessions/${secondMeeting}/index.html`],
+        [firstMeeting, false, 1, `${apiPath}/reports/sessions/${firstMeeting}/index.html`],
+      ],
+      "each meeting row carries its own report URL",
+    );
+    for (const meeting of storyOverview.meetings) {
+      assert.equal((await fetch(`${crossOrigin}${meeting.reportUrl}`)).status, 200);
+    }
+    assert.deepEqual(storyOverview.meetings[1].tracking, { open: 1, total: 1 });
+
+    const unscopedOverview = await (await fetch(crossBase)).json();
+    assert.deepEqual(
+      unscopedOverview.comments.map((entry) => [entry.id, entry.sessionId]),
+      [[activeComment.id, secondMeeting]],
+      "without storyId only the active meeting's comments are returned",
+    );
+    assert.equal("meetings" in unscopedOverview, false);
+  } finally {
+    await new Promise((resolve) => crossServer.close(resolve));
+    await rm(crossRoot, { recursive: true, force: true });
+  }
+  // anchor and story.view travel through the HTTP API unchanged.
+  const anchorRoot = await mkdtemp(join(tmpdir(), "sbfx-comments-http-anchor-"));
+  const anchorStore = createVisualCommentStore({ cwd: anchorRoot });
+  const anchorHandler = createVisualCommentsHandler({ basePath: apiPath, store: anchorStore });
+  const anchorServer = http.createServer((request, response) => {
+    if (request.url?.startsWith(apiPath)) {
+      request.url = request.url.slice(apiPath.length) || "/";
+    }
+    anchorHandler(request, response);
+  });
+  await new Promise((resolve) => anchorServer.listen(0, "127.0.0.1", resolve));
+  const anchorBase = `http://127.0.0.1:${anchorServer.address().port}${apiPath}`;
+  try {
+    const started = await (
+      await fetch(`${anchorBase}/sessions`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ title: "Anchors" }),
+      })
+    ).json();
+    const anchorMeeting = started.meeting.session.id;
+    const anchor = {
+      type: "canvas",
+      x: 600,
+      y: 300,
+      nearby: [
+        { id: "route:intake", label: "Intake", dx: 600, dy: 300 },
+        { id: "route:review", label: "Review", dx: -360, dy: 300 },
+      ],
+    };
+    const anchored = {
+      ...commentRequest("http-anchor-1"),
+      story: { id: "demo--story", title: "Demo", name: "Story", view: "ui-flow" },
+      anchor,
+    };
+    const createdAnchor = await fetch(`${anchorBase}/sessions/${anchorMeeting}/comments`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(anchored),
+    });
+    assert.equal(createdAnchor.status, 201);
+    assert.deepEqual((await createdAnchor.json()).comment.anchor, anchor, "the create response carries the anchor");
+    const anchorOverview = await (await fetch(`${anchorBase}?storyId=demo--story`)).json();
+    assert.deepEqual(
+      anchorOverview.comments.map((entry) => [entry.view, entry.anchor]),
+      [["ui-flow", anchor]],
+      "the overview returns the comment's view and anchor",
+    );
+    const badAnchor = await fetch(`${anchorBase}/sessions/${anchorMeeting}/comments`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...commentRequest("http-anchor-2"), anchor: { type: "path", id: "edge:a->b", t: 2 } }),
+    });
+    assert.equal(badAnchor.status, 400, "an invalid anchor is a validation error");
+
+    // Moves and restores travel through PATCH; the overview carries movedAt.
+    const createdComment = (await (await fetch(`${anchorBase}?storyId=demo--story`)).json()).comments[0];
+    const patchComment = (body) =>
+      fetch(`${anchorBase}/sessions/${anchorMeeting}/comments/${createdComment.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const moved = await patchComment({ anchor: { type: "path", id: "edge:intake->review", t: 0.5 } });
+    assert.equal(moved.status, 200, "a move PATCH succeeds");
+    const movedBody = await moved.json();
+    assert.deepEqual(movedBody.comment.anchor, { type: "path", id: "edge:intake->review", t: 0.5 }, "the move response carries the new anchor");
+    assert.equal(typeof movedBody.comment.movedAt, "string", "the move response carries movedAt");
+    const movedOverview = await (await fetch(`${anchorBase}?storyId=demo--story`)).json();
+    assert.equal(movedOverview.comments[0].movedAt, movedBody.comment.movedAt, "the overview carries movedAt");
+    const restoredResponse = await patchComment({ anchor, pin: createdComment.pin, movedAt: null });
+    assert.equal(restoredResponse.status, 200, "a restore PATCH succeeds");
+    const restoredOverview = await (await fetch(`${anchorBase}?storyId=demo--story`)).json();
+    assert.deepEqual(restoredOverview.comments[0].anchor, anchor, "the restore puts back the anchor");
+    assert.equal(restoredOverview.comments[0].movedAt, undefined, "the restore removes movedAt");
+    assert.equal((await patchComment({ anchor: null })).status, 400, "anchor null outside a restore is a validation error");
+  } finally {
+    await new Promise((resolve) => anchorServer.close(resolve));
+    await rm(anchorRoot, { recursive: true, force: true });
+  }
   console.log("visual comment HTTP checks passed");
 } finally {
   await new Promise((resolve) => server.close(resolve));

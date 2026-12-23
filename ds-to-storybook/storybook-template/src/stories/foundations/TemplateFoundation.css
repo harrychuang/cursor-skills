@@ -1,5 +1,6 @@
 .sbt-foundation {
   display: grid;
+  align-content: start;
   gap: var(--sbt-sys-spacing-container-xl);
   min-block-size: 100vh;
   padding: var(--sbt-sys-spacing-container-xl);

@@ -23,7 +23,18 @@ Use this priority:
 6. Tooling configs for the builder/bundler, styling, testing, and TypeScript/JavaScript.
 7. An explicit user answer when evidence is absent, ambiguous, or conflicting.
 
-An explicit user/handoff choice outranks inference. Repo evidence must come from the selected target root; a clearer sibling app does not decide another package's stack. Treat generated artifacts and stale build output as supporting evidence only.
+An explicit user/handoff choice outranks inference. Repo evidence must come from the selected target root; a clearer sibling app does not decide another package's stack. Do not migrate merely to gain bundled tooling. Treat generated artifacts and stale build output as supporting evidence only.
+
+Look for the local implementation pattern in:
+
+- **Workspace/app roots:** workspace manifests, package boundaries, route/runtime configs, lockfiles, and architecture docs that identify the actual implementation target.
+- **Runtime:** framework, meta-framework, rendering mode, language, package manager, bundler/builder, and framework-specific plugins.
+- **Storybook config:** `.storybook/`, `*.stories.*`, `*.mdx`, docs pages, decorators, preview styles.
+- **Components:** `src/components/`, `components/`, `src/ui/`, `src/design-system/`, `packages/ui/`, or existing exports.
+- **Pages and composed screens:** `src/pages/`, `pages/`, `src/screens/`, route modules, or existing composed view folders.
+- **Tokens and themes:** CSS variables, token CSS imports, Tailwind config, theme objects, Sass variables, style dictionaries, or package-level token builds.
+- **Accessibility and tests:** existing interaction tests, visual tests, a11y addons, Playwright, Vitest, Jest, Testing Library.
+- **i18n:** locale files or message catalogs when stories or components need visible text.
 
 ## 2. Ask Versus Infer Gate
 

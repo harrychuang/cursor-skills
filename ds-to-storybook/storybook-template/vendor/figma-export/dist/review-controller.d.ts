@@ -1,4 +1,4 @@
-import { V as VisualCommentPin, b as beginVisualCommentCapture, a as VisualCommentCaptureController } from './visualComment-DawOAq7P.js';
+import { V as VisualCommentKind, a as VisualCommentPin, b as VisualCommentAnchor, c as beginVisualCommentCapture, d as VisualCommentCaptureController } from './visualComment-DFPXUtKq.js';
 
 type FigmaReviewStatus = "not-started" | "exported" | "imported" | "needs-fix" | "approved";
 type FigmaReviewEntry = {
@@ -20,13 +20,21 @@ type VisualCommentOverview = {
         captureCount: number;
         commentCount: number;
     } | null;
+    activeProjectRelativeSessionPath?: string | null;
     activeReportUrl: string | null;
+    activeTracking?: {
+        open: number;
+        total: number;
+    };
     comments: Array<{
         id: string;
+        sessionId: string;
         authorName: string;
         body: string;
         createdAt: string;
+        kind?: VisualCommentKind;
         ordinal: number;
+        pin?: VisualCommentPin;
         preview: {
             imageUrl: string;
             width: number;
@@ -34,6 +42,28 @@ type VisualCommentOverview = {
             pin: VisualCommentPin;
         } | null;
         resolvedAt?: string | null;
+        state?: {
+            routeId?: string;
+            stateId?: string;
+        };
+        view?: string;
+        anchor?: VisualCommentAnchor;
+        movedAt?: string;
+    }>;
+    meetings?: Array<{
+        id: string;
+        title: string;
+        startedAt: string;
+        closedAt: string | null;
+        active: boolean;
+        commentCount: number;
+        storyCommentCount: number;
+        tracking: {
+            open: number;
+            total: number;
+        };
+        projectRelativeSessionPath: string | null;
+        reportUrl: string;
     }>;
     recentSessions: Array<{
         id: string;
@@ -44,6 +74,41 @@ type VisualCommentOverview = {
         commentCount: number;
     }>;
     reportUrl: string;
+};
+type VisualCommentMeeting = {
+    captures: Record<string, {
+        capturedAt: string;
+        image: {
+            mimeType: string;
+            path: string;
+        };
+        story: {
+            id: string;
+            name: string;
+            prototypeId?: string;
+            routeId?: string;
+            stateId?: string;
+            title: string;
+            url?: string;
+            view?: string;
+        };
+        viewport: {
+            devicePixelRatio: number;
+            height: number;
+            width: number;
+        };
+    }>;
+    comments: Array<{
+        body: string;
+        captureId: string;
+        createdAt: string;
+        id: string;
+        kind?: VisualCommentKind;
+        pin: VisualCommentPin;
+        anchor?: VisualCommentAnchor;
+        movedAt?: string;
+        resolvedAt?: string | null;
+    }>;
 };
 type FetchLike = typeof fetch;
 declare function createReviewStatusController({ apiPath, fetcher, }: {
@@ -64,6 +129,8 @@ declare function createVisualCommentsController({ apiPath, fetcher, }: {
         error?: string;
         reportStale?: boolean;
     }>;
+    ensureMeeting(title: string): Promise<string>;
+    getMeeting(sessionId: string): Promise<VisualCommentMeeting>;
     getOverview(storyId: string): Promise<VisualCommentOverview>;
     patch(path: string, body: unknown): Promise<{
         error?: string;
@@ -76,4 +143,4 @@ declare function createVisualCommentsController({ apiPath, fetcher, }: {
     resolveTarget(selector?: string): HTMLElement | null;
 };
 
-export { type FigmaReviewEntry, type FigmaReviewStatus, type VisualCommentOverview, createReviewStatusController, createVisualCommentsController };
+export { type FigmaReviewEntry, type FigmaReviewStatus, type VisualCommentMeeting, type VisualCommentOverview, createReviewStatusController, createVisualCommentsController };

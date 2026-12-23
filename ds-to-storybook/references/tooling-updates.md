@@ -21,7 +21,7 @@ Run these in order when helping a developer catch up to the latest tools:
 1. **Machine.** In the skills repo checkout: `git pull`, then refresh the installed skill copy:
 
    ```sh
-   node design-system-to-storybook/scripts/install_agent_skill.mjs --agent claude --scope user --force
+   node ds-to-storybook/scripts/install_agent_skill.mjs --agent claude --scope user --force
    ```
 
    Use the matching `--agent` value when the developer also uses Codex or Cursor. After this step the machine has the newest addon asset, importer runtime, and installers.
@@ -94,7 +94,7 @@ When shipping a new tool version through this skill:
 2. Bump that tool's `package.json` version — installers and stamps key off it; never ship changed `dist/` or runtime output without a bump.
 3. Rebuild: `npm run build` in the tool directory (the addon injects its version via tsup; the importer's `prebuild` stamps `code.ts` and `ui.html`).
 4. Run the addon's package, renderer-neutral, React/Vue fixture/parity, plugin-code, and visual-comment tests (`test/run-*.mjs`), or the importer's `test/verify-*.cjs` checks.
-5. Sync the addon into `storybook-template/vendor/figma-export/` and `storybook-template/.storybook/vendor/figma-export-addon/`, then run `node design-system-to-storybook/scripts/check_figma_export_addon_mirrors.mjs`; sync the importer into `storybook-template/figma/storybook-code-to-design/` (`manifest.json`, built `code.js`, `ui.html`, `README.md`).
+5. Sync the addon into `storybook-template/vendor/figma-export/` and `storybook-template/.storybook/vendor/figma-export-addon/`, then run `node ds-to-storybook/scripts/check_figma_export_addon_mirrors.mjs`; sync the importer into `storybook-template/figma/storybook-code-to-design/` (`manifest.json`, built `code.js`, `ui.html`, `README.md`).
 6. Commit and push the skills repo, then follow the update journey above on each machine.
 
 If the company later gains Figma Organization private publishing, the importer's distribution can move there: publish the plugin to the organization, replace the central-manifest instructions with the organization install page, and keep everything else (version stamping, gates, addon flow) unchanged.

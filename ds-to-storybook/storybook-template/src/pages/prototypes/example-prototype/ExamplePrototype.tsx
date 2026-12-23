@@ -23,6 +23,31 @@ function getRouteFromLocation(): ExamplePrototypeRouteId | null {
     : null;
 }
 
+function getFlowPreviewFromLocation() {
+  if (typeof window === "undefined") {
+    return false;
+  }
+
+  return (
+    new URLSearchParams(window.location.search).get("prototypeFlowPreview") ===
+    "true"
+  );
+}
+
+// UI Flow interact mode: with prototypeRoute, the preview starts on that
+// route and in-preview navigation may leave it.
+function getInteractivePreviewFromLocation() {
+  if (typeof window === "undefined") {
+    return false;
+  }
+
+  return (
+    new URLSearchParams(window.location.search).get(
+      "prototypeFlowInteractive",
+    ) === "true"
+  );
+}
+
 function getRouteTitle(routeId: ExamplePrototypeRouteId) {
   return (
     examplePrototypeRoutes.find((route) => route.id === routeId)?.title ??
@@ -35,10 +60,14 @@ export function ExamplePrototype({
   isFlowPreview = false,
 }: ExamplePrototypeProps) {
   const previewRoute = getRouteFromLocation();
+  const isInteractivePreview =
+    Boolean(previewRoute) && getInteractivePreviewFromLocation();
   const [routeId, setRouteId] = useState<ExamplePrototypeRouteId>(
     previewRoute ?? initialRouteId,
   );
-  const visibleRoute = previewRoute ?? routeId;
+  const visibleRoute = isInteractivePreview
+    ? routeId
+    : (previewRoute ?? routeId);
   const routeTitle = getRouteTitle(visibleRoute);
   const statusLabel = useMemo(() => {
     if (visibleRoute === "handoff") return "Approved";
@@ -46,8 +75,10 @@ export function ExamplePrototype({
     return "Draft";
   }, [visibleRoute]);
 
+  const isEmbeddedFlowPreview = isFlowPreview || getFlowPreviewFromLocation();
+
   const goTo = (nextRoute: ExamplePrototypeRouteId) => {
-    if (!previewRoute) {
+    if (!previewRoute || isInteractivePreview) {
       setRouteId(nextRoute);
     }
   };
@@ -56,37 +87,45 @@ export function ExamplePrototype({
     <main
       className={[
         "sbt-example-prototype",
-        isFlowPreview ? "sbt-example-prototype--flow-preview" : "",
+        isEmbeddedFlowPreview ? "sbt-example-prototype--flow-preview" : "",
       ]
         .filter(Boolean)
         .join(" ")}
       data-prototype-root="true"
       data-route={visibleRoute}
+      data-prototype-interactive={isInteractivePreview ? "true" : undefined}
     >
       <section
         className="sbt-example-prototype__shell"
         data-prototype-route-preview="true"
       >
-        <header className="sbt-example-prototype__topbar">
-          <div>
-            <p>{examplePrototypeRequest.id}</p>
-            <h1>{routeTitle}</h1>
-          </div>
-          <span>{statusLabel}</span>
-        </header>
+        {/* Prototype chrome (topbar + route tabs) is review tooling, not
+            product UI — flow preview must render the bare route so UI Flow
+            cards and iframe previews match the real page. */}
+        {!isEmbeddedFlowPreview && (
+          <>
+            <header className="sbt-example-prototype__topbar">
+              <div>
+                <p>{examplePrototypeRequest.id}</p>
+                <h1>{routeTitle}</h1>
+              </div>
+              <span>{statusLabel}</span>
+            </header>
 
-        <nav className="sbt-example-prototype__tabs" aria-label="Prototype routes">
-          {examplePrototypeRoutes.map((route) => (
-            <button
-              aria-current={visibleRoute === route.id ? "page" : undefined}
-              key={route.id}
-              onClick={() => goTo(route.id)}
-              type="button"
-            >
-              {route.title}
-            </button>
-          ))}
-        </nav>
+            <nav className="sbt-example-prototype__tabs" aria-label="Prototype routes">
+              {examplePrototypeRoutes.map((route) => (
+                <button
+                  aria-current={visibleRoute === route.id ? "page" : undefined}
+                  key={route.id}
+                  onClick={() => goTo(route.id)}
+                  type="button"
+                >
+                  {route.title}
+                </button>
+              ))}
+            </nav>
+          </>
+        )}
 
         <section className="sbt-example-prototype__body">
           {visibleRoute === "intake" ? (

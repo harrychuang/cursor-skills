@@ -154,7 +154,7 @@ function runTemplateContract() {
   const trace = runJson("trace_sources.mjs", [packageRoot]);
   assertTrace(trace, "plain English headings");
 
-  const traceMarkdown = run("trace_sources.mjs", [packageRoot, "--write"]);
+  const traceMarkdown = run("trace_sources.mjs", [packageRoot, "--write", "--full"]);
   for (const heading of SECTION_HEADINGS) {
     assert.ok(traceMarkdown.includes(`\n${heading}\n`), `trace output must keep section title "${heading}"`);
   }

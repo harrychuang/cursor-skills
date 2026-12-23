@@ -1,0 +1,1504 @@
+/*
+ * Prototype Inspector UI Flow canvas styles.
+ *
+ * flow-canvas.js loads this file after prototype-inspector.css. It belongs to
+ * the UI Flow module set, which install_prototype_inspector.mjs --ui-flow-only
+ * replaces in projects that customized the rest of the inspector, so every
+ * rule here targets .prototype-inspector--flow or a prototype-inspector__flow-*
+ * class (scripts/flow_css_rules.mjs decides) and reads only --pi-* tokens,
+ * --prototype-flow-* properties and the figma-export addon's
+ * --sbfx-workspace-reserved-* insets. Inspector rules for the other modes stay
+ * in prototype-inspector.css.
+ */
+.prototype-inspector--flow {
+  position: relative;
+  box-sizing: border-box;
+  block-size: 100vh;
+  overflow: hidden;
+  padding: var(--pi-sys-spacing-none);
+}
+
+/* prototype-inspector.css gives every mode a gutter on narrow screens, and
+   the UI Flow root kept it while both lived in one file. The canvas layers are
+   absolutely positioned against the padding box, so it changes nothing on
+   screen; it stays so the root's computed style matches the shared rule. */
+@media (max-width: 700px) {
+  .prototype-inspector--flow {
+    padding: var(--pi-sys-spacing-screen-gutter);
+  }
+}
+
+/* Text only screen readers announce (the zoom percentage's name, the snapshot
+   update badge). Same declarations as the shared rule in
+   prototype-inspector.css, repeated for the UI Flow so the canvas does not
+   depend on a customized project keeping that rule. */
+.prototype-inspector--flow .prototype-inspector__visually-hidden {
+  position: absolute;
+  inline-size: var(--pi-sys-spacing-hairline);
+  block-size: var(--pi-sys-spacing-hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* UI Flow canvas: the viewport clips a camera-transformed world layer and an
+   untransformed screen-space overlay; controls and dialogs sit in their own
+   layers above both and never move with the camera. */
+.prototype-inspector__flow-viewport {
+  position: absolute;
+  inset: var(--pi-sys-spacing-none);
+  overflow: clip;
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  isolation: isolate;
+  background: var(--pi-sys-color-background);
+}
+
+.prototype-inspector__flow-world {
+  position: absolute;
+  inset-block-start: var(--pi-sys-spacing-none);
+  inset-inline-start: var(--pi-sys-spacing-none);
+  z-index: 1;
+  transform-origin: 0 0;
+}
+
+.prototype-inspector__flow-world[data-camera-moving] {
+  will-change: transform;
+}
+
+.prototype-inspector__flow-overlay {
+  position: absolute;
+  inset: var(--pi-sys-spacing-none);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Opening waits briefly for the cached snapshots, so frames first appear at
+   their cached sizes instead of jumping from the declared ones. */
+.prototype-inspector--flow[data-snapshot-preload="pending"] .prototype-inspector__flow-world,
+.prototype-inspector--flow[data-snapshot-preload="pending"] .prototype-inspector__flow-overlay {
+  visibility: hidden;
+}
+
+.prototype-inspector__flow-control-layer {
+  position: absolute;
+  inset: var(--pi-sys-spacing-none);
+  z-index: 20;
+  pointer-events: none;
+}
+
+.prototype-inspector__flow-dialog-layer {
+  position: absolute;
+  inset: var(--pi-sys-spacing-none);
+  z-index: 30;
+  pointer-events: none;
+}
+
+/* The journey list is a column at the left edge of the UI Flow tab: the
+   canvas viewport and the control layer (zoom group, layout group, notice)
+   start at its right edge, also where the figma-export UI moves the groups to
+   the left. */
+.prototype-inspector__flow-viewport,
+.prototype-inspector__flow-control-layer {
+  inset-inline-start: var(--prototype-flow-journey-list-width, var(--pi-sys-spacing-none));
+}
+
+.prototype-inspector__flow-journeys {
+  position: absolute;
+  inset-block: var(--pi-sys-spacing-none);
+  inset-inline-start: var(--pi-sys-spacing-none);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  inline-size: var(--prototype-flow-journey-list-width);
+  color: var(--pi-sys-color-on-surface-strong);
+  background: var(--pi-sys-color-surface);
+  border-inline-end: var(--pi-sys-spacing-hairline) solid var(--pi-sys-color-outline-low);
+  font-size: var(--pi-sys-typescale-caption-sm-size);
+  line-height: var(--pi-sys-typescale-caption-sm-line-height);
+}
+
+.prototype-inspector__flow-journeys-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pi-sys-spacing-xs);
+  padding: var(--pi-sys-spacing-xs);
+  border-block-end: var(--pi-sys-spacing-hairline) solid var(--pi-sys-color-outline-low);
+}
+
+.prototype-inspector--flow[data-journey-list="collapsed"] .prototype-inspector__flow-journeys-header {
+  justify-content: center;
+  padding-inline: var(--pi-sys-spacing-none);
+  border-block-end: none;
+}
+
+.prototype-inspector__flow-journeys-header h2 {
+  margin: var(--pi-sys-spacing-none);
+  font-size: var(--pi-sys-typescale-body-sm-size);
+  font-weight: var(--pi-sys-weight-semibold);
+  line-height: var(--pi-sys-typescale-body-sm-line-height);
+}
+
+.prototype-inspector__flow-journeys-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--pi-sys-size-control-height-sm);
+  block-size: var(--pi-sys-size-control-height-sm);
+  padding: var(--pi-sys-spacing-none);
+  color: var(--pi-sys-color-on-surface-strong);
+  background: var(--pi-sys-color-surface);
+  border: var(--pi-sys-spacing-hairline) solid var(--pi-sys-color-outline-low);
+  border-radius: var(--pi-sys-shape-corner-pill);
+  cursor: pointer;
+  font-size: var(--pi-sys-typescale-body-sm-size);
+  line-height: var(--pi-sys-typescale-body-sm-line-height);
+}
+
+/* Every grid in the list has one column that may shrink below its content,
+   so long titles truncate instead of widening the list. */
+.prototype-inspector__flow-journeys-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 1 auto;
+  align-content: start;
+  gap: var(--pi-sys-spacing-md);
+  min-block-size: var(--pi-sys-spacing-none);
+  padding: var(--pi-sys-spacing-xs);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.prototype-inspector__flow-journeys ul,
+.prototype-inspector__flow-journeys ol {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pi-sys-spacing-xxs);
+  margin: var(--pi-sys-spacing-none);
+  padding: var(--pi-sys-spacing-none);
+  list-style: none;
+}
+
+.prototype-inspector__flow-journey {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pi-sys-spacing-xs);
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: var(--pi-sys-spacing-xs);
+  color: var(--pi-sys-color-on-surface-strong);
+  background: var(--pi-sys-color-transparent);
+  border: var(--pi-sys-spacing-hairline) solid var(--pi-sys-color-transparent);
+  border-radius: var(--pi-sys-shape-corner-xs);
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+}
+
+.prototype-inspector__flow-journey:hover {
+  background: var(--pi-sys-color-background);
+}
+
+.prototype-inspector__flow-journey[aria-pressed="true"] {
+  color: var(--pi-sys-color-on-primary-container);
+  background: var(--pi-sys-color-primary-container);
+  border-color: var(--pi-sys-color-primary);
+}
+
+.prototype-inspector__flow-journey:focus-visible,
+.prototype-inspector__flow-journeys-toggle:focus-visible {
+  outline: var(--pi-sys-size-control-border-width-strong) solid var(--pi-sys-color-primary);
+  outline-offset: var(--pi-sys-spacing-hairline);
+}
+
+.prototype-inspector__flow-journey-title {
+  min-inline-size: var(--pi-sys-spacing-none);
+  overflow: hidden;
+  font-size: var(--pi-sys-typescale-body-sm-size);
+  font-weight: var(--pi-sys-weight-semibold);
+  line-height: var(--pi-sys-typescale-body-sm-line-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prototype-inspector__flow-journey-count {
+  flex: none;
+  color: var(--pi-sys-color-on-surface-subtle);
+}
+
+.prototype-inspector__flow-journey[aria-pressed="true"] .prototype-inspector__flow-journey-count {
+  color: inherit;
+}
+
+.prototype-inspector__flow-journeys .prototype-inspector__flow-journey-steps {
+  gap: var(--pi-sys-spacing-xs);
+  margin-block-start: var(--pi-sys-spacing-xxs);
+  padding: var(--pi-sys-spacing-xxs) var(--pi-sys-spacing-xs) var(--pi-sys-spacing-xxs) var(--pi-sys-spacing-md);
+  border-inline-start: var(--pi-sys-size-control-border-width-strong) solid var(--pi-sys-color-primary);
+}
+
+.prototype-inspector__flow-journey-steps li {
+  display: grid;
+  gap: var(--pi-sys-spacing-xxs);
+  overflow-wrap: anywhere;
+}
+
+.prototype-inspector__flow-journey-step-edge {
+  color: var(--pi-sys-color-on-surface-subtle);
+}
+
+.prototype-inspector__flow-journey-step-loop {
+  color: var(--pi-sys-color-primary);
+  font-weight: var(--pi-sys-weight-semibold);
+}
+
+.prototype-inspector__flow-journeys-derived,
+.prototype-inspector__flow-journeys-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pi-sys-spacing-xxs);
+}
+
+.prototype-inspector__flow-journeys-derived {
+  gap: var(--pi-sys-spacing-xs);
+}
+
+.prototype-inspector__flow-journeys-derived h3,
+.prototype-inspector__flow-journeys-group h4,
+.prototype-inspector__flow-journeys-note {
+  margin: var(--pi-sys-spacing-none);
+  padding-inline: var(--pi-sys-spacing-xs);
+  color: var(--pi-sys-color-on-surface-subtle);
+  font-size: var(--pi-sys-typescale-caption-sm-size);
+  line-height: var(--pi-sys-typescale-caption-sm-line-height);
+}
+
+.prototype-inspector__flow-journeys-derived h3,
+.prototype-inspector__flow-journeys-group h4 {
+  font-weight: var(--pi-sys-weight-semibold);
+}
+
+.prototype-inspector__flow-journeys-group h4 {
+  overflow: hidden;
+  color: var(--pi-sys-color-on-surface-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A journey view is read-only: the notice sits centred at the top of the
+   canvas, between the zoom group and the comments toggle. */
+.prototype-inspector__flow-journey-notice {
+  position: absolute;
+  inset-block-start: var(--pi-sys-spacing-container-xl);
+  inset-inline: var(--pi-sys-spacing-none);
+  inline-size: max-content;
+  max-inline-size: calc(100% - var(--pi-ref-size-520));
+  margin: var(--pi-sys-spacing-none) auto;
+  padding: var(--pi-sys-spacing-xxs) var(--pi-sys-spacing-sm);
+  overflow: hidden;
+  color: var(--pi-sys-color-on-surface-strong);
+  background: var(--pi-sys-color-surface-raised);
+  border: var(--pi-sys-spacing-hairline) solid var(--pi-sys-color-outline);
+  border-radius: var(--pi-sys-shape-corner-pill);
+  font-size: var(--pi-sys-typescale-caption-sm-size);
+  font-weight: var(--pi-sys-weight-semibold);
+  line-height: var(--pi-sys-typescale-caption-sm-line-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prototype-inspector__flow-controls {
+  position: absolute;
+  inset-block-start: var(--pi-sys-spacing-container-xl);
+  inset-inline-end: var(--pi-sys-spacing-container-xl);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pi-sys-spacing-xs);
+  max-inline-size: calc(100% - var(--pi-sys-spacing-container-xl) * 2);
+  padding: var(--pi-sys-spacing-xs);
+  pointer-events: auto;
+  color: var(--pi-sys-color-on-surface-strong);
+  background: var(--pi-sys-color-surface-raised);
+  border: var(--pi-sys-spacing-hairline) solid var(--pi-sys-color-outline);
+  border-radius: var(--pi-sys-shape-corner-pill);
+  box-shadow: var(--pi-sys-shadow-raised-surface);
+}
+
+.prototype-inspector__flow-controls--zoom {
+  box-sizing: border-box;
+  padding: var(--pi-sys-spacing-xxs);
+  border-radius: var(--pi-sys-shape-corner-pill);
+}
+
+/* While the figma-export UI is present it keeps fixed controls on the right
+   edge: the comments panel or its toggle in the top-right corner and the
+   workspace dock (or its collapsed toggle) in the bottom-right corner. The zoom
+   and layout groups move to the left edge of the viewport so neither is
+   covered. */
+html[data-sbfx-comments-open="true"] .prototype-inspector__flow-controls--zoom,
+html[data-sbfx-workspace-open="true"] .prototype-inspector__flow-controls--zoom,
+html[data-sbfx-workspace-open="true"] .prototype-inspector__flow-controls--layout {
+  inset-inline-start: var(--pi-sys-spacing-container-xl);
+  inset-inline-end: auto;
+}
+
+html[data-sbfx-workspace-open="true"] .prototype-inspector__flow-controls--layout {
+  justify-content: flex-start;
+}
+
+/* With the zoom group on the left, its menu opens left-aligned and scrolls
+   within the height below the group (above an expanded bottom dock). */
+html[data-sbfx-comments-open="true"] .prototype-inspector__flow-zoom-menu,
+html[data-sbfx-workspace-open="true"] .prototype-inspector__flow-zoom-menu {
+  inset-inline-start: var(--pi-sys-spacing-none);
+  inset-inline-end: auto;
+  max-block-size: calc(
+    100vh - var(--pi-sys-spacing-container-xl) * 2 - var(--pi-sys-size-control-height-sm) -
+      var(--pi-sys-spacing-xxs) * 2 - var(--pi-sys-spacing-xs)
+  );
+  overflow-y: auto;
+}
+
+html[data-sbfx-workspace-open="true"][data-sbfx-workspace-orientation="bottom"]:has(.sbfx-workspace:not([data-export-collapsed="true"])) .prototype-inspector__flow-zoom-menu {
+  max-block-size: calc(
+    100vh - var(--sbfx-workspace-reserved-block-size, min(38vh, 340px)) - var(--pi-sys-spacing-container-xl) * 2 -
+      var(--pi-sys-size-control-height-sm) - var(--pi-sys-spacing-xxs) * 2 - var(--pi-sys-spacing-xs)
+  );
+}
+
+/* The figma-export workspace dock floats over the canvas: the canvas pans, so
+   it keeps the full preview size (the addon leaves a #storybook-root that holds
+   a declared canvas unnarrowed too). While the dock is expanded, the layout
+   group stays clear of it: beside a side dock it wraps within the width the
+   dock leaves, and above a bottom dock it sits over the dock's reserved height.
+   A collapsed dock shrinks to a small toggle while html keeps
+   data-sbfx-workspace-open, so neither applies then. */
+html[data-sbfx-workspace-open="true"][data-sbfx-workspace-orientation="side"]:has(.sbfx-workspace:not([data-export-collapsed="true"])) .prototype-inspector__flow-controls--layout {
+  box-sizing: border-box;
+  max-inline-size: calc(100% - var(--sbfx-workspace-reserved-inline-size, min(344px, 100vw)) - var(--pi-sys-spacing-container-xl) * 2);
+}
+
+html[data-sbfx-workspace-open="true"][data-sbfx-workspace-orientation="bottom"]:has(.sbfx-workspace:not([data-export-collapsed="true"])) .prototype-inspector__flow-controls--layout {
+  inset-block-end: calc(var(--sbfx-workspace-reserved-block-size, min(38vh, 340px)) + var(--pi-sys-spacing-xs));
+}
+
+.prototype-inspector__flow-zoom-menu {
+  position: absolute;
+  inset-block-start: calc(100% + var(--pi-sys-spacing-xs));
+  inset-inline-end: var(--pi-sys-spacing-none);
+  display: grid;
+  gap: var(--pi-sys-spacing-xxs);
+  box-sizing: border-box;
+  inline-size: max-content;
+  min-inline-size: var(--pi-ref-size-176);
+  padding: var(--pi-sys-spacing-xs);
+  color: var(--pi-sys-color-on-surface-strong);
+  background: var(--pi-sys-color-surface-raised);
+  border: var(--pi-sys-spacing-hairline) solid var(--pi-sys-color-outline);
+  border-radius: var(--pi-sys-shape-corner-md);
+  box-shadow: var(--pi-sys-shadow-raised-surface);
+  font-size: var(--pi-sys-typescale-caption-sm-size);
+  line-height: var(--pi-sys-typescale-caption-sm-line-height);
+}
+
+.prototype-inspector__flow-zoom-menu[hidden] {
+  display: none;
+}
+
+.prototype-inspector__flow-controls .prototype-inspector__flow-zoom-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pi-sys-spacing-md);
+  padding: var(--pi-sys-spacing-xxs) var(--pi-sys-spacing-xs);
+  color: var(--pi-sys-color-on-surface-strong);
+  background: var(--pi-sys-color-transparent);
+  border-color: var(--pi-sys-color-transparent);
+  border-radius: var(--pi-sys-shape-corner-xs);
+  text-align: start;
+}
+
+.prototype-inspector__flow-zoom-menu-item kbd {
+  color: var(--pi-sys-color-on-surface-subtle);
+  font: inherit;
+}
+
+.prototype-inspector__flow-zoom-menu-help {
+  display: grid;
+  gap: var(--pi-sys-spacing-xxs);
+  margin: var(--pi-sys-spacing-none);
+  padding: var(--pi-sys-spacing-xs) var(--pi-sys-spacing-xs) var(--pi-sys-spacing-none);
+  border-block-start: var(--pi-sys-spacing-hairline) solid var(--pi-sys-color-outline-low);
+}
+
+.prototype-inspector__flow-zoom-menu-help div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--pi-sys-spacing-md);
+}
+
+.prototype-inspector__flow-zoom-menu-help dt,
+.prototype-inspector__flow-zoom-menu-help dd {
+  margin: var(--pi-sys-spacing-none);
+}
+
+.prototype-inspector__flow-zoom-menu-help dd {
+  color: var(--pi-sys-color-on-surface-subtle);
+}
+
+.prototype-inspector__flow-controls--layout {
+  inset-block-start: auto;
+  inset-block-end: var(--pi-sys-spacing-container-xl);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  border-radius: var(--pi-sys-shape-corner-pill);
+}
+
+.prototype-inspector__flow-viewport[data-pan-mode="true"] {
+  cursor: grab;
+}
+
+.prototype-inspector__flow-viewport[data-panning="true"] {
+  cursor: grabbing;
+}
+
+.prototype-inspector__flow-viewport[data-pan-mode="true"]
+  .prototype-inspector__flow-frame-preview,
+.prototype-inspector__flow-viewport[data-pan-mode="true"]
+  .prototype-inspector__flow-node {
+  cursor: grab;
+}
+
+.prototype-inspector__flow-viewport[data-panning="true"]
+  .prototype-inspector__flow-frame-preview,
+.prototype-inspector__flow-viewport[data-panning="true"]
+  .prototype-inspector__flow-node {
+  cursor: grabbing;
+}
+
+.prototype-inspector__flow-controls button,
+.prototype-inspector__flow-scale {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--pi-sys-size-control-height-sm);
+  block-size: var(--pi-sys-size-control-height-sm);
+  padding: var(--pi-sys-spacing-none) var(--pi-sys-spacing-xs);
+  color: var(--pi-sys-color-on-surface-strong);
+  font-size: var(--pi-sys-typescale-caption-sm-size);
+  font-weight: var(--pi-sys-weight-semibold);
+  line-height: var(--pi-sys-typescale-caption-sm-line-height);
+}
+
+.prototype-inspector__flow-controls--zoom button,
+.prototype-inspector__flow-controls--zoom .prototype-inspector__flow-scale {
+  min-inline-size: var(--pi-ref-size-60);
+}
+
+.prototype-inspector__flow-controls--layout button {
+  padding-inline: var(--pi-ref-size-10);
+  white-space: nowrap;
+}
+
+.prototype-inspector__flow-controls button {
+  background: var(--pi-sys-color-surface);
+  border: var(--pi-sys-spacing-hairline) solid var(--pi-sys-color-outline-low);
+  border-radius: var(--pi-sys-shape-corner-pill);
+  cursor: pointer;
+}
+
+.prototype-inspector__flow-import-input {
+  display: none;
+}
+
+/* The Undo notice is the layout group's first row, so it keeps the group's
+   room beside or above the figma-export dock; the two-row group drops the
+   pill shape. */
+.prototype-inspector__flow-controls--layout:has(.prototype-inspector__flow-auto-layout-notice) {
+  border-radius: var(--pi-sys-shape-corner-md);
+}
+
+.prototype-inspector__flow-auto-layout-notice {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pi-sys-spacing-xs);
+  padding-inline-start: var(--pi-sys-spacing-xs);
+  color: var(--pi-sys-color-on-surface-strong);
+  font-size: var(--pi-sys-typescale-caption-sm-size);
+  font-weight: var(--pi-sys-weight-semibold);
+  line-height: var(--pi-sys-typescale-caption-sm-line-height);
+}
+
+.prototype-inspector__flow-controls button[aria-pressed="true"] {
+  color: var(--pi-sys-color-on-primary-container);
+  background: var(--pi-sys-color-primary-container);
+  border-color: var(--pi-sys-color-primary);
+}
+
+.prototype-inspector__flow-controls .prototype-inspector__flow-export-button {
+  color: var(--pi-sys-color-on-primary-container);
+  background: var(--pi-sys-color-primary-container);
+  border-color: var(--pi-sys-color-primary);
+}
+
+.prototype-inspector__flow-controls button:disabled {
+  color: var(--pi-sys-color-on-disabled-container);
+  background: var(--pi-sys-color-disabled-container);
+  border-color: var(--pi-sys-color-disabled);
+  cursor: not-allowed;
+}
+
+.prototype-inspector__flow-controls button:focus-visible {
+  outline: var(--pi-sys-size-control-border-width-strong) solid
+    var(--pi-sys-color-primary);
+  outline-offset: var(--pi-sys-spacing-xxs);
+}
+
+.prototype-inspector__flow-scale {
+  min-inline-size: var(--pi-ref-size-60);
+  color: var(--pi-sys-color-on-surface-medium);
+}
+
+.prototype-inspector__flow-reset-dialog-backdrop {
+  position: absolute;
+  inset: var(--pi-sys-spacing-none);
+  z-index: 30;
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  padding: var(--pi-sys-spacing-container-xl);
+  background: var(--pi-sys-color-outline-inverse);
+}
+
+.prototype-inspector__flow-reset-dialog {
+  display: grid;
+  gap: var(--pi-sys-spacing-screen-gutter);
+  box-sizing: border-box;
+  inline-size: min(100%, var(--pi-ref-size-520));
+  padding: var(--pi-sys-spacing-screen-gutter);
+  color: var(--pi-sys-color-on-surface-strong);
+  background: var(--pi-sys-color-surface-raised);
+  border: var(--pi-sys-spacing-hairline) solid var(--pi-sys-color-outline);
+  border-radius: var(--pi-sys-shape-corner-md);
+  box-shadow: var(--pi-sys-shadow-raised-surface);
+}
+
+.prototype-inspector__flow-reset-dialog-copy {
+  display: grid;
+  gap: var(--pi-sys-spacing-xs);
+}
+
+.prototype-inspector__flow-reset-dialog h2,
+.prototype-inspector__flow-reset-dialog p {
+  margin: var(--pi-sys-spacing-none);
+}
+
+.prototype-inspector__flow-reset-dialog h2 {
+  color: var(--pi-sys-color-on-surface-strong);
+  font-size: var(--pi-sys-typescale-title-md-size);
+  font-weight: var(--pi-sys-weight-semibold);
+  line-height: var(--pi-sys-typescale-title-md-line-height);
+}
+
+.prototype-inspector__flow-reset-dialog p {
+  color: var(--pi-sys-color-on-surface-medium);
+  font-size: var(--pi-sys-typescale-body-sm-size);
+  line-height: var(--pi-sys-typescale-body-sm-line-height);
+}
+
+.prototype-inspector__flow-reset-dialog-actions {
+  display: flex;
+  justify-content: flex-start;
+  gap: var(--pi-sys-spacing-xs);
+}
+
+.prototype-inspector__flow-reset-dialog-actions button {
+  min-block-size: var(--pi-sys-size-control-height-sm);
+  padding: var(--pi-sys-spacing-none) var(--pi-sys-spacing-l);
+  border: var(--pi-sys-spacing-hairline) solid var(--pi-sys-color-outline-low);
+  border-radius: var(--pi-sys-shape-corner-pill);
+  font-size: var(--pi-sys-typescale-caption-sm-size);
+  font-weight: var(--pi-sys-weight-semibold);
+  line-height: var(--pi-sys-typescale-caption-sm-line-height);
+  cursor: pointer;
+}
+
+.prototype-inspector__flow-reset-dialog-confirm {
+  color: var(--pi-sys-color-on-primary);
+  background: var(--pi-sys-color-primary);
+  border-color: var(--pi-sys-color-primary);
+}
+
+.prototype-inspector__flow-reset-dialog-cancel {
+  color: var(--pi-sys-color-on-surface-strong);
+  background: var(--pi-sys-color-surface);
+}
+
+.prototype-inspector__flow-reset-dialog-actions button:focus-visible {
+  outline: var(--pi-sys-size-control-border-width-strong) solid
+    var(--pi-sys-color-primary);
+  outline-offset: var(--pi-sys-spacing-xxs);
+}
+
+.prototype-inspector__flow-lines {
+  position: absolute;
+  z-index: 1;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Flow group sections (flow-canvas-editing): behind edges and frames, no
+   pointer input; the fill is an inline style so comment screenshots keep it.
+   A drag may grow a section past the svg box, so it paints overflow. */
+.prototype-inspector__flow-sections {
+  position: absolute;
+  z-index: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Edge paint (fill, stroke, width, dashes, opacity per focus state) is set as
+   inline styles by flow-canvas.js so DOM-to-image captures keep it; only the
+   dash animation lives here. */
+.prototype-inspector__flow-line {
+  animation: prototype-inspector-flow-dash
+    var(--prototype-flow-line-duration, 1200ms) linear infinite;
+}
+
+.prototype-inspector__flow-world:is([data-camera-moving], [data-dragging], [data-zoom-low])
+  .prototype-inspector__flow-line {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prototype-inspector__flow-line {
+    animation: none;
+  }
+}
+
+.prototype-inspector__flow-edge-label[data-flow-color="secondary"] {
+  --prototype-flow-edge-color: var(--pi-sys-color-annotation-ratio);
+  --prototype-flow-edge-label-background: var(--pi-sys-color-surface-raised);
+  --prototype-flow-edge-label-color: var(--pi-sys-color-on-surface-strong);
+}
+
+.prototype-inspector__flow-edge-label[data-flow-color="tertiary"] {
+  --prototype-flow-edge-color: var(--pi-sys-color-annotation-tertiary, #b45309);
+  --prototype-flow-edge-label-background: var(--pi-sys-color-surface-raised);
+  --prototype-flow-edge-label-color: var(--pi-sys-color-on-surface-strong);
+}
+
+.prototype-inspector__flow-edge-label[data-flow-color="quaternary"] {
+  --prototype-flow-edge-color: var(--pi-ref-color-blue-60);
+  --prototype-flow-edge-label-background: var(--pi-sys-color-surface-raised);
+  --prototype-flow-edge-label-color: var(--pi-sys-color-on-surface-strong);
+}
+
+@keyframes prototype-inspector-flow-dash {
+  /* One full dash + gap period, so the loop restarts without a jump. */
+  to {
+    stroke-dashoffset: calc(
+      -1 * (var(--pi-sys-spacing-screen-gutter) + var(--pi-sys-spacing-sm))
+    );
+  }
+}
+
+.prototype-inspector__flow-edge-label {
+  --prototype-flow-edge-color: var(--pi-sys-color-annotation-flow);
+  --prototype-flow-edge-label-background: var(--pi-ref-color-violet-50);
+  --prototype-flow-edge-label-color: var(--pi-sys-color-on-primary);
+
+  position: absolute;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pi-sys-spacing-xs);
+  inline-size: max-content;
+  max-inline-size: none;
+  inset-block-start: var(--pi-sys-spacing-none);
+  inset-inline-start: var(--pi-sys-spacing-none);
+  /* Screen-space and constant size: centred on its world position through the
+     overlay's camera variables. */
+  transform: translate(
+      calc(
+        var(--prototype-flow-label-wx) * var(--prototype-flow-camera-zoom) +
+          var(--prototype-flow-camera-x)
+      ),
+      calc(
+        var(--prototype-flow-label-wy) * var(--prototype-flow-camera-zoom) +
+          var(--prototype-flow-camera-y)
+      )
+    )
+    translate(-50%, -50%);
+  padding: var(--pi-sys-spacing-xxs) var(--pi-sys-spacing-sm);
+  color: var(--prototype-flow-edge-label-color);
+  background: var(--prototype-flow-edge-label-background);
+  border: var(--pi-sys-size-control-border-width-strong) solid
+    var(--prototype-flow-edge-color);
+  border-radius: var(--pi-sys-shape-corner-pill);
+  box-shadow: var(--pi-sys-shadow-raised-surface);
+  font-size: var(--pi-sys-typescale-caption-sm-size);
+  font-weight: var(--pi-sys-weight-semibold);
+  line-height: var(--pi-sys-typescale-caption-sm-line-height);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.prototype-inspector__flow-edge-label[data-hidden="true"] {
+  visibility: hidden;
+}
+
+.prototype-inspector__flow-edge-label[data-flow-focus="active"] {
+  z-index: 5;
+}
+
+.prototype-inspector__flow-edge-label[data-flow-focus="muted"] {
+  opacity: var(--pi-sys-state-opacity-subtle);
+}
+
+.prototype-inspector__flow-edge-label span {
+  display: inline-block;
+  flex: 0 0 auto;
+  inline-size: max-content;
+  color: inherit;
+}
+
+.prototype-inspector__flow-edge-label strong {
+  display: inline-block;
+  flex: 0 0 auto;
+  inline-size: max-content;
+  color: inherit;
+  font-weight: var(--pi-sys-weight-semibold);
+}
+
+/* Journey edge labels: one line of text truncated to the room between the two
+   frame boxes on screen (its world width times the zoom), less a margin on
+   each side, so a label never covers a frame. The margin grows with the room
+   (12% of it, between --pi-sys-spacing-xxs and --pi-sys-spacing-md): wide
+   gaps keep the line ends and the arrowhead visible, narrow fitted gaps keep
+   room for text, which the slimmer padding also leaves. Hovering the label or
+   its connector (which sets data-expanded) shows the full text, also while
+   the label is hidden. */
+.prototype-inspector__flow-edge-label.prototype-inspector__flow-journey-label {
+  --prototype-flow-journey-label-screen-room: calc(
+    var(--prototype-flow-journey-label-room) * var(--prototype-flow-camera-zoom) * 1px
+  );
+
+  display: block;
+  box-sizing: border-box;
+  max-inline-size: calc(
+    var(--prototype-flow-journey-label-screen-room) -
+      clamp(
+        var(--pi-sys-spacing-xxs),
+        var(--prototype-flow-journey-label-screen-room) * 0.12,
+        var(--pi-sys-spacing-md)
+      ) * 2
+  );
+  padding-inline: var(--pi-sys-spacing-xxs);
+  overflow: hidden;
+  pointer-events: auto;
+  text-overflow: ellipsis;
+}
+
+.prototype-inspector__flow-edge-label.prototype-inspector__flow-journey-label:hover,
+.prototype-inspector__flow-edge-label.prototype-inspector__flow-journey-label[data-expanded="true"] {
+  z-index: 6;
+  max-inline-size: none;
+  visibility: visible;
+}
+
+.prototype-inspector__flow-journey-edge-hit {
+  pointer-events: stroke;
+}
+
+/* The loop marker: its left edge at its world anchor, vertically centred. */
+.prototype-inspector__flow-journey-loop {
+  position: absolute;
+  inset-block-start: var(--pi-sys-spacing-none);
+  inset-inline-start: var(--pi-sys-spacing-none);
+  z-index: 4;
+  transform: translate(
+      calc(
+        var(--prototype-flow-label-wx) * var(--prototype-flow-camera-zoom) +
+          var(--prototype-flow-camera-x)
+      ),
+      calc(
+        var(--prototype-flow-label-wy) * var(--prototype-flow-camera-zoom) +
+          var(--prototype-flow-camera-y)
+      )
+    )
+    translate(0, -50%);
+  padding: var(--pi-sys-spacing-xxs) var(--pi-sys-spacing-sm);
+  color: var(--pi-sys-color-on-surface-strong);
+  background: var(--pi-sys-color-surface-raised);
+  border: var(--pi-sys-size-control-border-width-strong) solid var(--pi-sys-color-annotation-flow);
+  border-radius: var(--pi-sys-shape-corner-pill);
+  font-size: var(--pi-sys-typescale-caption-sm-size);
+  font-weight: var(--pi-sys-weight-semibold);
+  line-height: var(--pi-sys-typescale-caption-sm-line-height);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.prototype-inspector__flow-node {
+  position: absolute;
+  z-index: 3;
+  inset-inline-start: var(--prototype-flow-node-x);
+  inset-block-start: var(--prototype-flow-node-y);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: var(--prototype-flow-node-width);
+  block-size: var(--prototype-flow-node-height);
+  color: var(--pi-sys-color-on-surface);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  --prototype-flow-node-accent: var(--pi-sys-color-annotation-flow);
+}
+
+.prototype-inspector__flow-node[data-tone="success"] {
+  --prototype-flow-node-accent: var(--pi-sys-color-success);
+}
+
+.prototype-inspector__flow-node[data-tone="error"] {
+  --prototype-flow-node-accent: var(--pi-sys-color-error);
+}
+
+.prototype-inspector__flow-node[data-dragging="true"] {
+  z-index: 6;
+  cursor: grabbing;
+}
+
+.prototype-inspector__flow-node-surface {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: var(--pi-sys-spacing-md);
+  color: var(--pi-sys-color-on-surface);
+  background: var(--pi-sys-color-surface-raised);
+  border: var(--pi-sys-size-control-border-width-strong) solid
+    var(--prototype-flow-node-accent);
+  border-radius: var(--pi-sys-shape-corner-md);
+  box-shadow: var(--pi-sys-shadow-raised-surface);
+}
+
+.prototype-inspector__flow-node[data-shape="decision"]
+  .prototype-inspector__flow-node-surface {
+  inline-size: 72%;
+  block-size: 72%;
+  padding: var(--pi-sys-spacing-sm);
+  transform: rotate(45deg);
+  border-radius: var(--pi-sys-shape-corner-xs);
+}
+
+.prototype-inspector__flow-node-copy {
+  display: grid;
+  gap: var(--pi-sys-spacing-xxs);
+  min-inline-size: var(--pi-sys-spacing-none);
+  max-inline-size: 100%;
+  text-align: start;
+}
+
+.prototype-inspector__flow-node[data-shape="decision"]
+  .prototype-inspector__flow-node-copy {
+  inline-size: 128%;
+  transform: rotate(-45deg);
+  text-align: center;
+}
+
+.prototype-inspector__flow-node-eyebrow {
+  color: var(--pi-sys-color-on-surface-subtle);
+  font-size: var(--pi-sys-typescale-metadata-xs-size);
+  font-weight: var(--pi-sys-weight-semibold);
+  line-height: var(--pi-sys-typescale-metadata-xs-line-height);
+  text-transform: uppercase;
+}
+
+.prototype-inspector__flow-node strong {
+  color: var(--pi-sys-color-on-surface-strong);
+  font-size: var(--pi-sys-typescale-title-sm-size);
+  font-weight: var(--pi-sys-weight-semibold);
+  line-height: var(--pi-sys-typescale-title-sm-line-height);
+  overflow-wrap: anywhere;
+}
+
+.prototype-inspector__flow-node[data-shape="decision"] strong {
+  font-size: var(--pi-sys-typescale-body-sm-size);
+  line-height: var(--pi-sys-typescale-body-sm-line-height);
+}
+
+.prototype-inspector__flow-node p {
+  display: -webkit-box;
+  margin: var(--pi-sys-spacing-none);
+  overflow: hidden;
+  color: var(--pi-sys-color-on-surface-medium);
+  font-size: var(--pi-sys-typescale-caption-sm-size);
+  line-height: var(--pi-sys-typescale-caption-sm-line-height);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.prototype-inspector__flow-node[data-shape="decision"] p {
+  display: none;
+}
+
+/* A route frame box keeps its persisted geometry (preview + 2 by
+   preview + 64 + 2) but draws nothing itself: the 64 px band at the top stays
+   empty and only the preview, at (1, 65), is a hit area. */
+.prototype-inspector__flow-frame {
+  position: absolute;
+  z-index: 3;
+  inset-inline-start: var(--prototype-flow-card-x);
+  inset-block-start: var(--prototype-flow-card-y);
+  box-sizing: border-box;
+  inline-size: var(--prototype-flow-card-width);
+  block-size: var(--prototype-flow-card-height);
+  color: var(--pi-sys-color-on-surface);
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+}
+
+/* World z-order: frames 3, selected 4, interacting 5, dragged 6 (frames and
+   nodes alike). */
+.prototype-inspector__flow-frame[data-selected="true"],
+.prototype-inspector__flow-node[data-selected="true"] {
+  z-index: 4;
+}
+
+.prototype-inspector__flow-frame[data-interacting="true"] {
+  z-index: 5;
+}
+
+.prototype-inspector__flow-frame[data-dragging="true"] {
+  z-index: 6;
+}
+
+.prototype-inspector__flow-frame-preview {
+  position: absolute;
+  inset-block-start: calc(var(--pi-ref-size-64) + var(--pi-sys-spacing-hairline));
+  inset-inline-start: var(--pi-sys-spacing-hairline);
+  display: grid;
+  place-items: start center;
+  inline-size: var(--prototype-flow-preview-width);
+  block-size: var(--prototype-flow-preview-height);
+  overflow: hidden;
+  background: var(--pi-sys-color-background);
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.prototype-inspector__flow-frame[data-dragging="true"]
+  .prototype-inspector__flow-frame-preview {
+  cursor: grabbing;
+}
+
+/* Frame labels: screen-space, constant 12 px, positioned from the camera
+   variables of the overlay so they track the camera on every frame. */
+.prototype-inspector__flow-frame-label {
+  position: absolute;
+  inset-block-start: var(--pi-sys-spacing-none);
+  inset-inline-start: var(--pi-sys-spacing-none);
+  display: flex;
+  align-items: center;
+  gap: var(--pi-sys-spacing-xs);
+  box-sizing: border-box;
+  max-inline-size: calc(
+    var(--prototype-flow-frame-visible-width) * var(--prototype-flow-camera-zoom) * 1px
+  );
+  padding-block-end: var(--pi-sys-spacing-xxs);
+  color: var(--pi-sys-color-on-surface-strong);
+  font-size: var(--pi-sys-typescale-caption-sm-size);
+  line-height: var(--pi-sys-typescale-caption-sm-line-height);
+  white-space: nowrap;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  transform: translate(
+      calc(
+        var(--prototype-flow-label-wx) * var(--prototype-flow-camera-zoom) +
+          var(--prototype-flow-camera-x)
+      ),
+      calc(
+        var(--prototype-flow-label-wy) * var(--prototype-flow-camera-zoom) +
+          var(--prototype-flow-camera-y)
+      )
+    )
+    translateY(-100%);
+}
+
+.prototype-inspector__flow-frame-label[data-hidden="true"] {
+  visibility: hidden;
+}
+
+/* Selection outlines (flow-canvas-editing): 2 px outside each selected
+   frame's visible rect, constant on screen, following the camera variables;
+   comment screenshots ignore the layer. */
+.prototype-inspector__flow-selection {
+  position: absolute;
+  inset: var(--pi-sys-spacing-none);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.prototype-inspector__flow-selection-outline {
+  position: absolute;
+  inset-block-start: var(--pi-sys-spacing-none);
+  inset-inline-start: var(--pi-sys-spacing-none);
+  display: none;
+  box-sizing: border-box;
+  inline-size: calc(var(--prototype-flow-outline-ww) * var(--prototype-flow-camera-zoom));
+  block-size: calc(var(--prototype-flow-outline-wh) * var(--prototype-flow-camera-zoom));
+  box-shadow: 0 0 0 var(--pi-sys-size-control-border-width-strong) var(--pi-sys-color-primary);
+  transform: translate(
+    calc(var(--prototype-flow-outline-wx) * var(--prototype-flow-camera-zoom) + var(--prototype-flow-camera-x)),
+    calc(var(--prototype-flow-outline-wy) * var(--prototype-flow-camera-zoom) + var(--prototype-flow-camera-y))
+  );
+}
+
+.prototype-inspector__flow-selection-outline[data-selected="true"] {
+  display: block;
+}
+
+/* Interact mode: an outline in the success color around the interacting
+   frame's visible rect and a chip above its top-right corner, constant on
+   screen, following the camera variables; no pointer input. */
+.prototype-inspector__flow-interact-outline {
+  position: absolute;
+  inset-block-start: var(--pi-sys-spacing-none);
+  inset-inline-start: var(--pi-sys-spacing-none);
+  z-index: 3;
+  box-sizing: border-box;
+  inline-size: calc(var(--prototype-flow-outline-ww) * var(--prototype-flow-camera-zoom));
+  block-size: calc(var(--prototype-flow-outline-wh) * var(--prototype-flow-camera-zoom));
+  box-shadow: 0 0 0 var(--pi-sys-size-control-border-width-strong) var(--pi-sys-color-success);
+  pointer-events: none;
+  transform: translate(
+    calc(var(--prototype-flow-outline-wx) * var(--prototype-flow-camera-zoom) + var(--prototype-flow-camera-x)),
+    calc(var(--prototype-flow-outline-wy) * var(--prototype-flow-camera-zoom) + var(--prototype-flow-camera-y))
+  );
+}
+
+.prototype-inspector__flow-interact-chip {
+  position: absolute;
+  inset-block-start: var(--pi-sys-spacing-none);
+  inset-inline-start: var(--pi-sys-spacing-none);
+  z-index: 4;
+  box-sizing: border-box;
+  max-inline-size: calc(var(--pi-ref-size-80) * 4);
+  overflow: hidden;
+  padding: var(--pi-sys-spacing-none) var(--pi-sys-spacing-xs);
+  margin-block-end: var(--pi-sys-spacing-xxs);
+  color: var(--pi-sys-color-success);
+  background: var(--pi-sys-color-surface-raised);
+  border: var(--pi-sys-size-control-border-width-strong) solid var(--pi-sys-color-success);
+  border-radius: var(--pi-sys-shape-corner-pill);
+  font-size: var(--pi-sys-typescale-caption-sm-size);
+  font-weight: var(--pi-sys-weight-semibold);
+  line-height: var(--pi-sys-typescale-caption-sm-line-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(
+      calc(
+        var(--prototype-flow-label-wx) * var(--prototype-flow-camera-zoom) +
+          var(--prototype-flow-camera-x)
+      ),
+      calc(
+        var(--prototype-flow-label-wy) * var(--prototype-flow-camera-zoom) +
+          var(--prototype-flow-camera-y) - var(--pi-sys-spacing-xxs)
+      )
+    )
+    translate(-100%, -100%);
+}
+
+/* The viewport takes focus when interact mode ends; it is not in the tab
+   order, so a focus ring would only frame the whole canvas. */
+.prototype-inspector__flow-viewport:focus {
+  outline: none;
+}
+
+/* Snapping guides: 1 px lines in the guide color through the aligned edges
+   or centres, positioned from world variables like the outlines. */
+.prototype-inspector__flow-guide {
+  position: absolute;
+  inset-block-start: var(--pi-sys-spacing-none);
+  inset-inline-start: var(--pi-sys-spacing-none);
+  z-index: 6;
+  background: var(--pi-sys-color-annotation-touch-target);
+  pointer-events: none;
+  transform: translate(
+    calc(var(--prototype-flow-guide-wx) * var(--prototype-flow-camera-zoom) + var(--prototype-flow-camera-x)),
+    calc(var(--prototype-flow-guide-wy) * var(--prototype-flow-camera-zoom) + var(--prototype-flow-camera-y))
+  );
+}
+
+.prototype-inspector__flow-guide[data-axis="x"] {
+  inline-size: var(--pi-sys-spacing-hairline);
+  block-size: calc(var(--prototype-flow-guide-wlen) * var(--prototype-flow-camera-zoom));
+}
+
+.prototype-inspector__flow-guide[data-axis="y"] {
+  inline-size: calc(var(--prototype-flow-guide-wlen) * var(--prototype-flow-camera-zoom));
+  block-size: var(--pi-sys-spacing-hairline);
+}
+
+.prototype-inspector__flow-guide[hidden] {
+  display: none;
+}
+
+/* Minimap (flow-canvas-editing): 176 x 120 at the viewport's bottom-left
+   corner (beside the journey list, which the viewport already clears);
+   while the figma-export workspace moves the layout group to the
+   bottom-left, it sits top-left below the zoom group. */
+.prototype-inspector__flow-minimap {
+  position: absolute;
+  inset-inline-start: var(--pi-sys-spacing-container-xl);
+  inset-block-end: var(--pi-sys-spacing-container-xl);
+  z-index: 5;
+  box-sizing: border-box;
+  inline-size: var(--pi-ref-size-176);
+  block-size: calc(var(--pi-ref-size-60) * 2);
+  background: var(--pi-sys-color-surface-raised);
+  border: var(--pi-sys-spacing-hairline) solid var(--pi-sys-color-outline);
+  border-radius: var(--pi-sys-shape-corner-md);
+  box-shadow: var(--pi-sys-shadow-raised-surface);
+  cursor: pointer;
+  touch-action: none;
+}
+
+html[data-sbfx-workspace-open="true"] .prototype-inspector__flow-minimap {
+  inset-block-start: calc(
+    var(--pi-sys-spacing-container-xl) + var(--pi-sys-size-control-height-sm) + var(--pi-sys-spacing-xxs) * 2 +
+      var(--pi-sys-spacing-md)
+  );
+  inset-block-end: auto;
+}
+
+.prototype-inspector__flow-minimap-frame {
+  fill: var(--pi-sys-color-outline-strong);
+}
+
+.prototype-inspector__flow-minimap-frame[data-selected="true"] {
+  fill: var(--pi-sys-color-primary);
+}
+
+.prototype-inspector__flow-minimap-viewport {
+  fill: none;
+  stroke: var(--pi-sys-color-primary);
+  stroke-width: var(--pi-sys-size-control-border-width-strong);
+  vector-effect: non-scaling-stroke;
+}
+
+/* The marquee: a 1 px outline in the selection color, no fill. */
+.prototype-inspector__flow-marquee {
+  position: absolute;
+  inset-block-start: var(--pi-sys-spacing-none);
+  inset-inline-start: var(--pi-sys-spacing-none);
+  z-index: 6;
+  box-sizing: border-box;
+  border: var(--pi-sys-spacing-hairline) solid var(--pi-sys-color-primary);
+  pointer-events: none;
+}
+
+.prototype-inspector__flow-marquee[hidden] {
+  display: none;
+}
+
+/* Auto layout feature names: screen-space and constant size, the right edge
+   one screen gutter left of the anchor frame's visible rect and the top on
+   that rect's top (the world variables hold the rect's top-left corner).
+   A long name wraps onto a second line, then ends with an ellipsis (names
+   take no pointer input, so there is no hover tooltip). */
+.prototype-inspector__flow-lane-label {
+  position: absolute;
+  inset-block-start: var(--pi-sys-spacing-none);
+  inset-inline-start: var(--pi-sys-spacing-none);
+  z-index: 4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  box-sizing: border-box;
+  max-inline-size: calc(var(--pi-ref-size-80) * 3 - var(--pi-sys-spacing-screen-gutter));
+  overflow: hidden;
+  color: var(--pi-sys-color-on-surface-strong);
+  font-size: var(--pi-sys-typescale-caption-sm-size);
+  font-weight: var(--pi-sys-weight-semibold);
+  line-height: var(--pi-sys-typescale-caption-sm-line-height);
+  overflow-wrap: anywhere;
+  text-align: end;
+  pointer-events: none;
+  transform: translate(
+      calc(
+        var(--prototype-flow-label-wx) * var(--prototype-flow-camera-zoom) +
+          var(--prototype-flow-camera-x) - var(--pi-sys-spacing-screen-gutter)
+      ),
+      calc(
+        var(--prototype-flow-label-wy) * var(--prototype-flow-camera-zoom) +
+          var(--prototype-flow-camera-y)
+      )
+    )
+    translateX(-100%);
+}
+
+/* Section names: constant size above the section's top-left corner, and
+   above the frame label of its top member when the padding is thinner than
+   that label at the current zoom. That label's height is estimated as two
+   font sizes plus its bottom padding (it can hold the figma-export badge),
+   since a theme may set the caption line height to normal, which calc()
+   rejects. */
+.prototype-inspector__flow-section-label {
+  position: absolute;
+  inset-block-start: var(--pi-sys-spacing-none);
+  inset-inline-start: var(--pi-sys-spacing-none);
+  box-sizing: border-box;
+  max-inline-size: calc(var(--pi-ref-size-80) * 3);
+  overflow: hidden;
+  padding-block-end: var(--pi-sys-spacing-xxs);
+  color: var(--pi-sys-color-on-surface-subtle);
+  font-size: var(--pi-sys-typescale-caption-sm-size);
+  font-weight: var(--pi-sys-weight-semibold);
+  line-height: var(--pi-sys-typescale-caption-sm-line-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(
+      calc(
+        var(--prototype-flow-label-wx) * var(--prototype-flow-camera-zoom) +
+          var(--prototype-flow-camera-x)
+      ),
+      calc(
+        min(
+            var(--prototype-flow-label-wy) * var(--prototype-flow-camera-zoom),
+            var(--prototype-flow-section-member-wy) * var(--prototype-flow-camera-zoom) -
+              var(--pi-sys-typescale-caption-sm-size) * 2 - var(--pi-sys-spacing-xxs)
+          ) +
+          var(--prototype-flow-camera-y)
+      )
+    )
+    translateY(-100%);
+}
+
+.prototype-inspector__flow-frame-title {
+  flex: 0 1 auto;
+  min-inline-size: var(--pi-sys-spacing-none);
+  overflow: hidden;
+  font-weight: var(--pi-sys-weight-semibold);
+  text-overflow: ellipsis;
+}
+
+.prototype-inspector__flow-frame-badge {
+  flex: 0 0 auto;
+  padding: var(--pi-sys-spacing-none) var(--pi-sys-spacing-xs);
+  color: var(--pi-sys-color-on-surface-subtle);
+  background: var(--pi-sys-color-surface);
+  border: var(--pi-sys-spacing-hairline) solid var(--pi-sys-color-outline-low);
+  border-radius: var(--pi-sys-shape-corner-pill);
+}
+
+.prototype-inspector__flow-frame-reveal {
+  display: none;
+  flex: 0 0 auto;
+  gap: var(--pi-sys-spacing-xs);
+  color: var(--pi-sys-color-on-surface-subtle);
+}
+
+.prototype-inspector__flow-frame-label[data-hovered="true"]
+  .prototype-inspector__flow-frame-reveal {
+  display: inline-flex;
+}
+
+.prototype-inspector__flow-frame-preview iframe {
+  inline-size: var(--prototype-flow-preview-width);
+  block-size: var(--prototype-flow-preview-height);
+  background: var(--pi-sys-color-background);
+  border: var(--pi-sys-spacing-none) solid var(--pi-sys-color-transparent);
+  pointer-events: none;
+}
+
+/* Interact mode (flow-frame-interaction): the interacting frame's iframe
+   takes pointer input. Specificity (0,3,1): above the rule before, below the
+   comment capture rule (0,3,2) further down, so armed comment capture still
+   receives presses on the frame. */
+.prototype-inspector__flow-frame[data-interacting="true"] .prototype-inspector__flow-frame-preview iframe {
+  pointer-events: auto;
+}
+
+/* The snapshot renderer: laid out (never display: none, or its document has
+   no layout to capture) but invisible, under the opaque viewport and outside
+   the comment canvas. */
+.prototype-inspector__flow-renderer-layer {
+  position: absolute;
+  inset-block-start: var(--pi-sys-spacing-none);
+  inset-inline-start: var(--pi-sys-spacing-none);
+  inline-size: var(--pi-sys-spacing-none);
+  block-size: var(--pi-sys-spacing-none);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.prototype-inspector__flow-renderer {
+  position: absolute;
+  inset-block-start: var(--pi-sys-spacing-none);
+  inset-inline-start: var(--pi-sys-spacing-none);
+  border: var(--pi-sys-spacing-none) solid var(--pi-sys-color-transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Level of detail: a frame that is not live shows a cover in its preview,
+   which keeps its size and comment anchor in every tier. A cover lies above
+   the live iframe until the iframe's story renders, and never takes pointer
+   input, so presses (and figma-export pin placement) still reach the preview. */
+.prototype-inspector__flow-frame-placeholder,
+.prototype-inspector__flow-frame-skeleton,
+.prototype-inspector__flow-frame-snapshot {
+  position: absolute;
+  inset: var(--pi-sys-spacing-none);
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.prototype-inspector__flow-frame-placeholder {
+  background: var(--pi-sys-color-surface-raised);
+}
+
+.prototype-inspector__flow-frame-skeleton {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--pi-sys-spacing-xs);
+  padding: var(--pi-sys-spacing-md);
+  background: var(--pi-sys-color-surface-raised);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.prototype-inspector__flow-frame-skeleton strong {
+  color: var(--pi-sys-color-on-surface-strong);
+  font-size: var(--pi-sys-typescale-title-sm-size);
+  font-weight: var(--pi-sys-weight-semibold);
+  line-height: var(--pi-sys-typescale-title-sm-line-height);
+}
+
+.prototype-inspector__flow-frame-skeleton span {
+  color: var(--pi-sys-color-on-surface-subtle);
+  font-size: var(--pi-sys-typescale-metadata-xs-size);
+  line-height: var(--pi-sys-typescale-metadata-xs-line-height);
+}
+
+.prototype-inspector__flow-frame-snapshot {
+  display: block;
+  object-fit: fill;
+  -webkit-user-drag: none;
+}
+
+/* While figma-export review is placing a comment, a press on any frame must
+   reach the capture, whatever a frame interaction mode allows. Rules that let
+   frame iframes take pointer events must stay less specific than this one. */
+html[data-sbfx-capture-mode="true"] .prototype-inspector--flow .prototype-inspector__flow-frame-preview iframe {
+  pointer-events: none;
+}
+
+.prototype-inspector__flow-screen {
+  display: grid;
+  gap: var(--pi-sys-spacing-xs);
+  padding: var(--pi-sys-spacing-md);
+  background: var(--pi-sys-color-surface-raised);
+  border: var(--pi-sys-spacing-hairline) solid var(--pi-sys-color-outline-low);
+  border-radius: var(--pi-sys-shape-corner-xs);
+}
+
+.prototype-inspector__flow-screen-bar,
+.prototype-inspector__flow-screen-line,
+.prototype-inspector__flow-screen-chip {
+  display: block;
+  background: var(--pi-sys-color-outline-strong);
+}
+
+.prototype-inspector__flow-screen-bar {
+  inline-size: var(--pi-ref-size-60);
+  block-size: var(--pi-sys-spacing-xs);
+  border-radius: var(--pi-sys-shape-corner-full);
+}
+
+.prototype-inspector__flow-screen-line {
+  inline-size: 100%;
+  block-size: var(--pi-sys-spacing-xxs-plus);
+  border-radius: var(--pi-sys-shape-corner-full);
+}
+
+.prototype-inspector__flow-screen-line:nth-child(3) {
+  inline-size: 72%;
+}
+
+.prototype-inspector__flow-screen-chip {
+  inline-size: var(--pi-ref-size-80);
+  block-size: var(--pi-sys-spacing-md);
+  border-radius: var(--pi-sys-shape-corner-pill);
+}
+
+.prototype-inspector__flow-card-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(var(--pi-sys-spacing-none), 1fr));
+  gap: var(--pi-sys-spacing-md);
+  margin: var(--pi-sys-spacing-none);
+}
+
+.prototype-inspector__flow-card-meta div {
+  display: grid;
+  gap: var(--pi-sys-spacing-xxs);
+}
+
+.prototype-inspector__flow-card-meta dt {
+  color: var(--pi-sys-color-on-surface-subtle);
+  font-size: var(--pi-sys-typescale-metadata-xs-size);
+  line-height: var(--pi-sys-typescale-metadata-xs-line-height);
+}
+
+.prototype-inspector__flow-card-meta dd {
+  margin: var(--pi-sys-spacing-none);
+  overflow: hidden;
+  color: var(--pi-sys-color-on-surface-high);
+  font-size: var(--pi-sys-typescale-caption-sm-size);
+  line-height: var(--pi-sys-typescale-caption-sm-line-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prototype-inspector__flow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pi-sys-spacing-xs);
+  margin: var(--pi-sys-spacing-none);
+  padding: var(--pi-sys-spacing-none);
+  list-style: none;
+}
+
+.prototype-inspector__flow-actions li {
+  padding: var(--pi-sys-spacing-xxs) var(--pi-sys-spacing-xs);
+  color: var(--pi-sys-color-on-surface-strong);
+  background: var(--pi-sys-color-primary-container-subtle);
+  border-radius: var(--pi-sys-shape-corner-pill);
+  font-size: var(--pi-sys-typescale-metadata-xs-size);
+  line-height: var(--pi-sys-typescale-metadata-xs-line-height);
+}

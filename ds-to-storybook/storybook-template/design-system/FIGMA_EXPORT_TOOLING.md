@@ -12,7 +12,7 @@ engine, with project-specific settings kept in
 - Component markup remains responsible for stable export hints such as
   `data-component`, `data-variant`, and `data-figma-*`.
 - Storybook review state is project-local and stored in
-  `design-system/component-review-status.json`.
+  `design-system/figma-export-review-status.json`.
 
 ## Generic Export Hints
 
@@ -35,7 +35,7 @@ Figma importer understand the same payload schema.
 
 `.storybook/figma-export.config.ts` owns the project-specific values:
 
-- component class prefixes, such as `sbt-` (rewritten by `npm run init-template`)
+- component class prefixes, such as `acme-`
 - component names that use absolute-fidelity export
 - Storybook title prefixes
 - Figma source file fallback URL
@@ -54,15 +54,15 @@ show capture/comment counts.
 If another project adopts the tooling, create its own config instead of changing
 the addon or hard-coding values in Storybook preview files.
 
-## Current Patch Layer
+## Vendored Addon
 
-`package.json` runs `scripts/patch-figma-export-addon.mjs` after install. The
-patch currently applies generic export/import capabilities to the local addon
-copy in `node_modules`, then delegates component-import support to
-`scripts/patch-figma-export-component-import.mjs`.
+The complete addon ships with the project in `vendor/figma-export`. After
+install, `scripts/patch-figma-export-addon.mjs` copies that folder over the
+version in `node_modules`, so edits made in `node_modules` do not survive.
 
-Treat this patch layer as a bridge. Long term, generic behavior should move
-upstream into the addon package so projects only maintain config.
+`vendor/figma-export` is itself a copy of the addon bundled with the
+`design-system-to-storybook` skill. Read `vendor/figma-export/VENDOR.md` before
+changing it, and keep project behavior in config instead.
 
 ## Regression Guard
 

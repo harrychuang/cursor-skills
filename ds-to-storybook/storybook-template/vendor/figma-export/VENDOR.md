@@ -13,15 +13,15 @@ borderSides 單邊框線 / auto layout 結構修復)。
 
 ## 修改流程
 
-1. 只編輯 canonical source：`design-system-to-storybook/assets/figma-export-addon/`
+1. 只編輯 canonical source：`ds-to-storybook/assets/figma-export-addon/`
 2. 在 canonical addon 目錄重建 dist：
    ```sh
-   cd design-system-to-storybook/assets/figma-export-addon
+   cd ds-to-storybook/assets/figma-export-addon
    npm run build
    ```
 3. 將 canonical 的 `src/`、`dist/`、`README.md`、`package.json`、
    `tsconfig.json`、`tsup.config.ts` 同步到兩個 Storybook template mirrors。
-4. 跑 `node design-system-to-storybook/scripts/check_figma_export_addon_mirrors.mjs`。
+4. 跑 `node ds-to-storybook/scripts/check_figma_export_addon_mirrors.mjs`。
 5. 重跑 template install/patch 流程並重啟 Storybook。
 
 ## 注意

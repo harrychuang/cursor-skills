@@ -2,18 +2,28 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  escapeCell,
+  findSection,
+  isBlank,
+  normalizeKey as normalizeRecordKey,
+  parseSections,
+  parseTable,
+  plain,
+} from "./lib/queue_records.mjs";
 
 const args = process.argv.slice(2);
 const writeReport = args.includes("--write");
 const writeQueue = args.includes("--queue");
 const jsonOnly = args.includes("--json");
+const fullOutput = args.includes("--full");
 const batchSizeFlagIndex = args.indexOf("--batch-size");
 const batchSize = parsePositiveInteger(
   batchSizeFlagIndex >= 0 ? args[batchSizeFlagIndex + 1] : "",
   4,
 );
 const positional = args.filter((arg, index) => {
-  if (arg === "--write" || arg === "--queue" || arg === "--json" || arg === "--batch-size") return false;
   if (batchSizeFlagIndex >= 0 && index === batchSizeFlagIndex + 1) return false;
   return !arg.startsWith("--");
 });
@@ -52,6 +62,10 @@ const inventoryPath = path.join(designSystemDir, "COMPONENT_INVENTORY.md");
 const sourceTracePath = path.join(designSystemDir, "STORYBOOK_SOURCE_TRACE.md");
 const reportPath = path.join(designSystemDir, "STORYBOOK_COMPONENT_PLAN.md");
 const queuePath = path.join(designSystemDir, "STORYBOOK_COMPONENT_QUEUE.md");
+const queueTemplatePath = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../assets/storybook-component-queue-template.md",
+);
 
 const inventoryRecords = fs.existsSync(inventoryPath)
   ? parseComponentInventory(inventoryPath)
@@ -98,8 +112,11 @@ if (jsonOnly) {
 } else {
   const markdown = renderMarkdown(result);
   if (writeReport) fs.writeFileSync(reportPath, markdown);
-  if (writeQueue) fs.writeFileSync(queuePath, renderQueueMarkdown(result, readExistingQueue(queuePath)));
-  process.stdout.write(markdown);
+  if (writeQueue) {
+    const existing = fs.existsSync(queuePath) ? fs.readFileSync(queuePath, "utf8") : "";
+    fs.writeFileSync(queuePath, renderQueueMarkdown(result, existing, fs.readFileSync(queueTemplatePath, "utf8")));
+  }
+  process.stdout.write(writeReport && !fullOutput ? renderSummary(result) : markdown);
 }
 
 function resolveDesignSystemDir(root) {
@@ -590,216 +607,197 @@ function renderMarkdown(data) {
   return `${lines.join("\n")}\n`;
 }
 
-function readExistingQueue(file) {
-  if (!fs.existsSync(file)) {
-    return {
-      componentRows: new Map(),
-      currentCheckpoint: "",
-      dependencyRows: new Map(),
-      decisions: "",
-      figmaExportAddon: "",
-      verificationLog: "",
-    };
-  }
-
-  const markdown = fs.readFileSync(file, "utf8");
-  const lines = markdown.split(/\r?\n/);
-  return {
-    componentRows: parseTableByComponent(sectionLines(lines, "Component Queue"), "component"),
-    currentCheckpoint: sectionMarkdown(lines, "Current Component Checkpoint"),
-    dependencyRows: parseTableByComponent(sectionLines(lines, "Dependency Plan"), "component"),
-    decisions: sectionMarkdown(lines, "Decisions"),
-    figmaExportAddon: sectionMarkdown(lines, "Figma Export Addon"),
-    verificationLog: sectionMarkdown(lines, "Verification Log"),
-  };
-}
-
-function parseTableByComponent(section, componentHeaderName) {
-  const rows = new Map();
-  let headers = [];
-
-  for (const { line } of section) {
-    const cells = splitMarkdownRow(line);
-    if (!cells) continue;
-    if (cells.every((cellValue) => /^:?-{3,}:?$/.test(cellValue))) continue;
-    if (headers.length === 0) {
-      headers = cells.map(normalizeKey);
-      continue;
-    }
-
-    const componentIndex = headers.indexOf(componentHeaderName);
-    if (componentIndex < 0) continue;
-    const component = cells[componentIndex];
-    if (!component || component === "-") continue;
-
-    const record = {};
-    headers.forEach((header, index) => {
-      record[header] = cells[index] || "";
-    });
-    rows.set(normalizeKey(component), record);
-  }
-
-  return rows;
-}
-
-function sectionMarkdown(lines, heading) {
-  const section = sectionLines(lines, heading).map(({ line }) => line);
-  return trimBlankLines(section).join("\n");
-}
-
-function renderQueueMarkdown(data, existing) {
+function renderSummary(data) {
   const lines = [];
-  lines.push("# Storybook Component Queue");
-  lines.push("");
-  lines.push("## Context");
-  lines.push("");
-  lines.push(`- Design-system package: ${data.designSystemDir}`);
-  lines.push("- Product repo:");
-  lines.push("- Framework:");
-  lines.push("- Storybook/catalog:");
-  lines.push(`- Source trace: ${data.sourceTracePath || ""}`);
-  lines.push(`- Component build plan: ${data.reportPath}`);
-  lines.push("- Figma export addon:");
-  lines.push("- Package manager:");
-  lines.push("- Token import strategy:");
-  lines.push("- Target layout: components in `src/components/<ComponentName>/`, pages in `src/pages/<PageName>/`, foundation docs in `stories/` or `src/stories/`");
-  lines.push("- Typographic components: implement text lockups as editable shared components in `src/components/<ComponentName>/` unless the extraction explicitly requires raster artwork");
-  lines.push(data.batches[0] ? `- Current batch: ${data.batches[0].id}` : "- Current batch:");
-  lines.push("");
-  lines.push("## Status Values");
-  lines.push("");
-  lines.push("- `queued`: ready for a future batch");
-  lines.push("- `in-progress`: selected for the current batch");
-  lines.push("- `done`: implemented, documented, and verified");
-  lines.push("- `reused`: existing product component accepted as the implementation");
-  lines.push("- `blocked`: cannot continue without a decision or missing source");
-  lines.push("- `deferred`: intentionally postponed");
-  lines.push("- `needs-extraction`: missing design-system evidence or component spec");
-  lines.push("- `needs-source`: extractor source evidence exists but the Figma node, image, route, or frontend folder cannot be resolved");
-  lines.push("- `needs-token`: missing token at the required layer");
-  lines.push("- `needs-api-decision`: shared component API needs a product decision");
-  lines.push("- `needs-existing-component-review`: similar product component needs review first");
-  lines.push("- `needs-addon-compatibility`: Storybook, React, or addon setup requirement is missing");
-  lines.push("- `out-of-scope`: not part of this Storybook rollout");
-  lines.push("");
-  lines.push("## Source Trace");
-  lines.push("");
-  lines.push("| Source ID / location | Type | Resolved file / Figma node / route | Story source URL | Components | Status | Notes |");
-  lines.push("|---|---|---|---|---|---|---|");
-  if (data.components.length === 0) {
-    lines.push("|  |  |  |  |  |  |  |");
-  } else {
-    for (const component of data.components) {
-      lines.push([
-        cell(component.sourceRefs),
-        cell("-"),
-        cell(component.file),
-        cell(component.storySourceUrl),
-        cell(component.component),
-        cell(component.sourceRefs === "-" ? "needs-source" : "resolved"),
-        cell("synced from component plan"),
-      ].join("|").replace(/^/, "|").replace(/$/, "|"));
-    }
-  }
-  lines.push("");
-  lines.push("## Current Component Checkpoint");
-  lines.push("");
-  lines.push(existing.currentCheckpoint || "| Field | Value |\n|---|---|\n| Active component |  |\n| Queue order / batch |  |\n| Dependency status |  |\n| Source inspected |  |\n| Existing component review |  |\n| Token decision |  |\n| Product files |  |\n| Story files |  |\n| Target layout |  |\n| Verification |  |\n| Blocker / next action |  |");
-  lines.push("");
-  lines.push("## Dependency Plan");
-  lines.push("");
-  lines.push("| Order | Component | Category | Depends on | Used by | Core reason | Status | Notes |");
-  lines.push("|---|---|---|---|---|---|---|---|");
-  if (data.components.length === 0) {
-    lines.push("| 1 |  |  |  |  |  | queued |  |");
-  } else {
-    for (const component of data.components) {
-      const previous = existing.dependencyRows.get(normalizeKey(component.component)) || {};
-      const queuePrevious = existing.componentRows.get(normalizeKey(component.component)) || {};
-      const status = preferredStatus(queuePrevious.status, previous.status);
-      lines.push([
-        cell(component.order),
-        cell(component.component),
-        cell(component.category),
-        cell(component.dependencies.join(", ") || "-"),
-        cell(component.dependents.join(", ") || "-"),
-        cell(component.buildReason),
-        cell(status),
-        cell(previous.notes || ""),
-      ].join("|").replace(/^/, "|").replace(/$/, "|"));
-    }
-  }
-  lines.push("");
-  lines.push("## Component Queue");
-  lines.push("");
-  lines.push("| Batch | Order | Component | Category | Source spec | Design sources | Story source URL | Depends on | Used by | Product target | Story target | Decision | Status |");
-  lines.push("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
-  if (data.components.length === 0) {
-    lines.push("| `B01` | 1 |  |  |  |  |  |  |  |  |  |  | queued |");
-  } else {
-    for (const component of data.components) {
-      const previous = existing.componentRows.get(normalizeKey(component.component)) || {};
-      lines.push([
-        cell(component.batch),
-        cell(component.order),
-        cell(component.component),
-        cell(component.category),
-        cell(component.file),
-        cell(component.sourceRefs),
-        cell(component.storySourceUrl),
-        cell(component.dependencies.join(", ") || "-"),
-        cell(component.dependents.join(", ") || "-"),
-        cell(previous["product-target"] || previous.product || component.productTarget),
-        cell(previous["story-target"] || previous.story || component.storyTarget),
-        cell(previous.decision || ""),
-        cell(previous.status || "queued"),
-      ].join("|").replace(/^/, "|").replace(/$/, "|"));
-    }
-  }
-  lines.push("");
-  lines.push("## Batch Plan");
-  lines.push("");
-  lines.push("| Batch | Components | Shared dependencies | Design sources | Dependency exit criteria | Validation | Status |");
-  lines.push("|---|---|---|---|---|---|---|");
-  if (data.batches.length === 0) {
-    lines.push("| `B01` |  |  |  | all listed dependencies are done, reused, or accepted blocked decisions |  | queued |");
-  } else {
-    for (const batch of data.batches) {
-      const designSources = data.components
-        .filter((component) => component.batch === batch.id)
-        .map((component) => component.sourceRefs)
-        .filter((sourceRefs) => sourceRefs && sourceRefs !== "-");
-      lines.push([
-        cell(batch.id),
-        cell(batch.components.join(", ")),
-        cell(batch.sharedDependencies.join(", ") || "-"),
-        cell([...new Set(designSources)].join("; ") || "-"),
-        cell("all listed dependencies are done, reused, or accepted blocked decisions"),
-        cell("co-located stories, source URLs, verification log"),
-        cell(batchStatus(batch, existing.componentRows)),
-      ].join("|").replace(/^/, "|").replace(/$/, "|"));
-    }
-  }
-  lines.push("");
-  lines.push("## Decisions");
-  lines.push("");
-  lines.push(existing.decisions || "| Date | Item | Decision | Reason | Follow-up |\n|---|---|---|---|---|\n|  |  |  |  |  |");
-  lines.push("");
-  lines.push("## Figma Export Addon");
-  lines.push("");
-  lines.push(existing.figmaExportAddon || "| Requirement | Detected value | Status | Notes |\n|---|---|---|---|\n| Storybook `^10` |  |  |  |\n| React |  |  |  |\n| Bundled addon asset | `assets/figma-export-addon/` |  |  |\n| Product vendor path | `.storybook/vendor/figma-export-addon/` |  |  |\n| Project config | `.storybook/figma-export.config.ts` |  |  |\n| `@storybook/icons` |  |  |  |\n| Addon package |  |  |  |\n| `.storybook/main.*` registration |  |  |  |\n| `.storybook/preview.*` decorator/globals |  |  |  |\n| Review helper / status API |  |  |  |\n| Token prefix/options |  |  |  |");
-  lines.push("");
-  lines.push("## Verification Log");
-  lines.push("");
-  lines.push(existing.verificationLog || "| Batch | Command or check | Result | Notes |\n|---|---|---|---|\n|  |  |  |  |");
-  lines.push("");
-
+  if (writeReport) lines.push(`Wrote ${relative(data.reportPath)}`);
+  if (writeQueue) lines.push(`Wrote ${relative(data.queuePath)}`);
+  lines.push(
+    `Components: ${data.totals.components} in ${data.totals.batches} batches; skipped: ${data.totals.skipped}; dependency cycles: ${data.totals.cycles}`,
+  );
+  if (!data.sourceTracePath) lines.push("Source trace not found: run trace_sources.mjs --write first.");
+  for (const cycle of data.cycles) lines.push(`Cycle to break: ${cycle.signature}`);
+  for (const skipped of data.skipped) lines.push(`Skipped: ${skipped.component} (${skipped.status})`);
+  lines.push("Next: run next_component.mjs to get the component to work on. Use --full to print the whole plan.");
   return `${lines.join("\n")}\n`;
+}
+
+// Tables below are rebuilt from the plan. Everything else in the queue is a hand-written record:
+// it is carried over as is, and the queue template supplies it only when the queue has none.
+function renderQueueMarkdown(data, existingMarkdown, templateMarkdown) {
+  const existing = parseSections(existingMarkdown);
+  const template = parseSections(templateMarkdown);
+  const planned = new Set(data.components.map((component) => normalizeRecordKey(component.component)));
+  const oldTable = (heading) => parseTable(findSection(existing.sections, heading)?.lines || []);
+  const queueTable = oldTable("Component Queue");
+  const dependencyTable = oldTable("Dependency Plan");
+  const queueRows = firstRowByComponent(queueTable.rows);
+  const dependencyRows = firstRowByComponent(dependencyTable.rows);
+  const traceTable = oldTable("Source Trace");
+  const traceRows = firstRowByComponent(traceTable.rows, "components");
+
+  const generated = {
+    "Source Trace": () => renderTable("Source Trace", traceTable, data.components.map((component) => ({
+      "source-id-location": component.sourceRefs,
+      type: "-",
+      "resolved-file-figma-node-route": component.file,
+      "story-source-url": component.storySourceUrl,
+      components: component.component,
+      status: component.sourceRefs === "-" ? "needs-source" : "resolved",
+      notes: kept(traceRows.get(normalizeRecordKey(component.component))?.notes) || "synced from component plan",
+    })), "components"),
+    "Dependency Plan": () => renderTable("Dependency Plan", dependencyTable, data.components.map((component) => {
+      const key = normalizeRecordKey(component.component);
+      const previous = dependencyRows.get(key) || {};
+      return {
+        ...previous,
+        order: component.order,
+        component: component.component,
+        category: component.category,
+        "depends-on": component.dependencies.join(", "),
+        "used-by": component.dependents.join(", "),
+        "core-reason": component.buildReason,
+        status: preferredStatus(queueRows.get(key)?.status, previous.status),
+      };
+    })),
+    "Component Queue": () => renderTable("Component Queue", queueTable, data.components.map((component) => {
+      const previous = queueRows.get(normalizeRecordKey(component.component)) || {};
+      return {
+        ...previous,
+        batch: component.batch,
+        order: component.order,
+        component: component.component,
+        category: component.category,
+        "source-spec": component.file,
+        "design-sources": component.sourceRefs,
+        "story-source-url": component.storySourceUrl,
+        "depends-on": component.dependencies.join(", "),
+        "used-by": component.dependents.join(", "),
+        "product-target": kept(previous["product-target"]) || kept(previous.product) || component.productTarget,
+        "story-target": kept(previous["story-target"]) || kept(previous.story) || component.storyTarget,
+        status: preferredStatus(previous.status),
+      };
+    })),
+    "Batch Plan": () => renderTable("Batch Plan", oldTable("Batch Plan"), data.batches.map((batch) => ({
+      batch: batch.id,
+      components: batch.components.join(", "),
+      "shared-dependencies": batch.sharedDependencies.join(", "),
+      "design-sources": [...new Set(
+        data.components
+          .filter((component) => component.batch === batch.id && component.sourceRefs !== "-")
+          .map((component) => component.sourceRefs),
+      )].join("; "),
+      "dependency-exit-criteria": "all listed dependencies are done, reused, or accepted blocked decisions",
+      validation: "co-located stories, source URLs, verification log",
+      status: batchStatus(batch, queueRows),
+    })), "components"),
+  };
+
+  function renderTable(heading, old, rows, componentColumn = "component") {
+    const standard = parseTable(findSection(template.sections, heading).lines);
+    if (rows.length === 0 && old.rows.length === 0) return findSection(template.sections, heading).lines;
+    const extraKeys = old.keys.filter((key) => key && !standard.keys.includes(key));
+    const keys = [...standard.keys, ...extraKeys];
+    const headers = [...standard.headers, ...extraKeys.map((key) => old.headers[old.keys.indexOf(key)])];
+    const carried = rowsOutsidePlan(old.rows, componentColumn, planned);
+    return [
+      `| ${headers.join(" | ")} |`,
+      `|${headers.map(() => "---").join("|")}|`,
+      ...[...rows, ...carried].map((row) => `|${keys.map((key) => cell(row[key])).join("|")}|`),
+      ...(old.rest.length > 0 ? ["", ...old.rest] : []),
+    ];
+  }
+
+  function renderSection(heading, old) {
+    if (generated[heading]) return generated[heading]();
+    const fallback = findSection(template.sections, heading).lines;
+    if (heading === "Context") return mergeContext(old?.lines || [], fallback, data);
+    if (heading === "Status Values") return mergeList(old?.lines || [], fallback);
+    return old && old.lines.length > 0 ? old.lines : fallback;
+  }
+
+  // Sections the planner does not know stay after the section they followed.
+  const templateHeadings = template.sections.map((section) => section.heading);
+  const owned = new Map();
+  const attached = new Map([["", []]]);
+  let anchor = "";
+  for (const section of existing.sections) {
+    const known = templateHeadings.find((heading) => heading.toLowerCase() === section.heading.toLowerCase());
+    if (known && !owned.has(known)) {
+      owned.set(known, section);
+      anchor = known;
+      attached.set(anchor, []);
+    } else {
+      attached.get(anchor).push(section);
+    }
+  }
+  const hasStateCoverage = existing.sections.some((section) => /^state coverage\b/i.test(section.heading));
+
+  const output = existing.preamble.length > 0 ? [...existing.preamble] : [...template.preamble];
+  const push = (heading, lines) => output.push("", `## ${heading}`, "", ...lines);
+  for (const section of attached.get("")) push(section.heading, section.lines);
+  for (const heading of templateHeadings) {
+    if (heading !== "State Coverage" || owned.has(heading) || !hasStateCoverage) {
+      push(heading, renderSection(heading, owned.get(heading)));
+    }
+    for (const section of attached.get(heading) || []) push(section.heading, section.lines);
+  }
+
+  return `${output.join("\n")}\n`;
+}
+
+function firstRowByComponent(rows, column = "component") {
+  const byComponent = new Map();
+  for (const row of rows) {
+    const key = normalizeRecordKey(row[column]);
+    if (key && !byComponent.has(key)) byComponent.set(key, row);
+  }
+  return byComponent;
+}
+
+// Rows for components the plan does not list, plus repeated rows of a planned component.
+function rowsOutsidePlan(rows, column, planned) {
+  const seen = new Set();
+  return rows.filter((row) => {
+    if (isBlank(row[column])) return false;
+    const names = column === "component" ? [row[column]] : row[column].split(/,(?![^(]*\))/);
+    const keys = names.map(normalizeRecordKey);
+    if (!keys.some((key) => planned.has(key))) return true;
+    if (column !== "component") return false;
+    const repeated = seen.has(keys[0]);
+    seen.add(keys[0]);
+    return repeated;
+  });
+}
+
+function mergeContext(oldLines, templateLines, data) {
+  const planValues = {
+    "Design-system package": data.designSystemDir,
+    "Source trace": data.sourceTracePath,
+    "Component build plan": data.reportPath,
+  };
+  const label = (line) => line.match(/^- ([^:]+):/)?.[1].trim();
+  return mergeList(oldLines, templateLines).map((line) => {
+    const name = label(line);
+    if (name in planValues) return `- ${name}: ${planValues[name]}`.trimEnd();
+    if (name === "Current batch" && /:\s*$/.test(line) && data.batches[0]) return `- Current batch: ${data.batches[0].id}`;
+    return line;
+  });
+}
+
+// Keeps the old list and adds template items whose label the old list lacks.
+function mergeList(oldLines, templateLines) {
+  const label = (line) => line.match(/^- ([^:]+):/)?.[1].trim().toLowerCase();
+  const present = new Set(oldLines.map(label).filter(Boolean));
+  return [...oldLines, ...templateLines.filter((line) => label(line) && !present.has(label(line)))];
+}
+
+function kept(value) {
+  return isBlank(value) ? "" : value;
 }
 
 function batchStatus(batch, componentRows) {
   const statuses = batch.components.map((component) => {
-    return componentRows.get(normalizeKey(component))?.status || "queued";
+    return preferredStatus(componentRows.get(normalizeRecordKey(component))?.status);
   });
   if (statuses.every((status) => status === "done" || status === "reused")) return "done";
   if (statuses.some((status) => status === "in-progress")) return "in-progress";
@@ -808,16 +806,7 @@ function batchStatus(batch, componentRows) {
 }
 
 function preferredStatus(primary, fallback) {
-  if (primary && primary !== "-") return primary;
-  if (fallback && fallback !== "-") return fallback;
-  return "queued";
-}
-
-function trimBlankLines(lines) {
-  const copy = [...lines];
-  while (copy.length > 0 && copy[0].trim() === "") copy.shift();
-  while (copy.length > 0 && copy[copy.length - 1].trim() === "") copy.pop();
-  return copy;
+  return plain(kept(primary) || kept(fallback)) || "queued";
 }
 
 function dependencySections(markdown) {
@@ -1078,11 +1067,7 @@ function relative(file) {
 }
 
 function cell(value) {
-  const normalized = String(value || "-")
-    .replace(/\r?\n/g, " ")
-    .replace(/\|/g, "\\|")
-    .trim();
-  return ` ${normalized || "-"} `;
+  return ` ${escapeCell(value) || "-"} `;
 }
 
 function escapeRegExp(value) {

@@ -108,40 +108,44 @@
     sans-serif;
 }
 
-:root[data-sbt-storybook-theme="light"] {
+:root[data-storybook-template-theme="light"] {
   color-scheme: light;
   --sbt-sys-color-background: var(--sbt-ref-color-neutral-100);
   --sbt-sys-color-on-background: var(--sbt-ref-color-neutral-12);
-  --sbt-sys-color-canvas-deep: var(--sbt-ref-color-neutral-100);
-  --sbt-sys-color-on-canvas-deep: var(--sbt-ref-color-neutral-12);
   --sbt-sys-color-surface: var(--sbt-ref-color-neutral-100);
   --sbt-sys-color-on-surface: var(--sbt-ref-color-neutral-12);
-  --sbt-sys-color-surface-raised: var(--sbt-ref-color-orange-96);
+  --sbt-sys-color-surface-raised: var(--sbt-ref-color-neutral-96);
   --sbt-sys-color-on-surface-raised: var(--sbt-ref-color-neutral-12);
-  --sbt-sys-color-surface-hover: var(--sbt-ref-color-orange-88);
+  --sbt-sys-color-surface-hover: var(--sbt-ref-color-neutral-92);
   --sbt-sys-color-on-surface-hover: var(--sbt-ref-color-neutral-12);
+  --sbt-sys-color-inverse: var(--sbt-ref-color-neutral-12);
+  --sbt-sys-color-on-inverse: var(--sbt-ref-color-neutral-100);
   --sbt-sys-color-on-surface-strong: var(--sbt-ref-color-neutral-12);
-  --sbt-sys-color-on-surface-secondary: var(--sbt-ref-color-neutral-20);
-  --sbt-sys-color-on-surface-high: var(--sbt-ref-color-neutral-24);
-  --sbt-sys-color-on-surface-medium: var(--sbt-ref-color-neutral-36);
-  --sbt-sys-color-on-surface-muted: var(--sbt-ref-color-neutral-46);
-  --sbt-sys-color-on-surface-dim: var(--sbt-ref-color-neutral-50);
-  --sbt-sys-color-on-surface-subtle: var(--sbt-ref-color-neutral-56);
-  --sbt-sys-color-on-surface-quiet: var(--sbt-ref-color-neutral-60);
-  --sbt-sys-color-on-surface-warm: var(--sbt-ref-color-neutral-12);
-  --sbt-sys-color-outline-inverse-subtle: var(--sbt-ref-color-neutral-85);
-  --sbt-sys-color-outline-inverse: var(--sbt-ref-color-neutral-75);
-  --sbt-sys-color-outline-subtle: var(--sbt-ref-color-neutral-85);
-  --sbt-sys-color-outline-low: var(--sbt-ref-color-neutral-85);
-  --sbt-sys-color-outline-middle: var(--sbt-ref-color-neutral-75);
-  --sbt-sys-color-outline: var(--sbt-ref-color-neutral-75);
-  --sbt-sys-color-outline-high: var(--sbt-ref-color-neutral-60);
+  --sbt-sys-color-on-surface-high: var(--sbt-ref-color-neutral-20);
+  --sbt-sys-color-on-surface-secondary: var(--sbt-ref-color-neutral-24);
+  --sbt-sys-color-on-surface-medium: var(--sbt-ref-color-neutral-29);
+  --sbt-sys-color-on-surface-subtle: var(--sbt-ref-color-neutral-36);
+  --sbt-sys-color-on-surface-quiet: var(--sbt-ref-color-neutral-42);
+  --sbt-sys-color-primary: var(--sbt-ref-color-neutral-12);
+  --sbt-sys-color-on-primary: var(--sbt-ref-color-neutral-100);
+  --sbt-sys-color-primary-container: var(--sbt-ref-color-neutral-85);
+  --sbt-sys-color-on-primary-container: var(--sbt-ref-color-neutral-12);
+  --sbt-sys-color-primary-container-subtle: var(--sbt-ref-color-neutral-92);
+  --sbt-sys-color-outline-low: var(--sbt-ref-color-neutral-92);
+  --sbt-sys-color-outline: var(--sbt-ref-color-neutral-85);
+  --sbt-sys-color-outline-contrast: var(--sbt-ref-color-neutral-75);
   --sbt-sys-color-outline-strong: var(--sbt-ref-color-neutral-56);
-  --sbt-sys-color-outline-contrast: var(--sbt-ref-color-neutral-46);
-  --sbt-sys-color-control-neutral: var(--sbt-ref-color-neutral-100);
-  --sbt-sys-color-control-outline: var(--sbt-ref-color-neutral-75);
-  --sbt-sys-color-on-control: var(--sbt-ref-color-neutral-12);
-  --sbt-sys-color-action-subtle: var(--sbt-ref-color-orange-96);
+  --sbt-sys-color-success: var(--sbt-ref-color-green-40);
+  --sbt-sys-color-warning: var(--sbt-ref-color-amber-40);
+  --sbt-sys-color-error: var(--sbt-ref-color-red-40);
+  --sbt-sys-color-info: var(--sbt-ref-color-blue-40);
+  --sbt-sys-color-disabled: var(--sbt-ref-color-neutral-85);
+  --sbt-sys-color-disabled-container: var(--sbt-ref-color-neutral-92);
+  --sbt-sys-color-on-disabled-container: var(--sbt-ref-color-neutral-62);
+  --sbt-sys-color-annotation-flow: var(--sbt-ref-color-violet-50);
+  --sbt-sys-color-annotation-ratio: var(--sbt-ref-color-teal-40);
+  --sbt-sys-color-annotation-tertiary: var(--sbt-ref-color-amber-40);
+  --sbt-sys-color-annotation-touch-target: var(--sbt-ref-color-pink-40);
 }
 
 body {

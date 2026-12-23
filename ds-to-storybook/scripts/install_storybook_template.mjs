@@ -22,9 +22,15 @@ const excludedPathSegments = new Set([
   ".cursor",
   ".spectra",
   "node_modules",
+  // The template's own change history. A new project starts its own.
+  "openspec",
   "storybook-static",
 ]);
 const excludedFiles = new Set([".DS_Store", ".cursorrules", ".spectra.yaml"]);
+// Agent instructions for maintaining the template itself. They describe the
+// template's openspec/ workflow, so they would mislead an agent in a project
+// that has none. Root files only.
+const excludedRootFiles = new Set(["AGENTS.md", "CLAUDE.md"]);
 
 function printUsage() {
   console.error(
@@ -103,6 +109,10 @@ function parseArgs(argv) {
 function shouldExclude(relativePath) {
   if (!relativePath) {
     return false;
+  }
+
+  if (excludedRootFiles.has(relativePath)) {
+    return true;
   }
 
   const basename = relativePath.split(sep).at(-1);

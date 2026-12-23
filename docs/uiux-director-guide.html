@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>uiux-director 使用說明</title>
-<meta name="claude:search" content="uiux-director 這個 AI skill 的一頁使用說明。它是產品團隊的 UI/UX 設計總監，先釐清產品給誰用、定出設計方向，再照方向做畫面、做體驗健檢、增刪功能。頁面介紹八個模式、到設計平台找靈感的決策頁、用元件庫組畫面的五個層級、前後對比的決策簡報與重演決策過程的影片，以及它留下的文件、團隊分工，和整個 skill repo 的路線圖。版面是白灰交替的大卡片，像一份產品介紹頁或使用手冊；有繁體中文、英文、日文三種語言，依瀏覽器語言自動選，右上角可以換。">
+<meta name="claude:search" content="uiux-director 這個 AI skill 的一頁使用說明。它是產品團隊的 UI/UX 設計總監，先釐清產品給誰用、定出設計方向，再照方向做畫面、做體驗健檢、增刪功能。頁面介紹八個模式、到設計平台找靈感的決策頁、用元件庫組畫面的五個層級、前後對比的決策簡報與重演決策過程的影片，以及它留下的文件、團隊分工，整個 skill repo 的路線圖，以及怎麼接進自己的 skill。版面是白灰交替的大卡片，像一份產品介紹頁或使用手冊；有繁體中文、英文、日文三種語言，依瀏覽器語言自動選，右上角可以換。">
 <!--
   維護說明（uiux-director 使用者看得到的功能有變動時，同一次修改更新這一份）
   - 內容來源：uiux-director/README.md。這一頁只放重點，細節連回 README，不另外抄一份。
   - 八個模式：#modes 的八張卡片，要和 README「八個模式」的表格一致。
   - 文件清單：#files，要和 README「會留下哪些文件」一致；前九列直接顯示，其餘收在「顯示全部」。
-  - skill 路線圖：#route 的六站和什麼時候提，要和 README「skill 路線圖」一致。
+  - skill 路線圖：#route 的六站和什麼時候提，要和 README「skill 路線圖」一致；下半部的接進自己的 skill 要和 README「導入自己的 skill」一致。
   - 決策簡報與影片：#story，要和 README「把演變做成可以簡報的頁面」一致；示意圖是手畫的，不放截圖。
   - 限制：#limits 只放六條最常遇到的，完整的在 README「目前的限制」。
   - 更新日期：頁尾的 GUIDE_UPDATED。
@@ -374,6 +374,10 @@
   .st-facts { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
   .st-facts dt { font-size: 14px; font-weight: 600; color: var(--ink-3); }
   .st-facts dd { margin: 2px 0 0; color: var(--ink-2); }
+  .own { margin-top: 88px; }
+  .own > h3 { font-size: 32px; line-height: 1.25; }
+  .own .lede { max-width: 760px; margin-top: 16px; }
+  .own .facts3 { margin-top: 40px; }
   .route-chat { margin: 24px 0 0; max-width: 760px; padding: 0; background: transparent; }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .band.soft .rows { background: var(--bg); }
@@ -481,6 +485,8 @@
     .station:not(:last-child)::after { left: 19px; top: 64px; bottom: -20px; }
     .dot { width: 40px; height: 40px; font-size: 17px; }
     .st-main h3 { font-size: 21px; }
+    .own { margin-top: 56px; }
+    .own > h3 { font-size: 26px; }
     .st-facts { grid-column: 2; grid-template-columns: 1fr; gap: 10px; }
     .stage { padding: 20px 12px; min-height: 0; }
     .tabs { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; }
@@ -1022,6 +1028,28 @@
       <p data-i18n="route.36" class="msg me"><span class="who">PM</span>好</p>
     </div>
     <p data-i18n="route.37" class="note">一次回覆最多一個提議，同一個 skill 一次對話只提一次，改文案這類小修改不提。說「先不用」，這次就不再提；說「這個專案不用」，它會記下來，之後都不提。路線旁邊還有 Figma、Storybook 工具和對照設計稿的 skill，用得上時才會出現。</p>
+    <div class="own">
+      <h3 data-i18n="route.38">也能接進你自己的 skill。</h3>
+      <p data-i18n="route.39" class="lede">團隊有自己的 skill，例如畫圖表的、檢查品牌規範的，說一句話就能登記進這個專案。之後走到對的步驟、內容也符合時，它會自己拿來用。</p>
+      <div data-i18n-aria="route.40" class="chat route-chat" aria-label="登記自己的 skill 的例子">
+        <p data-i18n="route.41" class="msg me"><span class="who">工程師</span>把 dataviz 接進 uiux-director</p>
+        <p data-i18n="route.42" class="msg ai"><span class="who">設計總監</span>我讀了 <b>dataviz</b>。之後做到有圖表的畫面，組畫面和健檢時會用它，設計方向照舊。照這樣登記嗎？</p>
+      </div>
+      <div class="grid g3 facts3">
+        <article class="card">
+          <h3 data-i18n="route.43">只屬於這個專案</h3>
+          <p data-i18n="route.44">登記寫在 <code>product-design/SKILLS.md</code>，跟其他設計文件一起 commit，整個團隊照同一份做。你說好之前不會寫任何檔案。</p>
+        </article>
+        <article class="card">
+          <h3 data-i18n="route.45">可以取代內建的</h3>
+          <p data-i18n="route.46">例如用團隊的品牌規範取代 <code>anti-ai-style</code>。取代期間，每次用到都會說一聲。</p>
+        </article>
+        <article class="card">
+          <h3 data-i18n="route.47">忘了登記會提醒</h3>
+          <p data-i18n="route.48">這次做的事，正好是你電腦上某個還沒登記的 skill 在做的，它會問一句要不要登記，一次對話最多問一次。</p>
+        </article>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -1117,6 +1145,7 @@
       <div class="file"><code>decisions/</code><span data-i18n="files.10">決策頁：新做法的兩三種選擇和建議</span></div>
       <div class="file"><code>reviews/</code><span data-i18n="files.11">健檢報告（網頁版附截圖）和修正紀錄</span></div>
       <div class="file" hidden><code>PERSONAS.md</code><span data-i18n="files.12">做 Persona 實際體驗時，經你確認的一到三個 persona</span></div>
+      <div class="file" hidden><code>SKILLS.md</code><span data-i18n="files.21">這個專案自己接進來的 skill：在哪一步、什麼情況下用</span></div>
       <div class="file" hidden><code>color-system.html</code><span data-i18n="files.13">色彩系統頁：色階、對比、色盲模擬、深色模式</span></div>
       <div class="file" hidden><code>references/</code><span data-i18n="files.14">你給的參考截圖</span></div>
       <div class="file" hidden><code>designer-checks/</code><span data-i18n="files.15">給設計師的確認單和他的回答</span></div>
@@ -1125,7 +1154,7 @@
       <div class="file" hidden><code>history/</code><span data-i18n="files.18">每次改到畫面留下的那一版截圖</span></div>
       <div class="file" hidden><code>log/</code><span data-i18n="files.19">比較早的決定，原文保留</span></div>
     </div>
-    <p class="show-all"><button class="more" type="button" id="show-all" aria-controls="file-list" aria-expanded="false">顯示全部 17 項 ›</button></p>
+    <p class="show-all"><button class="more" type="button" id="show-all" aria-controls="file-list" aria-expanded="false">顯示全部 18 項 ›</button></p>
     <p data-i18n="files.20" class="note">沒經過你確認的內容會標成 <code>unconfirmed</code>，列在待確認的問題裡，不會被當成定案。</p>
   </div>
 </section>
@@ -1189,7 +1218,7 @@
       <a data-i18n="foot.3" href="https://github.com/harrychuang/cursor-skills/blob/master/uiux-director/SKILL.md">給 AI 讀的 SKILL.md</a>
       <a data-i18n="foot.4" href="https://github.com/harrychuang/cursor-skills">全部 skills（GitHub）</a>
     </nav>
-    <p><span data-i18n="foot.5">最後更新</span> <span id="GUIDE_UPDATED">2026-12-16</span></p>
+    <p><span data-i18n="foot.5">最後更新</span> <span id="GUIDE_UPDATED">2026-12-23</span></p>
   </div>
 </footer>
 
@@ -1499,6 +1528,17 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "route.35": "<span class=\"who\">Design Director<\/span>The cart page is done. There are six screens now, but no written design system yet. Shall I use <b>design-system-extractor<\/b> to turn the current colours, type sizes and components into a design system that later screens and the AI will follow?",
 "route.36": "<span class=\"who\">PM<\/span>Yes",
 "route.37": "At most one offer per reply, each skill at most once per conversation, and none for small edits such as copy changes. Say “not now” and it drops it for this conversation; say “not for this project” and it writes that down and never offers it again. Beside the route there are skills for Figma, Storybook tools and comparing against designs; they come up only when needed.",
+"route.38": "Bring your own skills too.",
+"route.39": "If your team has its own skills, for charts or brand checks, say one sentence to register one in this project. From then on it uses that skill when the work reaches the right step and the content fits.",
+"route.40": "Example of registering your own skill",
+"route.41": "<span class=\"who\">Engineer<\/span>Add dataviz to uiux-director",
+"route.42": "<span class=\"who\">Design Director<\/span>I have read <b>dataviz<\/b>. When a screen has charts, I will use it while building and reviewing; the design direction stays as it is. Shall I register it this way?",
+"route.43": "Kept in the project",
+"route.44": "The entry lives in <code>product-design/SKILLS.md<\/code> and is committed with the other design files, so the whole team works from the same list. Nothing is written until you say yes.",
+"route.45": "Can replace a built-in one",
+"route.46": "For example, your brand rules can stand in for <code>anti-ai-style<\/code>. While one is replaced, the reply says so every time it is used.",
+"route.47": "Reminds you once",
+"route.48": "When the work at hand is exactly what an installed but unregistered skill does, it asks whether to register it, at most once per conversation.",
 "files.1": "Every decision,<br>written into <span class=\"nw\">product-design/<\/span>.",
 "files.2": "Next time, whether you use Claude Code, Cursor or Codex, the AI reads these files first and follows them, so you never explain things twice.",
 "files.3": "Who it is for, why, core tasks, success measures, what it will not do",
@@ -1519,6 +1559,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "files.18": "A screenshot of each version every time a screen changes",
 "files.19": "Older decisions, kept word for word",
 "files.20": "Anything you have not confirmed is marked <code>unconfirmed<\/code> and listed among the open questions; it is never treated as settled.",
+"files.21": "Skills this project has added: at which step and in what case each is used",
 "team.1": "One team,<br>each with their own calls.",
 "team.2": "It knows who is talking: you tell it, or it matches your git user name against the team list. How it talks, and what you can settle, follow your role.",
 "team.3": "Product (PM)",
@@ -1853,6 +1894,17 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "route.35": "<span class=\"who\">デザインディレクター<\/span>カートページができました。画面はもう 6 つありますが、書き起こしたデザインシステムはまだありません。<b>design-system-extractor<\/b> で今の色、文字サイズ、コンポーネントをデザインシステムに整理して、以降の画面と AI がそれに沿うようにしましょうか？",
 "route.36": "<span class=\"who\">PM<\/span>お願い",
 "route.37": "提案は 1 回の返答で最大ひとつ、同じ skill は 1 回の会話で 1 度だけ。文言の修正のような小さな変更では提案しません。「今はいい」と言えばその会話では言わず、「このプロジェクトでは使わない」と言えば記録して以後は提案しません。ルートの脇には Figma、Storybook のツール、デザインとの突き合わせ用の skill もあり、必要なときだけ出てきます。",
+"route.38": "自分の skill も組み込めます。",
+"route.39": "グラフ用やブランドチェック用など、チームに自分たちの skill があれば、ひとことでこのプロジェクトに登録できます。以後は、該当するステップに来て内容も合うときに、自分からその skill を使います。",
+"route.40": "自分の skill を登録する例",
+"route.41": "<span class=\"who\">エンジニア<\/span>dataviz を uiux-director に組み込んで",
+"route.42": "<span class=\"who\">デザインディレクター<\/span><b>dataviz<\/b> を読みました。グラフのある画面では、組み立てるときと診断するときに使います。デザインの方向性はそのままです。この内容で登録しますか？",
+"route.43": "このプロジェクトだけのもの",
+"route.44": "登録内容は <code>product-design/SKILLS.md<\/code> に書かれ、ほかのデザイン文書と一緒に commit されるので、チーム全員が同じものに従います。あなたが了承するまで、ファイルは書きません。",
+"route.45": "標準の skill と置き換えられる",
+"route.46": "たとえばチームのブランド規範を <code>anti-ai-style<\/code> の代わりに使えます。置き換えている間は、使うたびにそのことを伝えます。",
+"route.47": "登録し忘れは知らせる",
+"route.48": "いまの作業が、インストール済みでまだ登録していない skill の担当とちょうど重なるとき、登録するかを 1 回の会話で最大 1 度だけ聞きます。",
 "files.1": "すべての決定は<br><span class=\"nw\">product-design/<\/span> に。",
 "files.2": "次に Claude Code、Cursor、Codex のどれを使っても、AI はまずこれらの文書を読んでそれに従うので、同じ説明を繰り返す必要はありません。",
 "files.3": "誰のためか、なぜ使うか、主要タスク、成功の指標、やらないこと",
@@ -1873,6 +1925,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "files.18": "画面が変わるたびに残す、その時点のスクリーンショット",
 "files.19": "以前の決定。原文のまま保存",
 "files.20": "あなたが確認していない内容は <code>unconfirmed<\/code> と記され、未確認の質問に並びます。確定事項としては扱われません。",
+"files.21": "このプロジェクトに組み込んだ skill：どのステップで、どんなときに使うか",
 "team.1": "ひとつのチーム、<br>それぞれが決める。",
 "team.2": "いま誰が話しているかを見分けます。あなたが名乗るか、git のユーザー名をチームの名簿と照らし合わせます。話し方と決められることは、役割によって変わります。",
 "team.3": "プロダクト（PM）",
@@ -1968,7 +2021,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "copy": "拷貝",
 "copied": "已拷貝",
 "selected": "已選取，請手動拷貝",
-"showAll": "顯示全部 17 項 ›",
+"showAll": "顯示全部 18 項 ›",
 "collapse": "收起",
 "title": "uiux-director 使用說明"
 },
@@ -1976,7 +2029,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "copy": "Copy",
 "copied": "Copied",
 "selected": "Selected — copy it manually",
-"showAll": "Show all 17 ›",
+"showAll": "Show all 18 ›",
 "collapse": "Show less",
 "title": "uiux-director guide"
 },
@@ -1984,7 +2037,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "copy": "コピー",
 "copied": "コピーしました",
 "selected": "選択しました。手動でコピーしてください",
-"showAll": "すべて表示（17 件）›",
+"showAll": "すべて表示（18 件）›",
 "collapse": "閉じる",
 "title": "uiux-director ガイド"
 }

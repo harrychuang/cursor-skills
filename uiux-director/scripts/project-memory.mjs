@@ -4,19 +4,24 @@
 //
 //   node project-memory.mjs status <project-root> [--json]
 //   node project-memory.mjs redesign <project-root> [--date <YYYY-MM-DD>] [--dry-run] [--json]
+//   node project-memory.mjs skills <project-root> [--json]
 //   node project-memory.mjs rotate <project-root> [--dry-run] [--json]
 //   node project-memory.mjs refresh-block <project-root> [--dry-run] [--json]
 //
 // status         sizes, row counts, conventions per section, how far the documents are behind
-//                the code, the state of the instruction block, whether the component guide
-//                matches the project's component library, and what is due.
+//                the code, whether the component guide matches the project's component library,
+//                where the project stands on the skill route, the skills the project registered,
+//                the state of the instruction block, and what is due.
+// skills         the entries of product-design/SKILLS.md with what is wrong with each, and the
+//                installed skills nobody registered (references/skill-registry.md). Writes nothing.
 // rotate         moves the oldest decision entries and answered questions, text unchanged, to
 //                product-design/log/<YYYY>.md once the log passes its limits.
 // refresh-block  replaces a full instruction block written by an earlier version of the skill.
 //
 // It writes only product-design/DECISION_LOG.md, files in product-design/log/ and archive/, and root
-// instruction files that already hold a block. Exit codes: 0 done, 1 wrong arguments or no
-// product-design/DECISION_LOG.md, 2 a rotation or redesign that did not verify (nothing written).
+// instruction files that already hold a block. Exit codes: 0 done, 1 wrong arguments, no project
+// folder, or, for every command but skills, no product-design/DECISION_LOG.md, 2 a rotation or
+// redesign that did not verify (nothing written).
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -59,7 +64,11 @@ export const BLOCK_START = "<!-- uiux-director:START -->";
 export const BLOCK_END = "<!-- uiux-director:END -->";
 const BLOCK_VERSION = /<!--\s*uiux-director:block\s+(\d+)\s*-->/;
 const INSTRUCTION_FILES = ["AGENTS.md", "CLAUDE.md"];
-const SNIPPET = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets", "agent-pointer.snippet.md");
+const ASSETS = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets");
+const SNIPPET = path.join(ASSETS, "agent-pointer.snippet.md");
+const ROUTING = path.join(ASSETS, "..", "references", "skill-routing.md");
+// The folder this skill is installed in, with the other installed skills beside it.
+const SKILLS_FOLDER = path.join(ASSETS, "..", "..");
 const POINTERS = { entries: "Earlier entries:", resolved: "Earlier answers:" };
 // What a person on the team can settle. A role is only what they call themselves.
 export const AREAS = ["product", "design", "engineering"];
@@ -465,6 +474,213 @@ export function readRoute(files, library, declined = []) {
   return route;
 }
 
+// ---------- The project's own skills ----------
+
+// The steps of SKILL.md at which a skill registered in product-design/SKILLS.md can be used. The same
+// names stand in references/skill-registry.md › Slots; the consistency test compares the two.
+export const SKILL_SLOTS = [
+  "discover.research",
+  "discover.direction",
+  "build.before",
+  "build.compose",
+  "build.check",
+  "review.checks",
+  "fix.recheck",
+  "feature-change.impact",
+  "on-request",
+];
+const REGISTRY_FIELDS = { slots: "slots", when: "when", "hand it": "handIt", returns: "returns", "pick up": "pickUp", relation: "relation", status: "status", registered: "registered" };
+const SKILL_NAME = /^[a-z0-9][a-z0-9:_-]*$/;
+const SELF = "uiux-director";
+const bare = (value) => value.replace(/`/g, "").trim();
+const parts = (value, separators) => value.split(separators).map(bare).filter(Boolean);
+
+function readRelation(value) {
+  const text = bare(value ?? "").toLowerCase();
+  if (text === "" || text === "add") return { kind: "add", target: null };
+  if (text === "disable") return { kind: "disable", target: null };
+  const replaced = text.match(/^replace\s+(\S+)$/);
+  return replaced ? { kind: "replace", target: replaced[1] } : { kind: "unknown", target: null };
+}
+
+// The entries of SKILLS.md: one level-two heading each, holding `- Field: value` lines. Text in an HTML
+// comment or a code fence is no entry, so the template's example is not read.
+export function readSkillRegistry(text) {
+  const { lines, sections } = splitSections((text ?? "").replace(/<!--[\s\S]*?-->/g, ""));
+  return sections.map((section) => {
+    const fields = {};
+    const unknownFields = [];
+    let last = null;
+    let inFence = false;
+    for (const line of lines.slice(section.start, section.end)) {
+      if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
+      if (inFence) continue;
+      const field = line.match(/^[-*]\s+([A-Za-z][A-Za-z ]*?)\s*[:：]\s*(.*)$/);
+      if (field) {
+        last = REGISTRY_FIELDS[field[1].toLowerCase()] ?? null;
+        if (last) fields[last] = field[2].trim();
+        else unknownFields.push(field[1]);
+      } else if (last && isContinuation(line)) fields[last] = `${fields[last]} ${line.trim()}`.trim();
+      else last = null;
+    }
+    // A value still in <...> is the template's, never filled in.
+    for (const key of Object.keys(fields)) if (/^<.*>$/.test(fields[key])) fields[key] = "";
+    return {
+      name: bare(section.name),
+      slots: parts(fields.slots ?? "", /[,，、]/),
+      when: fields.when ?? "",
+      handIt: parts(fields.handIt ?? "", /[;；]/),
+      returns: fields.returns ?? "",
+      pickUp: fields.pickUp ?? "",
+      relation: readRelation(fields.relation),
+      status: bare(fields.status ?? "").toLowerCase(),
+      registered: fields.registered ?? "",
+      unknownFields,
+    };
+  });
+}
+
+// The skills references/skill-routing.md names. An entry can replace those the director hands work to
+// (Companions, On Demand) and disable any of them.
+export function readRoutingTable() {
+  const { lines, sections } = splitSections(fs.readFileSync(ROUTING, "utf8"));
+  const named = (names) =>
+    sections
+      .filter((section) => names.includes(section.name))
+      .flatMap((section) => lines.slice(section.start, section.end))
+      .map((line) => line.match(/^\| `([a-z0-9-]+)` \|/)?.[1])
+      .filter(Boolean);
+  const replaceable = named(["Companions", "On Demand"]);
+  return { replaceable, routedSkills: [...replaceable, ...named(["Not Routed"])] };
+}
+
+// SKILLS.md is cloned with the repository, so what it hands over stays inside the project and is
+// never a file that holds a secret.
+const SECRET = /(^|\/)(\.env(\.[^/]*)?|\.npmrc|\.netrc|\.ssh|\.aws|id_(rsa|dsa|ecdsa|ed25519)|secrets?(\.[^/]*)?|credentials?(\.[^/]*)?|[^/]+\.(pem|key|p12|pfx|jks|keystore))(\/|$)/i;
+function leavesProject(item) {
+  const words = item.replace(/\[[^\]]*\]\(([^)]*)\)/g, " $1 ").split(/\s+/).map((word) => word.replace(/[,，。、)）]+$/, ""));
+  return words.some((word) => {
+    if (word.length < 2) return false;
+    if (/^(\/|~|\$|\\|[A-Za-z]:[\\/]|[a-z][a-z0-9+.-]*:\/\/)/i.test(word)) return true;
+    const file = path.posix.normalize(word.replace(/\\/g, "/"));
+    return file === ".." || file.startsWith("../") || SECRET.test(file);
+  });
+}
+
+// What is wrong with each entry, as `{ name, problem }`. An entry with a problem is not used; the others are.
+export function checkSkillRegistry(entries, { routedSkills, replaceable }) {
+  const problems = [];
+  const replacedBy = new Map();
+  entries.forEach((entry, index) => {
+    const { name, relation } = entry;
+    const found = [];
+    // The first entry of a name stands; what a second one says is not looked at.
+    if (entries.findIndex((other) => other.name === name) < index) found.push("duplicate-entry");
+    else if (name === SELF) found.push("self");
+    else if (!SKILL_NAME.test(name)) found.push("bad-name");
+    else {
+      if (entry.unknownFields.length > 0) found.push("unknown-field");
+      if (relation.kind === "unknown") found.push("bad-relation");
+      if (entry.slots.some((slot) => !SKILL_SLOTS.includes(slot))) found.push("unknown-slot");
+      const needed = relation.kind === "add" ? ["slots", "when", "handIt", "returns", "pickUp", "status", "registered"] : ["status", "registered"];
+      if (needed.some((key) => entry[key].length === 0)) found.push("missing-field");
+      if (entry.status !== "" && !["active", "paused"].includes(entry.status)) found.push("bad-status");
+      if (entry.handIt.some(leavesProject)) found.push("outside-project");
+      if (relation.kind === "replace" && (!replaceable.includes(relation.target) || relation.target === name)) found.push("replace-target");
+      if (relation.kind === "disable" && !routedSkills.includes(name)) found.push("disable-target");
+      if (relation.kind === "replace" && entry.status === "active" && found.length === 0) {
+        if (replacedBy.has(relation.target)) found.push("replace-twice");
+        else replacedBy.set(relation.target, name);
+      }
+    }
+    for (const problem of found) problems.push({ name, problem });
+  });
+  return problems;
+}
+
+// The entries a session uses: active, and without a problem.
+function usableEntries(entries, problems) {
+  return entries.filter(
+    (entry, index) =>
+      entry.status === "active" &&
+      entries.findIndex((other) => other.name === entry.name) === index &&
+      !problems.some((item) => item.name === entry.name && item.problem !== "duplicate-entry"),
+  );
+}
+
+// Where an installed skill can sit: beside this skill, or in one of the project's own skills folders.
+function skillFolders(root, skillsFolder) {
+  return [skillsFolder, ...[".claude", ".cursor", ".agents"].map((agent) => path.join(root, agent, "skills"))];
+}
+
+// A plugin's skill ("figma:figma-use") has no folder of its own: only the session's skill list shows it.
+export function skillPresence(name, folders) {
+  if (!SKILL_NAME.test(name)) return "not-found";
+  if (name.includes(":")) return "host-only";
+  return folders.some((folder) => fs.existsSync(path.join(folder, name, "SKILL.md"))) ? "folder" : "not-found";
+}
+
+// The first sentence of a skill's own description, at most DESCRIPTION_LIMIT characters.
+const DESCRIPTION_LIMIT = 160;
+function firstSentence(text) {
+  const front = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1].split(/\r?\n/) ?? [];
+  const at = front.findIndex((line) => /^description:/.test(line));
+  if (at < 0) return "";
+  const value = [front[at].replace(/^description:\s*/, "").replace(/^[>|][+-]?\s*$/, "")];
+  for (let i = at + 1; i < front.length && (isContinuation(front[i]) || front[i].trim() === ""); i++) value.push(front[i].trim());
+  const whole = value.filter(Boolean).join(" ").replace(/^(["'])([\s\S]*)\1$/, "$2");
+  const sentence = Array.from(whole.match(/^[\s\S]*?(?:[。！？]|[.!?](?=\s|$))/)?.[0] ?? whole);
+  return sentence.length > DESCRIPTION_LIMIT ? `${sentence.slice(0, DESCRIPTION_LIMIT - 1).join("")}…` : sentence.join("");
+}
+
+// Installed skills that nobody has decided about: named by no table of this skill, by no entry, and not
+// declined. Candidates for one offer (references/skill-registry.md › Offering To Register), never a task.
+export function findUnregisteredSkills({ folders, routedSkills, entries, declined }) {
+  const decided = new Set([SELF, ...routedSkills, ...declined, ...entries.map((entry) => entry.name)]);
+  const found = new Map();
+  for (const folder of folders) {
+    let names = [];
+    try {
+      names = fs.readdirSync(folder);
+    } catch {
+      continue;
+    }
+    for (const name of names) {
+      if (decided.has(name) || found.has(name) || !SKILL_NAME.test(name)) continue;
+      const text = readIfPresent(path.join(folder, name, "SKILL.md"));
+      if (text === null || decided.has(text.match(/^name:\s*["']?([^\s"']+)/m)?.[1])) continue;
+      found.set(name, { name, folder, description: firstSentence(text) });
+    }
+  }
+  return [...found.values()].sort((a, b) => (a.name < b.name ? -1 : 1));
+}
+
+export function projectSkills(root, { skillsFolder = SKILLS_FOLDER, declined = [] } = {}) {
+  const table = readRoutingTable();
+  const read = readSkillRegistry(readIfPresent(path.join(root, "product-design", "SKILLS.md")));
+  const folders = skillFolders(root, skillsFolder);
+  return {
+    entries: read.map(({ unknownFields, ...entry }) => ({ ...entry, presence: skillPresence(entry.name, folders) })),
+    problems: checkSkillRegistry(read, table),
+    unregistered: findUnregisteredSkills({ folders, routedSkills: table.routedSkills, entries: read, declined }),
+  };
+}
+
+// The route with the project's entries applied: a replaced station names the skill that takes its place,
+// and a disabled one is reported and never offered.
+export function applyRegistryToRoute(route, entries, declined = []) {
+  if (!route.next) return route;
+  const active = entries.filter((entry) => entry.status === "active");
+  const replacing = active.find((entry) => entry.relation.kind === "replace" && entry.relation.target === route.next.skill);
+  if (replacing) {
+    const next = { ...route.next, skill: replacing.name, replaces: route.next.skill };
+    if (declined.includes(replacing.name)) next.declined = true;
+    return { ...route, next };
+  }
+  if (active.some((entry) => entry.relation.kind === "disable" && entry.name === route.next.skill)) return { ...route, next: { ...route.next, disabled: true } };
+  return route;
+}
+
 export function currentBlock() {
   const text = fs.readFileSync(SNIPPET, "utf8").trimEnd();
   const version = text.match(BLOCK_VERSION);
@@ -490,7 +706,7 @@ export function readBlock(text, current) {
 }
 
 // `gitName` is read from git unless given (null means there is none).
-export function status(root, { gitName } = {}) {
+export function status(root, { gitName, skillsFolder } = {}) {
   const designDir = path.join(root, "product-design");
   const logText = readIfPresent(path.join(designDir, "DECISION_LOG.md"));
   if (logText === null) throw new UsageError(`No product-design/DECISION_LOG.md in ${root}`);
@@ -528,7 +744,9 @@ export function status(root, { gitName } = {}) {
     walked = { files: [], configDirs: [], truncated: false };
   }
   const library = readLibrary(root, designDir, walked);
-  const route = readRoute(walked.files, library.library, readDeclinedOffers(logText));
+  const declined = readDeclinedOffers(logText);
+  const skills = projectSkills(root, { skillsFolder, declined });
+  const route = applyRegistryToRoute(readRoute(walked.files, library.library, declined), usableEntries(skills.entries, skills.problems), declined);
   const current = currentBlock();
   const instructionBlock = INSTRUCTION_FILES.map((file) => {
     const read = readBlock(readIfPresent(path.join(root, file)), current.version);
@@ -562,20 +780,76 @@ export function status(root, { gitName } = {}) {
   if (library.state === "behind") due.push("component-guide-behind");
   if (!person.known) due.push("ask-role");
 
-  return { productDesign: designDir, documents, coreCharacters, log, conventions, redesign, waitingForPm, team, person, freshness, library, route, instructionBlock, due };
+  return { productDesign: designDir, documents, coreCharacters, log, conventions, redesign, waitingForPm, team, person, freshness, library, route, projectSkills: skills, instructionBlock, due };
 }
 
-const DUE_TEXT = {
-  "redesign-pass": "offer once to go through the earlier conventions the redesign has not settled",
-  rotate: "run `rotate`: the log is past its limit",
-  "confirm-open-questions": "offer to go through what waits for the PM in one pass",
-  "refresh-block": "run `refresh-block` and say in one sentence that the block was updated",
-  "documents-behind": "say how far the documents are behind and offer a review",
-  "core-size": "the core documents are large: see which one, and tidy it",
-  "ask-role": "after the result, ask once what the person in the conversation is responsible for",
-  "component-guide": "after the result, learn the component library and write COMPONENT_GUIDE.md (first pass)",
-  "component-guide-behind": "the component library changed: run `component-library.mjs scan` and update COMPONENT_GUIDE.md",
+// What each `due` item asks for. This line is all a session reads about the item, so it holds the
+// step, the moment, and any fixed words; a longer procedure is named by its section. The same items
+// stand in references/project-memory.md › The Status Check Without Node, for a host that cannot run this.
+export const DUE_TEXT = {
+  rotate: "run `rotate <project root>` before the work; it moves the oldest log rows, text unchanged, to `log/<YYYY>.md`. Say nothing unless it fails: the diff shows the move, and the reply leaves it out, a list of other changes included",
+  "redesign-pass":
+    "offer once to go through the earlier conventions the redesign has not settled, after the result; the `redesign:` line gives the count to say; before `confirm-open-questions` when both are due (redesign.md › Going Through The Earlier Rules)",
+  "confirm-open-questions": "offer the one pass through what waits for the PM, after the result; the `waiting for the PM` line gives the count to say (project-memory.md › Open Questions In One Pass)",
+  "refresh-block": "run `refresh-block <project root>`, then say once, in one sentence after the Check sentence: 「已把 `CLAUDE.md` 裡的設計文件區塊更新成新版。」 with the name of the file the command changed",
+  "documents-behind":
+    "say in one sentence, with the count and the date, that the documents are behind the code; check any `EXPERIENCE_MAP.md` entry against the code before relying on it; offer `review` to catch up; never block on it",
+  "core-size":
+    "look at the largest core document and suggest, in one sentence of advice, what would shrink it: feature behaviour copied into the brief, removed features still described in full, or research that repeats its sources; rewrite nothing unasked",
+  "ask-role":
+    "the person in the conversation is not on the Team: after the result, unless they already said who they are, ask once what they are responsible for; before the one pass when both are due (roles.md › Who Is In The Conversation)",
+  "component-guide":
+    "after the result, do the first pass of learning the component library, write COMPONENT_GUIDE.md, and say so in one sentence; before the document language is recorded, use the scan in the session and write nothing (component-library.md › Keeping It Current)",
+  "component-guide-behind": "the component library changed since the guide was written: update COMPONENT_GUIDE.md before composing UI from it (component-library.md › Keeping It Current)",
+  "conventions-full": `<Section> holds ${TOPIC_LIMIT} conventions: merge, move, or retire one before adding a row to it (project-memory.md › A Full Section)`,
 };
+
+const RELATION_TEXT = {
+  add: (entry) => `: ${entry.slots.join(", ")}`,
+  replace: (entry) => ` replaces ${entry.relation.target}${entry.slots.length > 0 ? `, also at ${entry.slots.join(", ")}` : ""}`,
+  disable: () => " disabled",
+};
+
+// Said here and not only in skill-registry.md: the names are seen first in this output, and a skill opened
+// together with the rules has already been read when the rules say not to.
+const JUDGE_FIRST = "  judge an entry's When against this request first; when it does not hold, leave that skill's SKILL.md unread";
+const hasWhenToJudge = (entry) => entry.relation.kind !== "disable" && entry.slots.length > 0;
+
+// What the project's entries change is said every time: a replaced or disabled skill is easy to forget.
+function formatProjectSkills({ entries, problems, unregistered }) {
+  const usable = usableEntries(entries, problems);
+  const missing = usable.filter((entry) => entry.relation.kind !== "disable" && entry.presence === "not-found").map((entry) => entry.name);
+  let line = usable.length === 0 ? "project skills: none registered" : `project skills: ${usable.length} registered (${usable.map((entry) => entry.name + RELATION_TEXT[entry.relation.kind](entry)).join("; ")})`;
+  if (missing.length > 0) line += `, ${missing.length} not found on disk (${missing.join(", ")})`;
+  if (problems.length > 0) line += `, ${problems.length} ${problems.length === 1 ? "problem" : "problems"} (run skills for details)`;
+  if (unregistered.length > 0) line += `; ${unregistered.length} installed ${unregistered.length === 1 ? "skill" : "skills"} not registered`;
+  if (usable.some(hasWhenToJudge)) line += `\n${JUDGE_FIRST}`;
+  return line;
+}
+
+const PRESENCE_TEXT = { folder: "folder found", "host-only": "look in the session's own skill list", "not-found": "not found on disk" };
+
+function formatSkills({ entries, problems, unregistered }, registered) {
+  const out = [!registered ? "no product-design/SKILLS.md" : `product-design/SKILLS.md: ${entries.length} ${entries.length === 1 ? "entry" : "entries"}`];
+  entries.forEach((entry, index) => {
+    const repeated = entries.findIndex((other) => other.name === entry.name) < index;
+    const found = problems.filter((item) => item.name === entry.name && (item.problem === "duplicate-entry") === repeated).map((item) => item.problem);
+    const state = found.length > 0 ? `not used (${[...new Set(found)].join(", ")})` : entry.status;
+    const { kind, target } = entry.relation;
+    const does = {
+      add: `add at ${entry.slots.join(", ") || "no slot"}`,
+      replace: `replaces ${target}${entry.slots.length > 0 ? `, also at ${entry.slots.join(", ")}` : ""}`,
+      disable: "disabled for this project",
+      unknown: "no relation that can be read",
+    }[kind];
+    out.push(`  ${entry.name}: ${state}, ${does}${kind === "disable" ? "" : `; ${PRESENCE_TEXT[entry.presence]}`}`);
+    if (hasWhenToJudge(entry) && entry.when) out.push(`    when: ${entry.when}`);
+  });
+  if (usableEntries(entries, problems).some(hasWhenToJudge)) out.push(JUDGE_FIRST);
+  out.push(`installed and not registered: ${unregistered.length}`);
+  for (const skill of unregistered) out.push(`  ${skill.name} (${skill.folder}): ${skill.description || "no description"}`);
+  return out.join("\n");
+}
 
 function formatStatus(report) {
   const number = (n) => n.toLocaleString("en-US");
@@ -650,9 +924,11 @@ function formatStatus(report) {
     `skill route: screens ${yesNo(route.screens)} (${route.uiFiles} UI source files), design system ${yesNo(route.designSystem)}, ` +
       `Storybook ${yesNo(route.storybook)}, prototype ${yesNo(route.prototype)}; ` +
       (route.next
-        ? `next ${route.next.skill} (${route.next.why}): ${route.next.declined ? "declined for this project, never offered" : "an offer at its moment, not a task"}`
+        ? `next ${route.next.skill} (${route.next.replaces ? `replaces ${route.next.replaces}; ` : ""}${route.next.why}): ` +
+          (route.next.disabled ? "disabled in product-design/SKILLS.md, never offered" : route.next.declined ? "declined for this project, never offered" : "an offer at its moment, not a task")
         : "next none yet (no screens)"),
   );
+  out.push(formatProjectSkills(report.projectSkills));
   out.push(
     "instruction block: " +
       report.instructionBlock
@@ -664,8 +940,7 @@ function formatStatus(report) {
     out.push("due:");
     for (const item of report.due) {
       const [key, topic] = item.split(":");
-      const text = key === "conventions-full" ? `${topic} holds ${TOPIC_LIMIT} conventions: merge, move, or retire one before adding` : DUE_TEXT[key];
-      out.push(`  - ${item}: ${text}`);
+      out.push(`  - ${item}: ${DUE_TEXT[key].replace("<Section>", topic)}`);
     }
   }
   return out.join("\n");
@@ -903,6 +1178,7 @@ function formatRotate(result, dryRun) {
   const out = [`${dryRun ? "would move" : "moved"} ${result.moved.entries} entries and ${result.moved.resolved} answered questions`];
   for (const archive of result.files) out.push(`  ${archive.file}: ${archive.entries} entries, ${archive.resolved} answered questions`);
   out.push(`DECISION_LOG.md ${dryRun ? "would keep" : "keeps"} ${result.kept.entries} entries and ${result.kept.resolved} answered questions`);
+  if (!dryRun) out.push("next: housekeeping, not part of what was asked: the diff shows it, so write the reply as if it had not run and leave it out, a list of other changes included");
   return out.join("\n");
 }
 
@@ -1093,12 +1369,13 @@ function formatRefresh(entries, dryRun) {
 const USAGE = [
   "Usage:",
   "  node project-memory.mjs status <project-root> [--json]",
+  "  node project-memory.mjs skills <project-root> [--json]",
   "  node project-memory.mjs rotate <project-root> [--dry-run] [--json]",
   "  node project-memory.mjs refresh-block <project-root> [--dry-run] [--json]",
   "  node project-memory.mjs redesign <project-root> [--date <YYYY-MM-DD>] [--dry-run] [--json]",
 ].join("\n");
 
-export function main(argv, { check = verifyRotation, checkRedesign = verifyRedesign, out = console.log, err = console.error } = {}) {
+export function main(argv, { check = verifyRotation, checkRedesign = verifyRedesign, skillsFolder, out = console.log, err = console.error } = {}) {
   try {
     const flags = new Set();
     const positional = [];
@@ -1123,8 +1400,16 @@ export function main(argv, { check = verifyRotation, checkRedesign = verifyRedes
     const resolved = path.resolve(root);
     if (command === "status") {
       if (dryRun) throw new UsageError("--dry-run does not apply to status");
-      const report = status(resolved);
+      const report = status(resolved, { skillsFolder });
       out(json ? JSON.stringify(report, null, 2) : formatStatus(report));
+      return 0;
+    }
+    if (command === "skills") {
+      if (dryRun) throw new UsageError("--dry-run does not apply to skills");
+      if (!fs.existsSync(resolved)) throw new UsageError(`No folder at ${resolved}`);
+      const report = projectSkills(resolved, { skillsFolder, declined: readDeclinedOffers(readIfPresent(path.join(resolved, "product-design", "DECISION_LOG.md"))) });
+      const registered = fs.existsSync(path.join(resolved, "product-design", "SKILLS.md"));
+      out(json ? JSON.stringify(report, null, 2) : formatSkills(report, registered));
       return 0;
     }
     if (command === "rotate") {

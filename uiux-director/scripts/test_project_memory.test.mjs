@@ -7,8 +7,12 @@ import test, { after } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   BLOCK_END,
+  applyRegistryToRoute,
   BLOCK_START,
+  checkSkillRegistry,
   currentBlock,
+  DUE_TEXT,
+  findUnregisteredSkills,
   main,
   planRotation,
   readBlock,
@@ -17,9 +21,13 @@ import {
   readDeclinedOffers,
   readPerson,
   readRoute,
+  readRoutingTable,
+  readSkillRegistry,
   readTeam,
   refreshBlock,
   rotate,
+  SKILL_SLOTS,
+  skillPresence,
   status,
   verifyRotation,
   readRedesign, readRedesignWaiting, redesign, setRedesignLine, verifyRedesign,
@@ -514,7 +522,7 @@ test("status: prints the team and the person", () => {
   const unknown = run(["status", project(teamLog(null))]).out;
   assert.match(unknown, /^team: no Team section yet$/m);
   assert.match(unknown, /^person: not in the Team section \(git user name "Tester"\)$/m);
-  assert.match(unknown, /ask-role: after the result, ask once what the person in the conversation is responsible for/);
+  assert.match(unknown, /ask-role: the person in the conversation is not on the Team: after the result, .*ask once what they are responsible for/);
 });
 
 test("status never writes the Team section", () => {
@@ -815,6 +823,261 @@ test("every command stops with code 1 when there is no decision log", () => {
   assert.deepEqual(snapshot(root), before);
 });
 
+// ---------- The project's own skills ----------
+
+const FIELD_NAMES = { slots: "Slots", when: "When", handIt: "Hand it", returns: "Returns", pickUp: "Pick up", relation: "Relation", status: "Status", registered: "Registered" };
+const COMPLETE = {
+  slots: "build.compose",
+  when: "畫面上有圖表",
+  handIt: "DESIGN_DIRECTION.md › Color; docs/brand.md",
+  returns: "圖表型式",
+  pickUp: "新增的圖表色寫回 Token Plan",
+  status: "active",
+  registered: "2026-12-23, engineering",
+};
+// One section of SKILLS.md. A field given as null is left out.
+const skillEntry = (name, fields = {}) =>
+  `## ${name}\n\n${Object.entries({ ...COMPLETE, ...fields }).filter(([, value]) => value !== null).map(([key, value]) => `- ${FIELD_NAMES[key] ?? key}: ${value}`).join("\n")}\n`;
+// An entry that replaces or disables names what it does and nothing else.
+const relation = (name, value, fields = {}) => skillEntry(name, { slots: null, when: null, handIt: null, returns: null, pickUp: null, relation: value, ...fields });
+const registry = (...sections) => `# Skills\n\n${sections.join("\n")}`;
+const problemsOf = (...sections) => checkSkillRegistry(readSkillRegistry(registry(...sections)), readRoutingTable()).map(({ name, problem }) => `${name}: ${problem}`);
+
+// A folder of installed skills: { name: description }.
+function skillsFolder(skills = {}, folder = temporary("pm-skills-")) {
+  for (const [name, description] of Object.entries(skills)) {
+    fs.mkdirSync(path.join(folder, name), { recursive: true });
+    fs.writeFileSync(path.join(folder, name, "SKILL.md"), `---\nname: ${name}\ndescription: ${description}\n---\n\n# ${name}\n`);
+  }
+  return folder;
+}
+
+test("skill registry: an entry is a section, and its fields are read in the shapes people type them", () => {
+  const [entry, second] = readSkillRegistry(
+    registry(
+      skillEntry("dataviz（圖表）", { slots: "`build.compose`、review.checks", relation: null }),
+      "## brand-guard\n\n一句給人看的說明。\n\n* status：active\n* Relation: replace `anti-ai-style`\n* Registered: 2026-12-23, design\n* When: 第一行\n  接到第二行\n",
+    ),
+  );
+  assert.equal(entry.name, "dataviz");
+  assert.deepEqual(entry.slots, ["build.compose", "review.checks"]);
+  assert.equal(entry.when, "畫面上有圖表");
+  assert.deepEqual(entry.handIt, ["DESIGN_DIRECTION.md › Color", "docs/brand.md"]);
+  assert.equal(entry.returns, "圖表型式");
+  assert.equal(entry.pickUp, "新增的圖表色寫回 Token Plan");
+  assert.deepEqual(entry.relation, { kind: "add", target: null }, "no Relation is add");
+  assert.equal(entry.status, "active");
+  assert.equal(entry.registered, "2026-12-23, engineering");
+  assert.deepEqual(second.relation, { kind: "replace", target: "anti-ai-style" });
+  assert.equal(second.status, "active");
+  assert.equal(second.when, "第一行 接到第二行");
+  assert.deepEqual(readSkillRegistry(null), []);
+});
+
+test("skill registry: comments, code fences, and text before the first entry are not entries", () => {
+  const text = `# Skills\n\n說明文字。\n\n<!--\n${skillEntry("commented")}-->\n\n\`\`\`md\n${skillEntry("fenced")}\`\`\`\n\n${skillEntry("dataviz")}<!-- - When: 註解裡的條件 -->\n`;
+  const entries = readSkillRegistry(text);
+  assert.deepEqual(entries.map((entry) => entry.name), ["dataviz"]);
+  assert.equal(entries[0].when, "畫面上有圖表");
+});
+
+test("skill registry: each problem is reported by its code, and a complete entry has none", () => {
+  assert.equal(SKILL_SLOTS.length, 9);
+  assert.deepEqual(problemsOf(...SKILL_SLOTS.map((slot, index) => skillEntry(`skill-${index}`, { slots: slot }))), []);
+  assert.deepEqual(problemsOf(skillEntry("figma:figma-use"), relation("brand-guard", "replace anti-ai-style"), relation("storybook-product-prototype", "disable"), relation("figma-m3-variables", "disable")), []);
+
+  assert.deepEqual(problemsOf(skillEntry("copy-tone", { slots: "build.polish" })), ["copy-tone: unknown-slot"]);
+  assert.deepEqual(problemsOf(skillEntry("a11y-check", { when: null })), ["a11y-check: missing-field"]);
+  assert.deepEqual(problemsOf(skillEntry("a11y-check", { when: "<何時用>" })), ["a11y-check: missing-field"], "a template value that was never filled in is missing");
+  assert.deepEqual(problemsOf(relation("brand-guard", "replace uiux-director")), ["brand-guard: replace-target"]);
+  assert.deepEqual(problemsOf(relation("brand-guard", "replace pipeline-board")), ["brand-guard: replace-target"], "a skill the director never uses has nothing to replace");
+  assert.deepEqual(problemsOf(relation("anti-ai-style", "replace anti-ai-style")), ["anti-ai-style: replace-target"]);
+  assert.deepEqual(problemsOf(relation("our-proto", "replace storybook-product-prototype"), relation("team-proto", "replace storybook-product-prototype")), ["team-proto: replace-twice"]);
+  assert.deepEqual(problemsOf(relation("dataviz-pro", "disable")), ["dataviz-pro: disable-target"]);
+  assert.deepEqual(problemsOf(skillEntry("uiux-director")), ["uiux-director: self"]);
+  assert.deepEqual(problemsOf(skillEntry("Data Viz")), ["Data Viz: bad-name"]);
+  assert.deepEqual(problemsOf(skillEntry("dataviz"), skillEntry("dataviz")), ["dataviz: duplicate-entry"]);
+  assert.deepEqual(problemsOf(skillEntry("dataviz", { Priority: "high" })), ["dataviz: unknown-field"]);
+  assert.deepEqual(problemsOf(skillEntry("dataviz", { status: "on" })), ["dataviz: bad-status"]);
+  for (const value of ["extends anti-ai-style", "replace", "replace anti-ai-style design-system-governance"]) assert.deepEqual(problemsOf(relation("brand-guard", value)), ["brand-guard: bad-relation"], value);
+  assert.deepEqual(problemsOf(relation("brand-guard", "replace anti-ai-style", { registered: null })), ["brand-guard: missing-field"]);
+});
+
+test("skill registry: Hand it stays inside the project and names no secret", () => {
+  for (const value of ["../secrets/.env", "docs/../../other/README.md", "/etc/passwd", "~/notes.md", "$HOME/notes.md", "C:\\notes.md", "https://example.com/brand", ".env", "config/.env.production", "deploy/server.pem", "secrets/api.json", ".aws/credentials", "DESIGN_DIRECTION.md › Color; ../brand.md"]) {
+    assert.deepEqual(problemsOf(skillEntry("dataviz", { handIt: value })), ["dataviz: outside-project"], value);
+  }
+  for (const value of ["DESIGN_DIRECTION.md › Color / Type", "`src/tokens.css`", "[品牌](docs/brand.md)", "design-system/tokens/colors.json", "src/../docs/brand.md", "整份 PRODUCT_BRIEF.md 與 docs/ 裡的品牌說明"]) {
+    assert.deepEqual(problemsOf(skillEntry("dataviz", { handIt: value })), [], value);
+  }
+});
+
+test("skill registry: a paused entry has no effect, and does not stand in another one's way", () => {
+  assert.deepEqual(problemsOf(relation("our-proto", "replace storybook-product-prototype", { status: "paused" }), relation("team-proto", "replace storybook-product-prototype")), []);
+  const root = project({
+    "product-design/DECISION_LOG.md": tableLog(),
+    "product-design/SKILLS.md": registry(skillEntry("dataviz", { status: "paused" }), relation("brand-guard", "replace anti-ai-style", { status: "paused" })),
+  });
+  const { out } = run(["status", root], { skillsFolder: skillsFolder() });
+  assert.match(out, /^project skills: none registered$/m);
+});
+
+test("the routing table gives the skills that can be replaced and the ones that can be disabled", () => {
+  const { routedSkills, replaceable } = readRoutingTable();
+  for (const name of ["anti-ai-style", "storybook-product-prototype", "design-system-extractor", "executive-proposal"]) assert.ok(replaceable.includes(name) && routedSkills.includes(name), name);
+  for (const name of ["agent-automation", "automation-pipeline-board"]) assert.ok(routedSkills.includes(name) && !replaceable.includes(name), name);
+  assert.ok(!routedSkills.includes("uiux-director"));
+});
+
+test("a registered skill is present by its folder, or only the host can tell, or it is not found", () => {
+  const installed = skillsFolder({ dataviz: "Charts." });
+  fs.mkdirSync(path.join(installed, "empty"));
+  assert.equal(skillPresence("dataviz", [installed]), "folder");
+  assert.equal(skillPresence("dataviz", [temporary("pm-none-"), installed]), "folder");
+  assert.equal(skillPresence("figma:figma-use", [installed]), "host-only");
+  assert.equal(skillPresence("empty", [installed]), "not-found", "a folder without a SKILL.md is no skill");
+  assert.equal(skillPresence("a11y-check", [installed]), "not-found");
+  assert.equal(skillPresence("../dataviz", [path.join(installed, "empty")]), "not-found", "a name that is no name is not looked up");
+});
+
+test("installed skills nobody registered: found in the scanned folders only, without those already decided", () => {
+  const installed = skillsFolder({
+    dataviz: "Use this skill for charts. It also covers dashboards.",
+    "a11y-check": '"Checks contrast: text and icons。第二句。"',
+    "brand-guard": "Registered already.",
+    "copy-tone": "Declined already.",
+    "anti-ai-style": "Named by the director's own table.",
+    "uiux-director": "The director.",
+  });
+  fs.writeFileSync(path.join(skillsFolder({ "long-one": "x" }, installed), "long-one", "SKILL.md"), `---\nname: long-one\ndescription: >\n  ${"很長的說明".repeat(60)}\n  還有第二行\n---\n`);
+  // In a checkout of the repository a folder can have another name than its skill.
+  fs.writeFileSync(path.join(skillsFolder({ "ds-to-storybook": "x" }, installed), "ds-to-storybook", "SKILL.md"), "---\nname: design-system-to-storybook\ndescription: Named by the table.\n---\n");
+  fs.mkdirSync(path.join(installed, "no-skill-file"));
+  const elsewhere = skillsFolder({ hidden: "Outside the scanned folders." });
+  const root = project();
+  skillsFolder({ dataviz: "The project's copy.", "team-only": "Only in the project." }, path.join(root, ".claude", "skills"));
+  skillsFolder({ "agents-only": "In .agents." }, path.join(root, ".agents", "skills"));
+  skillsFolder({ "cursor-only": "In .cursor." }, path.join(root, ".cursor", "skills"));
+
+  const found = findUnregisteredSkills({
+    folders: [installed, ...[".claude", ".cursor", ".agents"].map((name) => path.join(root, name, "skills"))],
+    routedSkills: readRoutingTable().routedSkills,
+    entries: readSkillRegistry(registry(skillEntry("brand-guard", { status: "paused" }))),
+    declined: ["copy-tone"],
+  });
+  assert.deepEqual(found.map((skill) => skill.name), ["a11y-check", "agents-only", "cursor-only", "dataviz", "long-one", "team-only"]);
+  assert.ok(!JSON.stringify(found).includes(elsewhere));
+  const by = Object.fromEntries(found.map((skill) => [skill.name, skill]));
+  assert.equal(by.dataviz.description, "Use this skill for charts.");
+  assert.equal(by.dataviz.folder, installed, "one name found twice is one skill");
+  assert.equal(by["a11y-check"].description, "Checks contrast: text and icons。");
+  assert.equal(Array.from(by["long-one"].description).length, 160);
+  assert.ok(by["long-one"].description.endsWith("…"));
+});
+
+test("status: the project skills line", () => {
+  const log = { "product-design/DECISION_LOG.md": tableLog() };
+  const line = (skills, installed) => {
+    const root = project({ ...log, ...(skills ? { "product-design/SKILLS.md": registry(...skills) } : {}) });
+    return run(["status", root], { skillsFolder: skillsFolder(installed) }).out.match(/^project skills: .*$/m)?.[0];
+  };
+  const charts = skillEntry("dataviz", { slots: "build.compose, review.checks" });
+  assert.equal(line(null, {}), "project skills: none registered");
+  assert.equal(line(null, { one: "One.", two: "Two." }), "project skills: none registered; 2 installed skills not registered");
+  assert.equal(line([charts], { dataviz: "Charts." }), "project skills: 1 registered (dataviz: build.compose, review.checks)");
+  assert.equal(
+    line([skillEntry("dataviz"), skillEntry("a11y-check", { slots: "review.checks" })], { dataviz: "Charts." }),
+    "project skills: 2 registered (dataviz: build.compose; a11y-check: review.checks), 1 not found on disk (a11y-check)",
+  );
+  assert.equal(
+    line([charts, relation("brand-guard", "replace anti-ai-style"), relation("storybook-product-prototype", "disable"), skillEntry("copy-tone", { slots: "build.polish" }), skillEntry("figma:figma-use", { slots: "on-request" })], { dataviz: "Charts.", "brand-guard": "Brand.", extra: "Extra." }),
+    "project skills: 4 registered (dataviz: build.compose, review.checks; brand-guard replaces anti-ai-style; storybook-product-prototype disabled; figma:figma-use: on-request), 1 problem (run skills for details); 1 installed skill not registered",
+    "a disabled skill needs no folder, a name with a colon is the host's to find, and an entry with a problem is not used",
+  );
+  assert.equal(line([relation("brand-guard", "replace anti-ai-style", { slots: "build.check" })], { "brand-guard": "Brand." }), "project skills: 1 registered (brand-guard replaces anti-ai-style, also at build.check)");
+  assert.equal(line([skillEntry("copy-tone", { slots: "build.polish" }), skillEntry("Data Viz")], {}), "project skills: none registered, 2 problems (run skills for details)");
+});
+
+test("status and skills: with an entry to judge, both say to judge its When before opening its SKILL.md", () => {
+  const print = (command, ...sections) => run([command, project({ "product-design/DECISION_LOG.md": tableLog(), "product-design/SKILLS.md": registry(...sections) })], { skillsFolder: skillsFolder() }).out;
+  const reminder = /^  judge an entry's When against this request first; when it does not hold, leave that skill's SKILL\.md unread$/m;
+  for (const command of ["status", "skills"]) {
+    assert.match(print(command, skillEntry("dataviz")), reminder, command);
+    assert.match(print(command, relation("brand-guard", "replace anti-ai-style", { slots: "build.check", when: "A new screen" })), reminder, command);
+    assert.doesNotMatch(print(command, relation("storybook-product-prototype", "disable")), reminder, `${command}: nothing to judge`);
+    assert.doesNotMatch(print(command, skillEntry("copy-tone", { slots: "build.polish" })), reminder, `${command}: the only entry is not used`);
+  }
+  assert.match(print("skills", skillEntry("dataviz", { when: "A chart is on the screen" })), /^    when: A chart is on the screen$/m);
+  assert.doesNotMatch(print("skills", relation("storybook-product-prototype", "disable")), /^    when:/m);
+});
+
+test("status: the registry adds nothing to due, and --json carries it in projectSkills alone", () => {
+  const files = { "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 31) }) };
+  const folder = skillsFolder({ dataviz: "Charts.", extra: "Extra." });
+  const plain = status(project(files), { skillsFolder: folder });
+  const root = project({ ...files, "product-design/SKILLS.md": registry(skillEntry("dataviz"), skillEntry("a11y-check"), skillEntry("copy-tone", { slots: "build.polish" })) });
+  const report = JSON.parse(run(["status", root, "--json"], { skillsFolder: folder }).out);
+  assert.deepEqual(report.due, plain.due);
+  assert.deepEqual(Object.keys(report).sort(), Object.keys(plain).sort());
+  assert.deepEqual(plain.projectSkills, { entries: [], problems: [], unregistered: plain.projectSkills.unregistered });
+  assert.deepEqual(report.projectSkills.entries.map(({ name, presence }) => [name, presence]), [["dataviz", "folder"], ["a11y-check", "not-found"], ["copy-tone", "not-found"]]);
+  assert.deepEqual(Object.keys(report.projectSkills.entries[0]), ["name", "slots", "when", "handIt", "returns", "pickUp", "relation", "status", "registered", "presence"]);
+  assert.deepEqual(report.projectSkills.problems, [{ name: "copy-tone", problem: "unknown-slot" }]);
+  assert.deepEqual(report.projectSkills.unregistered, [{ name: "extra", folder, description: "Extra." }]);
+});
+
+test("the skill route names the skill that replaces a station's, and never offers a disabled one", () => {
+  const screens = ["src/a.tsx", "src/b.tsx", "src/c.tsx"];
+  const route = readRoute(screens, "storybook");
+  const entries = (...sections) => readSkillRegistry(registry(...sections));
+  const replaced = applyRegistryToRoute(route, entries(relation("team-proto", "replace storybook-product-prototype")));
+  assert.equal(replaced.next.skill, "team-proto");
+  assert.equal(replaced.next.replaces, "storybook-product-prototype");
+  assert.equal(route.next.skill, "storybook-product-prototype", "the route it was given is not changed");
+  assert.equal(applyRegistryToRoute(route, entries(relation("storybook-product-prototype", "disable"))).next.disabled, true);
+  assert.deepEqual(applyRegistryToRoute(route, []), route);
+  assert.deepEqual(applyRegistryToRoute(route, entries(relation("team-proto", "replace storybook-product-prototype", { status: "paused" }))), route);
+  assert.equal(applyRegistryToRoute(readRoute([], false), entries(relation("team-proto", "replace storybook-product-prototype"))).next, null);
+  assert.equal(applyRegistryToRoute(route, entries(relation("team-proto", "replace storybook-product-prototype")), ["team-proto"]).next.declined, true, "the replacing skill was declined");
+
+  const line = (...sections) => {
+    const files = Object.fromEntries(screens.map((file) => [file, "export {}"]));
+    const root = project({ ...files, "product-design/DECISION_LOG.md": tableLog(), "product-design/SKILLS.md": registry(...sections) });
+    return run(["status", root], { skillsFolder: skillsFolder() }).out.match(/^skill route: .*$/m)[0];
+  };
+  assert.match(line(relation("our-extractor", "replace design-system-extractor")), /next our-extractor \(replaces design-system-extractor; screens exist and no design system is written down\): an offer at its moment, not a task$/);
+  assert.match(line(relation("design-system-extractor", "disable")), /next design-system-extractor \(screens exist and no design system is written down\): disabled in product-design\/SKILLS\.md, never offered$/);
+  assert.match(line(relation("our-extractor", "replace design-system-extractor", { registered: null })), /next design-system-extractor \(screens/, "an entry with a problem changes nothing");
+});
+
+test("skills: prints every entry with its problems and the skills nobody registered, and writes nothing", () => {
+  const root = project({ "product-design/SKILLS.md": registry(skillEntry("dataviz"), relation("brand-guard", "replace anti-ai-style"), skillEntry("a11y-check", { status: "paused" }), skillEntry("copy-tone", { slots: "build.polish", when: null }), skillEntry("figma:figma-use")) });
+  const folder = skillsFolder({ dataviz: "Charts.", "brand-guard": "Brand.", extra: "One thing. Another thing." });
+  const before = snapshot(root);
+  const { code, out } = run(["skills", root], { skillsFolder: folder });
+  assert.equal(code, 0);
+  assert.match(out, /^product-design\/SKILLS\.md: 5 entries$/m);
+  assert.match(out, /^  dataviz: active, add at build\.compose; folder found$/m);
+  assert.match(out, /^  brand-guard: active, replaces anti-ai-style; folder found$/m);
+  assert.match(out, /^  a11y-check: paused, add at build\.compose; not found on disk$/m);
+  assert.match(out, /^  copy-tone: not used \(unknown-slot, missing-field\), add at build\.polish; not found on disk$/m);
+  assert.match(out, /^  figma:figma-use: active, add at build\.compose; look in the session's own skill list$/m);
+  assert.match(out, /^installed and not registered: 1$/m);
+  assert.ok(out.includes(`  extra (${folder}): One thing.`));
+  assert.ok(!out.includes("Another thing"));
+  assert.deepEqual(snapshot(root), before);
+  assert.deepEqual(Object.keys(JSON.parse(run(["skills", root, "--json"], { skillsFolder: folder }).out)), ["entries", "problems", "unregistered"]);
+
+  const bare = run(["skills", project()], { skillsFolder: skillsFolder() });
+  assert.equal(bare.code, 0, "no SKILLS.md and no decision log are needed");
+  assert.match(bare.out, /^no product-design\/SKILLS\.md$/m);
+  assert.match(bare.out, /^installed and not registered: 0$/m);
+  const missing = run(["skills", path.join(root, "nowhere")]);
+  assert.equal(missing.code, 1);
+  assert.match(missing.err, /nowhere/);
+  assert.equal(run(["skills", root, "--dry-run"]).code, 1);
+});
+
 test("wrong arguments stop with code 1 and the usage", () => {
   const root = project({ "product-design/DECISION_LOG.md": tableLog() });
   for (const argv of [[], ["status"], ["tidy", root], ["status", root, "--force"], ["status", root, "extra"], ["status", root, "--dry-run"]]) {
@@ -1022,6 +1285,60 @@ test("status: without a Redesign line nothing about a redesign is reported", () 
   assert.equal(report.redesign, null);
   assert.ok(!report.due.includes("redesign-pass"));
   assert.doesNotMatch(run(["status", root]).out, /^redesign:/m);
+});
+
+// The status output is the only place a session reads what a due item asks for, so each line has to
+// be enough to act on: the step, the moment, the words that are fixed, and where longer steps are.
+test("due: each line carries its own instructions", () => {
+  const says = {
+    rotate: [/`rotate <project root>`/, /before the work/, /say nothing unless it fails/i],
+    "redesign-pass": [/after the result/, /`redesign:` line/, /before `confirm-open-questions`/, /redesign\.md › Going Through The Earlier Rules/],
+    "confirm-open-questions": [/after the result/, /`waiting for the PM` line/, /project-memory\.md › Open Questions In One Pass/],
+    "refresh-block": [/`refresh-block <project root>`/, /after the Check sentence/, /「已把 `CLAUDE\.md` 裡的設計文件區塊更新成新版。」/],
+    "documents-behind": [/one sentence/, /count and the date/, /check any `EXPERIENCE_MAP\.md` entry against the code/, /offer `review`/, /never block/],
+    "core-size": [/largest core document/, /one sentence of advice/, /feature behaviour copied into the brief/, /removed features still described in full/, /research that repeats its sources/, /rewrite nothing unasked/],
+    "ask-role": [/after the result/, /unless they already said who they are/, /ask once/, /before the one pass/, /roles\.md › Who Is In The Conversation/],
+    "component-guide": [/after the result/, /first pass/, /one sentence/, /before the document language is recorded/, /write nothing/, /component-library\.md › Keeping It Current/],
+    "component-guide-behind": [/before composing UI/, /component-library\.md › Keeping It Current/],
+    "conventions-full": [/<Section> holds 12 conventions/, /merge, move, or retire one before adding/, /project-memory\.md › A Full Section/],
+  };
+  assert.deepEqual(Object.keys(DUE_TEXT).sort(), Object.keys(says).sort());
+  for (const [item, parts] of Object.entries(says)) {
+    for (const part of parts) assert.match(DUE_TEXT[item], part, `${item} says ${part}`);
+    assert.ok(!DUE_TEXT[item].includes("\n"), `${item} is one line`);
+  }
+  // A named section exists, so the session can print it.
+  let named = 0;
+  for (const [item, text] of Object.entries(DUE_TEXT)) {
+    for (const [, file, heading] of text.matchAll(/([a-z-]+\.md) › ([A-Z][A-Za-z ]+)/g)) {
+      const found = fs.readFileSync(path.join(HERE, "..", "references", file), "utf8").split("\n").some((line) => /^#{2,3} /.test(line) && line.replace(/^#+ /, "") === heading);
+      assert.ok(found, `${item} names ${file} › ${heading}, which exists`);
+      named++;
+    }
+  }
+  assert.ok(named >= 6, `only ${named} sections were found; the scan is probably broken`);
+});
+
+test("rotate: its output says that the reply leaves the move out, once the rows have moved", () => {
+  const files = { "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 31) }) };
+  const root = project(files);
+  assert.doesNotMatch(run(["rotate", root, "--dry-run"]).out, /^next:/m);
+  assert.match(run(["rotate", root]).out, /^next: .*reply.*leave it out/m);
+  assert.doesNotMatch(run(["rotate", root]).out, /^next:/m, "nothing left to move, nothing to say about it");
+});
+
+test("due: only the items that are due are printed, and --json keeps the bare names", () => {
+  const root = project({
+    "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 31) }),
+    "product-design/DESIGN_CONVENTIONS.md": conventions({ Wording: Array(12).fill("confirmed") }),
+  });
+  const { out } = run(["status", root]);
+  const printed = out.slice(out.indexOf("\ndue:")).split("\n").filter((line) => line.startsWith("  - "));
+  assert.deepEqual(printed.map((line) => line.match(/^  - ([^ ]+): /)[1]), ["rotate", "conventions-full:Wording"]);
+  assert.equal(printed[0], `  - rotate: ${DUE_TEXT.rotate}`);
+  assert.ok(printed[1].startsWith("  - conventions-full:Wording: Wording holds 12 conventions"), printed[1]);
+  assert.ok(!printed[1].includes("<Section>"));
+  assert.deepEqual(JSON.parse(run(["status", root, "--json"]).out).due, ["rotate", "conventions-full:Wording"]);
 });
 
 test("status: redesign-pass is due before the one pass, and not once every earlier convention is settled", () => {

@@ -14,7 +14,7 @@ This reference lists every skill in that repository, says when each one is the r
 | Someone asks which skill does something, or whether a skill should be installed | The whole file |
 | The status check's `skill route` line names a next skill and the reply did `build`, `review`, `fix`, or `feature-change` work; or someone asks what comes next, or in what order the skills are used | The Route |
 
-Do not open it for a `build`, `fix`, or `review` that needs only the three companions: [companion-skills.md](companion-skills.md) covers those.
+Do not open it for a `build`, `fix`, or `review` that needs only the three companions: [companion-skills.md](companion-skills.md) covers those. A skill the project registered itself is in `product-design/SKILLS.md`, not here ([skill-registry.md](skill-registry.md)); an entry there can also replace or disable a skill of this file.
 
 ## The Route
 
@@ -103,7 +103,7 @@ Looked for only when a request needs one. Each row says when the skill is the ri
 
 ## Not Routed
 
-These automate or report on the pipeline around the design work, or start a whole product build that the director's own modes and the routed skills already cover. The director does not hand work to them, never suggests them, and never installs one on its own. When someone asks what one of them does, say; when someone asks by name for one to be installed, that is their request, and it is installed as in Installing On Demand.
+These automate or report on the pipeline around the design work, or start a whole product build that the director's own modes and the routed skills already cover. The director does not hand work to them, never suggests them, and never installs one on its own. When someone asks what one of them does, say; when someone asks by name for one to be installed, that is their request, and it is installed as in Installing On Demand. One that the project registered in `product-design/SKILLS.md` is used at the slots its entry gives.
 
 | Skill | What it does |
 | --- | --- |
@@ -125,6 +125,7 @@ What to do depends on two things: whether the skill is present (companion-skills
 | Present or absent | Does not ask for it; it would be a good next step | Nothing | At most one sentence of offer, inside the limit of one offer per reply ([proactive-use.md](proactive-use.md) › Offers; The Route › Offering The Next Station). Add it only after a yes |
 | Absent and cannot be added | Asks for what it does | Do the part the director can do, and say what is missing | One sentence naming that one skill, and no other absent one, with its command: the one in companion-skills.md › When It Cannot Be Added, with that skill's folder alone |
 
+- **The project's entries come first.** When an active entry of `product-design/SKILLS.md` replaces the skill, its work goes to the replacing one, with the same documents. When an entry disables it, hand it nothing and never offer it, unless the person asks for it by name (skill-registry.md › Replacing And Disabling).
 - **The Use It When cell decides,** not a sense that the skill would help. When it is unclear whether the request asks for it, treat it as a next step and offer.
 - **Routed work is no mode.** The reply's first sentence names the skill instead of a mode. The session's status check and companion check still run first, as for the first mode, so that the documents handed over are current.
 - **Hand over the document language** with the documents. When the routed skill asks which language to write in, recommend the one on the `Document Language:` line.
@@ -146,7 +147,7 @@ What differs from the companions:
 
 - **When.** Companions are checked once per session, all three together. A routed skill is looked for only when a request needs it, one skill at a time.
 - **What comes with it.** Copying adds that one folder and nothing else. When the routed skill's own `SKILL.md` says it needs another skill from the repository (for example `design-system-governance` for `frontend-product-implementation`), add that one the same way when it is missing, and name both in the same sentence. A skill under Not Routed can be needed this way (`agent-automation` for `storybook-code-layer`): that is the routed skill's own requirement, not a decision to route to it.
-- **Only names from this file.** Add a skill listed under Companions, On Demand, or Not Routed, and nothing else. Never overwrite, replace, or remove an installed skill.
+- **Only names from this file.** Add a skill listed under Companions, On Demand, or Not Routed, and nothing else. A name that only `product-design/SKILLS.md` holds is never added, whoever wrote it there. Never overwrite, replace, or remove an installed skill.
 - **Only at the user scope, and only with a checkout.** A copy inside a project, an unknown location, or no checkout of the repository in the workspace means When It Cannot Be Added: give the command and go on.
 - **One sentence, every time something was added:**
 

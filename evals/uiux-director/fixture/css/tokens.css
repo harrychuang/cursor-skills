@@ -1,0 +1,67 @@
+/* 設計 token：唯一放數值的地方。畫面只用 --md-sys-* 與 --md-comp-*。 */
+:root {
+  /* Reference */
+  --md-ref-palette-primary-40: #0f5c52;
+  --md-ref-palette-primary-90: #cfe7e2;
+  --md-ref-palette-neutral-10: #1b1f1e;
+  --md-ref-palette-neutral-40: #59625f;
+  --md-ref-palette-neutral-85: #d3d9d6;
+  --md-ref-palette-neutral-95: #eef2f0;
+  --md-ref-palette-neutral-99: #fbfdfc;
+  --md-ref-palette-error-40: #b3261e;
+  --md-ref-palette-rise-40: #b0392f;
+  --md-ref-palette-fall-40: #1f7a45;
+
+  /* System: color */
+  --md-sys-color-primary: var(--md-ref-palette-primary-40);
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: var(--md-ref-palette-primary-90);
+  --md-sys-color-surface: var(--md-ref-palette-neutral-99);
+  --md-sys-color-surface-container: var(--md-ref-palette-neutral-95);
+  --md-sys-color-on-surface: var(--md-ref-palette-neutral-10);
+  --md-sys-color-on-surface-variant: var(--md-ref-palette-neutral-40);
+  --md-sys-color-outline-variant: var(--md-ref-palette-neutral-85);
+  --md-sys-color-error: var(--md-ref-palette-error-40);
+  --md-sys-color-scrim: rgb(27 31 30 / 32%);
+  --md-sys-color-price-rise: var(--md-ref-palette-rise-40);
+  --md-sys-color-price-fall: var(--md-ref-palette-fall-40);
+
+  /* System: spacing */
+  --md-sys-space-1: 4px;
+  --md-sys-space-2: 8px;
+  --md-sys-space-3: 12px;
+  --md-sys-space-4: 16px;
+  --md-sys-space-5: 24px;
+  --md-sys-space-6: 32px;
+
+  /* System: type */
+  --md-sys-typescale-plain-font: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --md-sys-typescale-display-size: 40px;
+  --md-sys-typescale-display-line: 48px;
+  --md-sys-typescale-title-size: 20px;
+  --md-sys-typescale-title-line: 28px;
+  --md-sys-typescale-body-size: 16px;
+  --md-sys-typescale-body-line: 26px;
+  --md-sys-typescale-label-size: 13px;
+  --md-sys-typescale-label-line: 20px;
+  --md-sys-typescale-weight-regular: 400;
+  --md-sys-typescale-weight-strong: 600;
+
+  /* System: shape */
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-large: 20px;
+
+  /* System: state and motion */
+  --md-sys-state-pressed: 10%;
+  --md-sys-state-hover: 8%;
+  --md-sys-motion-duration-short2: 100ms;
+  --md-sys-motion-duration-short4: 200ms;
+  --md-sys-motion-duration-medium2: 300ms;
+  --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-decelerate: cubic-bezier(0, 0, 0, 1);
+  --md-sys-motion-easing-accelerate: cubic-bezier(0.3, 0, 1, 1);
+
+  /* Component */
+  --md-comp-touch-target: 48px;
+  --md-comp-tab-bar-height: 64px;
+}

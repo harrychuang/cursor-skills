@@ -8,7 +8,7 @@ Nothing here overrides [design-direction.md](design-direction.md) › Where Answ
 
 | Moment | Read |
 | --- | --- |
-| `discover`, drafting candidate directions | Feeling Words Into Moves; Concept And Signature; Composition |
+| `discover`, drafting candidate directions | Feeling Words Into Moves; Concept And Signature; Composition; Look At The Comparison Page |
 | `build` and `fix`, before and after making a screen | Craft Moves; Look At The Result |
 | `review` | The Craft Checklist; Craft Checks In Review |
 | `anti-ai-style` is unavailable | Baseline Rules |
@@ -180,6 +180,8 @@ An agent that never looks at the screen ships work that is tidy in the source an
 8. **Keep it.** Once the screen is as it will be handed over, keep a snapshot of each changed screen in `product-design/history/` ([screen-history.md](screen-history.md) › Keeping A Snapshot).
 
 The self-check never blocks the requested change.
+
+## Look At The Comparison Page
 
 In `discover`, before showing the comparison page to the PM, render it wide and narrow, and once more with `#no-color` at the end of the address, which shows the candidates in greyscale. Each candidate must be recognizable without its header and without color. When two cannot be told apart, change a composition, not a hue. Press each demo's primary action as well: look at the open state, and check the motion as [motion-design.md](motion-design.md) › Check The Motion describes. Run the checklist on each demo at rest and open, and fix what fails before the PM sees it ([design-direction.md](design-direction.md) › Build the demo). The greyscale view tests structure, not color: action and meaning colors that share a tone turn the same grey there, and that is expected. For a product used on a desktop browser, lay out and scale the wide demos as [design-direction.md](design-direction.md) › Build the demo says.
 

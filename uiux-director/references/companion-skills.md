@@ -17,7 +17,7 @@ A companion is present when either of these holds:
 
 When this `SKILL.md` is read straight from a checkout of the repository, the three folders sit beside it, so all three are present.
 
-When all three are present, say nothing about the check.
+When all three are present, say nothing about the check. One that the `project skills` line of the status check replaces or disables is not missing.
 
 ## Adding What Is Missing
 

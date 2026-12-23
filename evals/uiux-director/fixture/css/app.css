@@ -1,0 +1,120 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-sys-typescale-plain-font);
+  font-size: var(--md-sys-typescale-body-size);
+  line-height: var(--md-sys-typescale-body-line);
+  padding-bottom: calc(var(--md-comp-tab-bar-height) + var(--md-sys-space-4));
+}
+
+a { color: inherit; text-decoration: none; }
+h1, h2, p, ul, dl, dd { margin: 0; padding: 0; }
+ul { list-style: none; }
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md-sys-space-3);
+  padding: var(--md-sys-space-3) var(--md-sys-space-4);
+}
+.top-bar h1 {
+  font-size: var(--md-sys-typescale-title-size);
+  line-height: var(--md-sys-typescale-title-line);
+  font-weight: var(--md-sys-typescale-weight-strong);
+}
+.top-bar__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--md-comp-touch-target);
+  height: var(--md-comp-touch-target);
+  margin-left: calc(var(--md-sys-space-3) * -1);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--md-comp-touch-target);
+  padding: 0 var(--md-sys-space-4);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-small);
+  font: inherit;
+  font-weight: var(--md-sys-typescale-weight-strong);
+  cursor: pointer;
+  transition: background-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
+}
+.button--primary { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.button--primary:hover { background: color-mix(in srgb, var(--md-sys-color-primary), var(--md-sys-color-on-primary) var(--md-sys-state-hover)); }
+.button--primary:active { background: color-mix(in srgb, var(--md-sys-color-primary), var(--md-sys-color-on-primary) var(--md-sys-state-pressed)); }
+
+.lead { padding: var(--md-sys-space-4) var(--md-sys-space-4) var(--md-sys-space-6); }
+.lead__label { color: var(--md-sys-color-on-surface-variant); }
+.lead__figure {
+  font-size: var(--md-sys-typescale-display-size);
+  line-height: var(--md-sys-typescale-display-line);
+  font-weight: var(--md-sys-typescale-weight-strong);
+  font-variant-numeric: tabular-nums;
+}
+.lead__unit { font-size: var(--md-sys-typescale-body-size); font-weight: var(--md-sys-typescale-weight-regular); margin-left: var(--md-sys-space-1); }
+
+.section { padding: 0 var(--md-sys-space-4) var(--md-sys-space-5); }
+.section__title {
+  font-size: var(--md-sys-typescale-body-size);
+  line-height: var(--md-sys-typescale-body-line);
+  font-weight: var(--md-sys-typescale-weight-strong);
+  padding-bottom: var(--md-sys-space-2);
+}
+
+.stock-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: var(--md-sys-space-3);
+  align-items: center;
+  padding: var(--md-sys-space-2) 0;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+.stock-row:active { background: var(--md-sys-color-surface-container); }
+.stock-row__meta {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-size);
+  line-height: var(--md-sys-typescale-label-line);
+}
+.stock-row__value { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* 持股頁的列距自己設，不影響首頁。 */
+.holdings .stock-row { padding: var(--md-sys-space-2) 0; }
+
+.facts { display: grid; grid-template-columns: 1fr auto; row-gap: var(--md-sys-space-3); }
+.facts dt { color: var(--md-sys-color-on-surface-variant); }
+.facts dd { text-align: right; font-variant-numeric: tabular-nums; }
+
+.rise { color: var(--md-sys-color-price-rise); }
+.fall { color: var(--md-sys-color-price-fall); }
+
+.tab-bar {
+  position: fixed;
+  inset: auto 0 0 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: var(--md-comp-tab-bar-height);
+  background: var(--md-sys-color-surface);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+.tab-bar a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.tab-bar a[aria-current="page"] { color: var(--md-sys-color-primary); font-weight: var(--md-sys-typescale-weight-strong); }
+
+@media (prefers-reduced-motion: reduce) {
+  .button { transition: none; }
+}
+
+.top-bar__back + h1 { flex: 1; }

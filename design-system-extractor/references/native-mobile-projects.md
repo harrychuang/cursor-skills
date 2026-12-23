@@ -4,6 +4,8 @@ Use this reference when extracting a design system from an iOS or Android app pr
 
 ## Contents
 
+- Intake steps
+- Native UI Capture Pass
 - Evidence priority
 - Project discovery
 - Native screen/state manifest
@@ -12,6 +14,28 @@ Use this reference when extracting a design system from an iOS or Android app pr
 - Component extraction
 - Platform-specific notes
 - Confidence and blockers
+
+## Intake Steps
+
+1. Identify platform, framework, app targets/modules, and available render surfaces: SwiftUI, UIKit, Jetpack Compose, Android Views/XML, screenshot tests, previews, simulator/emulator, or supplied captures.
+2. Locate native design-system sources such as `DesignSystem`, `UIComponents`, Swift packages, asset catalogs, `UIColor`/`Color` wrappers, `UIFont`/`Font` styles, Compose `ui/theme`, `Color.kt`, `Typography.kt`, `Shape.kt`, `res/values/*.xml`, vector drawables, and shared component modules.
+3. Build a screen/state manifest from navigation files, app entrypoints, previews, screenshot tests, UI test fixtures, story/gallery screens, supplied screenshots, and user-provided state notes.
+4. Run the Native UI Capture Pass when dependencies, build setup, signing, simulators/emulators, and permissions allow. If capture is blocked, record the blocker and continue with lower-confidence evidence.
+5. Count native source code as supporting evidence only when the component or style appears in supplied screenshots, simulator/emulator/device captures, previews, screenshot tests, reachable navigation, or is explicitly marked intentional by the user.
+6. Treat component filenames, composable names, view names, asset names, and XML style names as clues, not proof of reusable components.
+7. Record platform coverage, screen/state coverage, build or capture blockers, native token/resource usage, and keep/ignore decisions in `SESSION_STATE.md` and `DESIGN_EVIDENCE_MAP.md`.
+
+## Native UI Capture Pass
+
+For runnable native app projects, capture the actual app or preview output before extracting high-confidence native design decisions:
+
+1. Identify build, preview, screenshot-test, UI-test, simulator, emulator, and demo/gallery commands from Xcode schemes, Swift Package manifests, Fastlane, Gradle tasks, docs, or existing agent rules.
+2. Prefer existing production screenshots, generated screenshot-test artifacts, preview snapshots, and demo/gallery screens before trying to modify build configuration.
+3. When running the app is feasible, capture representative screens and states on target devices or close defaults. Record platform, device, OS/API level, orientation, screen, state, command, screenshot path, and capture status.
+4. Exercise non-destructive reachable states such as selected, expanded, loading, empty, validation error, disabled, modal/sheet open, navigation active, light/dark mode, and dynamic type/font-scale when available.
+5. Save captures under `design-system/assets/rendered-captures/` with filenames that include platform, screen, device, state, and orientation.
+6. Link visible UI back to native source files and resources when available: SwiftUI `View`, UIKit `UIView`/`UIViewController`, Compose `@Composable`, Android XML layout/View, asset catalog, `res/values`, theme, typography, shape, and component modules.
+7. Record every native capture attempt in `DESIGN_EVIDENCE_MAP.md`. If capture is blocked by signing, provisioning, missing simulators, Gradle/Xcode setup, data, auth, or credentials, record the blocker and mark affected source-only rules Low confidence unless screenshots or user confirmation support them.
 
 ## Evidence Priority
 

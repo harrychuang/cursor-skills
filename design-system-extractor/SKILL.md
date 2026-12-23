@@ -7,65 +7,13 @@ description: Extract a reusable design-system specification from UI screenshots/
 
 Act as a Design System Architect. Extract a reusable design-system package from visual and code references. Do not implement product screens during this skill unless the user explicitly chooses that after the checkpoint.
 
-## Supported Inputs
+## Keep These Rules In Force
 
-- **Images / screenshots:** use all provided screenshots, graphic exports, brand/editorial samples, posters, social visuals, and marketing captures as source of truth. Prefer concrete observed regions over general style impressions.
-- **Figma URL / Figma exports:** use available Figma tools or exported screenshots/metadata. Treat selected nodes, variables, and component names as evidence, but still record where each decision came from.
-- **Project / prototype folder:** inspect rendered UI, screenshots, tokens, CSS, Storybook, and components. Treat prototype code as reference-only unless the user asks to migrate code. For AI-generated or vibe-coded projects, apply the intake rules below before trusting source code patterns.
-- **Native app project folder:** inspect iOS/Android screenshots, simulator/emulator captures, SwiftUI Previews, Compose Previews, screenshot tests, native theme/token resources, component modules, and reachable screens before trusting source-only UI code.
-- **Mixed input:** rank evidence in this order unless user says otherwise: production Figma/component library, production screenshots, native simulator/emulator/device captures, rendered project UI, native preview/screenshot-test captures, prototype code, descriptive prompt. Record each source's **evidence tier** — its position in this ranking, `1` (production Figma/component library) through `7` (descriptive prompt) — in `DESIGN_EVIDENCE_MAP.md`, so a higher-tier source arriving later can be detected and trigger the Late-Arriving Authoritative Source Pass.
+Long runs lose the later part of this file: some hosts keep only its beginning after the conversation is compacted, and some cut long tool output in the middle. Everything binding therefore comes first; the step details follow.
 
-## Vibe Coding Project Intake
-
-When a source project appears AI-generated, vibe-coded, exploratory, or prototype-heavy:
-
-1. Treat it as prototype/reference material unless the user explicitly says it is production.
-2. Prioritize rendered routes, captured screenshots, and Storybook stories over static source code, unused CSS, demo pages, or component filenames.
-3. Create or locate a route/state manifest before extraction. Include route or story, viewport, state, render command, screenshot path when available, relevant source files, and keep/ignore notes.
-4. If the project is runnable or has Storybook, run the Rendered UI Capture Pass before token or component decisions.
-5. Classify project evidence as `rendered`, `screenshot`, `storybook`, `token-used`, `component-used`, `demo-only`, `unused`, `dead-code`, `capture-blocked`, `auth-blocked`, `contradictory`, or `out-of-scope`.
-6. Count source code as supporting evidence only when the component/style appears in rendered output, is referenced by a route/story, or is explicitly marked intentional by the user.
-7. Use confidence conservatively: High requires repeated rendered evidence plus used token/component agreement; Medium fits clear rendered evidence with noisy code/tokens; Low fits source-only, blocked capture, or inferred patterns.
-8. Record route coverage, keep/ignore decisions, noise classifications, capture blockers, and gaps in `design-system/SESSION_STATE.md` and `design-system/DESIGN_EVIDENCE_MAP.md`.
-
-## Native Mobile Project Intake
-
-When a source project is a native iOS or Android app:
-
-1. Read `references/native-mobile-projects.md` before extraction.
-2. Identify platform, framework, app targets/modules, and available render surfaces: SwiftUI, UIKit, Jetpack Compose, Android Views/XML, screenshot tests, previews, simulator/emulator, or supplied captures.
-3. Locate native design-system sources such as `DesignSystem`, `UIComponents`, Swift packages, asset catalogs, `UIColor`/`Color` wrappers, `UIFont`/`Font` styles, Compose `ui/theme`, `Color.kt`, `Typography.kt`, `Shape.kt`, `res/values/*.xml`, vector drawables, and shared component modules.
-4. Build a screen/state manifest from navigation files, app entrypoints, previews, screenshot tests, UI test fixtures, story/gallery screens, supplied screenshots, and user-provided state notes.
-5. Run the Native UI Capture Pass when dependencies, build setup, signing, simulators/emulators, and permissions allow. If capture is blocked, record the blocker and continue with lower-confidence evidence.
-6. Count native source code as supporting evidence only when the component or style appears in supplied screenshots, simulator/emulator/device captures, previews, screenshot tests, reachable navigation, or is explicitly marked intentional by the user.
-7. Treat component filenames, composable names, view names, asset names, and XML style names as clues, not proof of reusable components.
-8. Record platform coverage, screen/state coverage, build or capture blockers, native token/resource usage, and keep/ignore decisions in `SESSION_STATE.md` and `DESIGN_EVIDENCE_MAP.md`.
-
-## Rendered UI Capture Pass
-
-For runnable web/prototype project folders, inspect the actual product before extracting design decisions:
-
-1. Identify install, dev server, Storybook, preview, and test-data commands from package scripts, docs, or existing agent rules.
-2. Build a route/story capture plan from router files, app directories, Storybook entries, screenshots, or user-provided route/state notes.
-3. Start the app or Storybook when dependencies and permissions allow. If install, build, auth, seed data, or runtime setup blocks capture, record the blocker and continue with lower-confidence evidence.
-4. Use available browser automation to open local routes/stories and capture representative screenshots. Default viewports: mobile `390x844`, tablet `768x1024`, desktop `1440x900`, unless the product context suggests better sizes.
-5. Exercise non-destructive states that are reachable with available data, such as hover, selected, expanded, loading, empty, validation error, disabled, and responsive navigation. Do not invent hidden states that cannot be reached or evidenced.
-6. Save captures under `design-system/assets/rendered-captures/` with filenames that include route or story, state, and viewport.
-7. Inspect DOM/computed styles or rendered component source when available to connect visible UI to used tokens, CSS variables, components, and route imports.
-8. Record every capture attempt in `DESIGN_EVIDENCE_MAP.md`, including route/story, viewport, state, command, screenshot path, source files, observed UI, and confidence impact.
-9. Treat failed or blocked capture as an evidence result, not a reason to guess. Mark affected source-only rules Low confidence unless the user supplies screenshots or confirms the pattern.
-
-## Native UI Capture Pass
-
-For runnable native app projects, capture the actual app or preview output before extracting high-confidence native design decisions:
-
-1. Identify build, preview, screenshot-test, UI-test, simulator, emulator, and demo/gallery commands from Xcode schemes, Swift Package manifests, Fastlane, Gradle tasks, docs, or existing agent rules.
-2. Prefer existing production screenshots, generated screenshot-test artifacts, preview snapshots, and demo/gallery screens before trying to modify build configuration.
-3. When running the app is feasible, capture representative screens and states on target devices or close defaults. Record platform, device, OS/API level, orientation, screen, state, command, screenshot path, and capture status.
-4. Exercise non-destructive reachable states such as selected, expanded, loading, empty, validation error, disabled, modal/sheet open, navigation active, light/dark mode, and dynamic type/font-scale when available.
-5. Save captures under `design-system/assets/rendered-captures/` with filenames that include platform, screen, device, state, and orientation.
-6. Link visible UI back to native source files and resources when available: SwiftUI `View`, UIKit `UIView`/`UIViewController`, Compose `@Composable`, Android XML layout/View, asset catalog, `res/values`, theme, typography, shape, and component modules.
-7. Record every native capture attempt in `DESIGN_EVIDENCE_MAP.md`. If capture is blocked by signing, provisioning, missing simulators, Gradle/Xcode setup, data, auth, or credentials, record the blocker and mark affected source-only rules Low confidence unless screenshots or user confirmation support them.
+- Re-read this file from disk, at most 250 lines at a time, before the next edit when the conversation was compacted, when you resume in a new session, or when you cannot see its last heading, `Resource Map`.
+- Read a `references/` file when its step begins, not in advance. Read it again when you return to that step after compaction.
+- Trust the files over memory. `SESSION_STATE.md`, the review tables, and the audit output decide what is finished.
 
 ## First Actions
 
@@ -108,6 +56,102 @@ When the report language is English, add no annotations anywhere; keep the curre
 | Table header | `Developer Decision` | `Developer Decision（開發者決定）` |
 | Decision cell | `keep distinct` | `keep distinct（保留區分）` |
 | Narrative body | English prose | 報告語言內文 |
+
+## Named Passes
+
+Other files and the prompt exported by the review page refer to these passes by name. Read the steps before running one.
+
+- **Rendered UI Capture Pass:** before token or component decisions, for a runnable web or prototype project. Steps are below.
+- **Native UI Capture Pass:** the same for a native iOS or Android app. Steps are in `references/native-mobile-projects.md`.
+- **Review Decision Apply Pass:** when the user pastes the prompt exported by `docs/design-system/review.html`, or answers review decisions explicitly in the conversation.
+- **Component Expansion Pass:** when the user chooses to expand component tokens after the initial extraction.
+- **Late-Arriving Authoritative Source Pass:** whenever a higher-tier evidence source appears after lower-tier evidence already produced token or component decisions.
+- **Collaboration Review And Integration Pass:** when multiple contributors extracted on separate branches or PRs.
+
+Steps for the last four are in `references/post-checkpoint-passes.md`. They reuse the `Report Language` recorded in `SESSION_STATE.md` without asking again, re-run the three strict audits, update `SESSION_STATE.md`, and stop to ask for the next step.
+
+## Gates
+
+### Evidence Gate
+
+If an important design rule has no source evidence, mark it Low confidence or ask the user before making it normative.
+
+Do not count duplicate screenshots, duplicate Figma nodes, or duplicate rendered routes as independent evidence until the duplicate source decision is recorded. If a source fingerprint matches or appears very close to another source, record a suggested reuse/ignore/keep-distinct action and get the designer's confirmation before it changes confidence.
+
+### Token Gate
+
+If a component needs a semantic or component token that does not exist, create or propose the token at the correct layer, named in the order recorded in `TOKEN_ARCHITECTURE.md` > `## Naming Order` (the default naming when none is recorded). Never name a token outside the recorded order, and never use hardcoded fallback values in implementation guidance.
+
+Do not silently merge or split close token values. When near duplicate colors or numbers are found, keep them as separate tokens and record a suggested merge/keep-distinct action with each side's provenance. A suggestion is never a decision: do not fill `Decision` or `Confirmed by`, and do not merge anything, until a designer confirms it on the review page or in the conversation. When either side is `authored`, suggest keep distinct and never suggest rounding the authored value away; `authored` vs `authored` pairs must never be merged without an explicit confirmation.
+
+Do not silently replace an authored value with an accessibility-compliant substitute. Record it as an `a11y-remap` (authored value preserved as a `ref` token, accessible value mapped at the `sys` layer) per `references/token-architecture.md`.
+
+### Authoritative Source Gate
+
+When a source whose evidence tier outranks the evidence behind existing token or component decisions arrives after those decisions were made, do not fold it in as supplementary evidence. Run the Late-Arriving Authoritative Source Pass, produce the recalibration table, and get developer adjudication before changing or reaffirming the affected tokens.
+
+### Component Gate
+
+Before adding a new component spec, check `COMPONENT_INVENTORY.md` and existing component docs. Reuse or extend a known component when intent, anatomy, slots, and states match.
+
+Do not create a new component only because the Figma layer name is new. If a candidate resembles an existing component, record a suggested merge/variant/keep-distinct/block action with a marked screenshot of each side and the fingerprint difference, and wait for the designer's confirmation before writing its spec.
+
+### Implementation Boundary Gate
+
+Do not generate product UI code, Storybook implementation code, or app routes inside this skill before the checkpoint unless the user explicitly requests product implementation.
+
+After the checkpoint, use the separate `design-system-to-storybook` skill when the next step is to turn the extracted design-system package into Storybook foundations, shared components, and stories.
+
+### Collaboration Gate
+
+Do not integrate parallel branches by silently accepting duplicate components, duplicate source evidence, or near-identical token values. Record `merge`, `make variant`, `keep distinct`, `reuse existing source`, `ignore duplicate`, or `blocked` decisions in the appropriate review table before the checkpoint.
+
+Do not hand-edit generated HTML docs to resolve merge conflicts. Resolve source Markdown and token files first, then regenerate docs.
+
+### Checkpoint Gate
+
+After an extraction or an expansion, run the strict audits, update `SESSION_STATE.md`, and stop to ask the user what to do next. Never fill `Decision`, `Confirmed by`, or `Developer decision` for an item the designer did not decide; an audit that fails only because such rows are waiting is reported as waiting, not repaired.
+
+<!-- standing-rules-end -->
+
+## Supported Inputs
+
+- **Images / screenshots:** use all provided screenshots, graphic exports, brand/editorial samples, posters, social visuals, and marketing captures as source of truth. Prefer concrete observed regions over general style impressions.
+- **Figma URL / Figma exports:** use available Figma tools or exported screenshots/metadata. Treat selected nodes, variables, and component names as evidence, but still record where each decision came from.
+- **Project / prototype folder:** inspect rendered UI, screenshots, tokens, CSS, Storybook, and components. Treat prototype code as reference-only unless the user asks to migrate code. For AI-generated or vibe-coded projects, apply the intake rules below before trusting source code patterns.
+- **Native app project folder:** inspect iOS/Android screenshots, simulator/emulator captures, SwiftUI Previews, Compose Previews, screenshot tests, native theme/token resources, component modules, and reachable screens before trusting source-only UI code.
+- **Mixed input:** rank evidence in this order unless user says otherwise: production Figma/component library, production screenshots, native simulator/emulator/device captures, rendered project UI, native preview/screenshot-test captures, prototype code, descriptive prompt. Record each source's **evidence tier** — its position in this ranking, `1` (production Figma/component library) through `7` (descriptive prompt) — in `DESIGN_EVIDENCE_MAP.md`, so a higher-tier source arriving later can be detected and trigger the Late-Arriving Authoritative Source Pass.
+
+## Vibe Coding Project Intake
+
+When a source project appears AI-generated, vibe-coded, exploratory, or prototype-heavy:
+
+1. Treat it as prototype/reference material unless the user explicitly says it is production.
+2. Prioritize rendered routes, captured screenshots, and Storybook stories over static source code, unused CSS, demo pages, or component filenames.
+3. Create or locate a route/state manifest before extraction. Include route or story, viewport, state, render command, screenshot path when available, relevant source files, and keep/ignore notes.
+4. If the project is runnable or has Storybook, run the Rendered UI Capture Pass before token or component decisions.
+5. Classify project evidence as `rendered`, `screenshot`, `storybook`, `token-used`, `component-used`, `demo-only`, `unused`, `dead-code`, `capture-blocked`, `auth-blocked`, `contradictory`, or `out-of-scope`.
+6. Count source code as supporting evidence only when the component/style appears in rendered output, is referenced by a route/story, or is explicitly marked intentional by the user.
+7. Use confidence conservatively: High requires repeated rendered evidence plus used token/component agreement; Medium fits clear rendered evidence with noisy code/tokens; Low fits source-only, blocked capture, or inferred patterns.
+8. Record route coverage, keep/ignore decisions, noise classifications, capture blockers, and gaps in `design-system/SESSION_STATE.md` and `design-system/DESIGN_EVIDENCE_MAP.md`.
+
+## Native Mobile Project Intake
+
+When a source project is a native iOS or Android app, read `references/native-mobile-projects.md` before extraction and follow its intake steps and Native UI Capture Pass. Count native source code as supporting evidence only when the component or style appears in supplied screenshots, captures, previews, screenshot tests, or reachable navigation, or is explicitly marked intentional by the user.
+
+## Rendered UI Capture Pass
+
+For runnable web/prototype project folders, inspect the actual product before extracting design decisions:
+
+1. Identify install, dev server, Storybook, preview, and test-data commands from package scripts, docs, or existing agent rules.
+2. Build a route/story capture plan from router files, app directories, Storybook entries, screenshots, or user-provided route/state notes.
+3. Start the app or Storybook when dependencies and permissions allow. If install, build, auth, seed data, or runtime setup blocks capture, record the blocker and continue with lower-confidence evidence.
+4. Use available browser automation to open local routes/stories and capture representative screenshots. Default viewports: mobile `390x844`, tablet `768x1024`, desktop `1440x900`, unless the product context suggests better sizes.
+5. Exercise non-destructive states that are reachable with available data, such as hover, selected, expanded, loading, empty, validation error, disabled, and responsive navigation. Do not invent hidden states that cannot be reached or evidenced.
+6. Save captures under `design-system/assets/rendered-captures/` with filenames that include route or story, state, and viewport.
+7. Inspect DOM/computed styles or rendered component source when available to connect visible UI to used tokens, CSS variables, components, and route imports.
+8. Record every capture attempt in `DESIGN_EVIDENCE_MAP.md`, including route/story, viewport, state, command, screenshot path, source files, observed UI, and confidence impact.
+9. Treat failed or blocked capture as an evidence result, not a reason to guess. Mark affected source-only rules Low confidence unless the user supplies screenshots or confirms the pattern.
 
 ## Workflow
 
@@ -197,7 +241,7 @@ Before finalizing inventory or adding a new component spec, run a component simi
 3. Compare the candidate with existing extracted or planned components. Weight purpose and behavior first, then anatomy, states, token usage, and layout.
 4. If a candidate is similar to an existing component, add a row to `COMPONENT_INVENTORY.md` under `Component Similarity Review` with a **Suggested action** (`merge`, `make variant`, `keep distinct`, or `blocked` pending more evidence), the similarity reason and the rationale, and leave `Developer decision` empty. The designer confirms it on the review page or in the conversation.
 5. Do not create or update a component spec for a candidate whose row is still waiting for a decision; report it at the checkpoint instead.
-6. Give the `Visual reference` cell one image per side: first the new candidate, then the similar existing component. Use source-based references — the actual Figma node preview or screenshot, or the product screenshot — stored under `design-system/assets/component-review/`, and mark the compared part with a region written in the image link: `![Candidate](assets/component-review/route-stock.png#xywh=percent:9.2,20.5,30.4,4.4)`. Write the region as a percent of the image (`xywh=percent:x,y,width,height`), which is unaffected by device pixel ratio; pixels of the image's natural size (`xywh=x,y,width,height`) are also accepted. Take the region from the element's bounds for rendered UI, from the node bounds for Figma, and estimate it by eye only for plain screenshots.
+6. Give the `Visual reference` cell one image per side: first the new candidate, then the similar existing component. Use source-based references — the actual Figma node preview or screenshot, or the product screenshot — stored under `design-system/assets/component-review/`, and mark the compared part with a region written in the image link: `![Candidate](assets/component-review/route-list.png#xywh=percent:9.2,20.5,30.4,4.4)`. Write the region as a percent of the image (`xywh=percent:x,y,width,height`), which is unaffected by device pixel ratio; pixels of the image's natural size (`xywh=x,y,width,height`) are also accepted. Take the region from the element's bounds for rendered UI, from the node bounds for Figma, and estimate it by eye only for plain screenshots.
 7. Prefer the full capture plus a region over a pre-cropped image. A crop hides where it came from, so a crop taken at the wrong place goes unnoticed; a region drawn on the full screenshot is visibly right or wrong. Use a pre-cropped image only when no full capture exists.
 8. Do not use an AI-drawn schematic as the review image when a Figma preview or screenshot is available. A schematic SVG is allowed only as a last-resort fallback when source previews cannot be captured, and it must be labeled `schematic fallback - source preview unavailable`; it is not design evidence.
 
@@ -218,6 +262,8 @@ Fill or update:
 - `design-system/ANTI_AI_STYLE_RULES.md`
 
 Use `references/page-composition-rules.md` and `references/anti-ai-style-rules.md`.
+
+When the standalone `anti-ai-style` skill is available, write `ANTI_AI_STYLE_RULES.md` by following its `rules` mode: it holds the tell catalog with stable IDs and the rule-writing guidance, and `references/anti-ai-style-rules.md` is the baseline for when it is not installed. Either way, keep the template's `Evidenced Exceptions` table: record there every pattern that resembles a generic tell but is evidenced for this product, with its scope and source.
 
 The output must protect the observed product character. Do not add generic SaaS hero layouts, decorative gradients, glassmorphism, outline-card overuse, inflated whitespace, or unsupported illustration styles unless the references prove those patterns exist.
 
@@ -289,108 +335,6 @@ Then stop and ask the user what to do next. When review items are waiting, say h
 - build Storybook foundations and components with `design-system-to-storybook`
 - start a separate product implementation workspace
 
-## Post-Checkpoint Workflows
-
-### Review Decision Apply Pass
-
-Use this pass when the user pastes the prompt exported by `docs/design-system/review.html`, or answers review decisions explicitly in the conversation. Either one is the designer's confirmation. Reuse the `Report Language` recorded in `SESSION_STATE.md`; do not ask again.
-
-1. Check every reference token the decisions name against `tokens/tokens-ref.css`. A decision about a token that no longer exists cannot be applied: set it aside with the reason and continue with the rest.
-2. Apply each token decision:
-   - `merge`: repoint every system-token reference from the merged token to the surviving token, then remove the merged reference token.
-   - restore: re-create the value as its own reference token from the source evidence, and correct the system and component mappings that use it.
-   - `keep distinct`: change no token.
-   - scale order: correct the step or the value of the reference colors so that within the family a higher step is lighter, and update the system tokens that reference them.
-3. Record each decision where its review table lives:
-   - near tokens: fill `Decision` (`keep distinct`, or `merge into` followed by the surviving token) and `Confirmed by` (who, how, and the date — for example `designer via review.html 2026-11-13` or `user in the conversation 2026-11-13`) in `TOKEN_ARCHITECTURE.md` under `Near Token Decisions`. A merge row keeps the merged token's value in parentheses. If the table is in an earlier layout — it lacks the `Suggested action` or the `Confirmed by` column — write into the columns it already has and do not add the missing one, because a table with both columns needs a confirmer on every decided row; with no `Confirmed by` column, name the confirmer at the end of the rationale.
-   - similar components: fill `Developer decision` in `COMPONENT_INVENTORY.md` under `Component Similarity Review`, then create or update the component specs the decision calls for.
-   - duplicate sources: fill `Developer decision` in `DESIGN_EVIDENCE_MAP.md` under `Source Duplicate Review`.
-4. Never fill `Decision`, `Confirmed by`, or `Developer decision` for an item the designer did not decide.
-5. Re-run the three strict audits, regenerate `docs/design-system/index.html` and `docs/design-system/review.html`, and update `SESSION_STATE.md`.
-6. Report what was applied and every decision that was not applied, with the reason, then stop and ask for the next step.
-
-### Component Expansion Pass
-
-Use this pass when the user chooses to expand component tokens after the initial extraction. Reuse the `Report Language` recorded in `SESSION_STATE.md`; do not ask again.
-
-1. Pick one or more `planned` components from `design-system/COMPONENT_INVENTORY.md`.
-2. Confirm the component has evidence in `design-system/DESIGN_EVIDENCE_MAP.md`.
-3. Create or update `design-system/components/<component-name>.md` from `design-system/COMPONENT_SPEC_TEMPLATE.md`.
-4. Add missing system tokens only when they are reusable product-wide semantics.
-5. Add component tokens in `tokens/tokens-comp.css`; component tokens must reference system tokens only.
-6. Update `COMPONENT_INVENTORY.md` status and missing states.
-7. Update related interaction and page composition rules.
-8. Regenerate `docs/design-system/index.html` and `docs/design-system/review.html`.
-9. Run `node <skill-root>/scripts/audit_sources.mjs <target-root> --strict`, `node <skill-root>/scripts/audit_tokens.mjs <target-root> --strict`, and `node <skill-root>/scripts/audit_components.mjs <target-root> --strict`.
-10. Update `SESSION_STATE.md`, then stop and ask for the next step.
-
-### Late-Arriving Authoritative Source Pass
-
-Use this pass whenever a higher-tier evidence source appears after lower-tier evidence already produced token or component decisions — most commonly, a production Figma file (with Variables) arriving after a token system was extracted from screenshots. The failure mode this pass prevents: the authoritative source gets demoted to "one more candidate", its authored values are absorbed into an already-closed measured token system, and design intent is silently discarded. Reuse the `Report Language` recorded in `SESSION_STATE.md`; do not ask again.
-
-1. Do not merge the new source into the existing evidence flow yet. Register it in `DESIGN_EVIDENCE_MAP.md` with its evidence tier, then compare tiers: this pass applies when the new source outranks the tiers backing existing decisions.
-2. Extract the new source's authored values (Figma Variables, styles, exact node properties) with `authored` provenance. Do not round or cluster them against existing tokens during extraction.
-3. Build a **token recalibration table**: every existing token whose value the new source contradicts, matches approximately, or supersedes. For each row record the current value with its provenance, the authored value with its source, the delta, and a recommendation:
-   - `merge`: the measured token was an imprecise observation of the authored value — collapse it into the authored value
-   - `keep distinct`: both values are real and intentionally different
-   - `re-authorize`: replace the token's value with the authored value and update dependent `sys`/`comp` mappings
-4. Record the table in `design-system/TOKEN_ARCHITECTURE.md` under `Token Recalibration`, then stop and hand the full list to the developer for adjudication. Do not apply the recommendations unilaterally.
-5. After adjudication, apply the decisions, re-run the strict audits, regenerate docs, and record the pass result in `SESSION_STATE.md`.
-6. Repeat the same tier comparison for component evidence: components previously extracted from screenshots may need their specs re-verified against the authoritative source, using the existing component similarity review.
-
-### Collaboration Review And Integration Pass
-
-Use this pass when multiple contributors extracted separate Figma sources, components, or token candidates on separate branches or PRs. Read `references/collaboration-review.md` before acting. Reuse the integration target's `Report Language` recorded in `SESSION_STATE.md`; do not ask again.
-
-1. Confirm the integration target branch and the contributor branches or PRs to review.
-2. Inspect each branch or PR diff before merging. Identify touched sources, components, token layers, generated docs, and audit output.
-3. Read `design-system/SESSION_STATE.md`, `design-system/INTEGRATION_REVIEW.md`, `DESIGN_EVIDENCE_MAP.md`, `TOKEN_ARCHITECTURE.md`, `COMPONENT_INVENTORY.md`, relevant `design-system/components/*.md`, and `tokens/*.css`.
-4. Record every branch or PR in `design-system/INTEGRATION_REVIEW.md` with owner, scope, files touched, audit status, and reviewer decision.
-5. Merge or rebase one contributor branch at a time into an integration branch. Resolve conflicts from source evidence, token inheritance, and component similarity decisions; do not keep both versions only to avoid choosing.
-6. Treat `docs/design-system/index.html` and `docs/design-system/review.html` as generated outputs. Regenerate them after source Markdown and token conflicts are resolved.
-7. If two branches create near token candidates or similar components, use the existing duplicate, near-token, and component-similarity review tables before finalizing the merge.
-8. If a conflict requires a design decision that is not supported by evidence, mark the integration row `blocked`, record the question, and ask the developer.
-9. Run strict source, token, and component audits after the final integrated source state.
-10. Update `SESSION_STATE.md` and `INTEGRATION_REVIEW.md`, then stop with the integration decision summary.
-
-## Gates
-
-### Evidence Gate
-
-If an important design rule has no source evidence, mark it Low confidence or ask the user before making it normative.
-
-Do not count duplicate screenshots, duplicate Figma nodes, or duplicate rendered routes as independent evidence until the duplicate source decision is recorded. If a source fingerprint matches or appears very close to another source, record a suggested reuse/ignore/keep-distinct action and get the designer's confirmation before it changes confidence.
-
-### Token Gate
-
-If a component needs a semantic or component token that does not exist, create or propose the token at the correct layer, named in the order recorded in `TOKEN_ARCHITECTURE.md` > `## Naming Order` (the default naming when none is recorded). Never name a token outside the recorded order, and never use hardcoded fallback values in implementation guidance.
-
-Do not silently merge or split close token values. When near duplicate colors or numbers are found, keep them as separate tokens and record a suggested merge/keep-distinct action with each side's provenance. A suggestion is never a decision: do not fill `Decision` or `Confirmed by`, and do not merge anything, until a designer confirms it on the review page or in the conversation. When either side is `authored`, suggest keep distinct and never suggest rounding the authored value away; `authored` vs `authored` pairs must never be merged without an explicit confirmation.
-
-Do not silently replace an authored value with an accessibility-compliant substitute. Record it as an `a11y-remap` (authored value preserved as a `ref` token, accessible value mapped at the `sys` layer) per `references/token-architecture.md`.
-
-### Authoritative Source Gate
-
-When a source whose evidence tier outranks the evidence behind existing token or component decisions arrives after those decisions were made, do not fold it in as supplementary evidence. Run the Late-Arriving Authoritative Source Pass, produce the recalibration table, and get developer adjudication before changing or reaffirming the affected tokens.
-
-### Component Gate
-
-Before adding a new component spec, check `COMPONENT_INVENTORY.md` and existing component docs. Reuse or extend a known component when intent, anatomy, slots, and states match.
-
-Do not create a new component only because the Figma layer name is new. If a candidate resembles an existing component, record a suggested merge/variant/keep-distinct/block action with a marked screenshot of each side and the fingerprint difference, and wait for the designer's confirmation before writing its spec.
-
-### Implementation Boundary Gate
-
-Do not generate product UI code, Storybook implementation code, or app routes inside this skill before the checkpoint unless the user explicitly requests product implementation.
-
-After the checkpoint, use the separate `design-system-to-storybook` skill when the next step is to turn the extracted design-system package into Storybook foundations, shared components, and stories.
-
-### Collaboration Gate
-
-Do not integrate parallel branches by silently accepting duplicate components, duplicate source evidence, or near-identical token values. Record `merge`, `make variant`, `keep distinct`, `reuse existing source`, `ignore duplicate`, or `blocked` decisions in the appropriate review table before the checkpoint.
-
-Do not hand-edit generated HTML docs to resolve merge conflicts. Resolve source Markdown and token files first, then regenerate docs.
-
 ## Cross-Agent Use
 
 If the user wants to use the extraction package with Claude Code, Cursor, or Codex, read `references/agent-integration.md` and generate the appropriate instruction files from the extracted rules. Keep agent instructions short and point them back to the design-system docs and token audit.
@@ -399,10 +343,11 @@ If the user wants to use the extraction package with Claude Code, Cursor, or Cod
 
 - `references/visual-analysis-rubric.md`: how to analyze images, Figma, native captures/previews, and rendered UI.
 - `references/native-mobile-projects.md`: how to inspect iOS/Android app projects, native tokens/resources, previews, screenshot tests, and simulator/emulator captures.
+- `references/post-checkpoint-passes.md`: steps for applying review decisions, expanding components, recalibrating against a late authoritative source, and integrating branches.
 - `references/token-architecture.md`: token layers, naming order and default naming, and inheritance rules.
 - `references/component-spec-rules.md`: component anatomy, state, accessibility, and token spec rules.
 - `references/page-composition-rules.md`: layout, density, page shell, and composition rules.
-- `references/anti-ai-style-rules.md`: constraints that prevent generic AI-looking UI.
+- `references/anti-ai-style-rules.md`: baseline constraints that prevent generic AI-looking UI; the full catalog, scanner, and rule-writing guidance live in the standalone `anti-ai-style` skill.
 - `references/agent-integration.md`: Claude Code, Cursor, and Codex handoff guidance.
 - `references/collaboration-review.md`: branch/PR review and integration workflow for teams.
 - `references/html-documentation.md`: static HTML documentation output rules.

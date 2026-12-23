@@ -103,7 +103,7 @@ Reference color scales use `100 -> 0` from light to dark. Near duplicate referen
 
 Input sources also go through duplicate review. Screenshots, image exports, Figma URLs/nodes, rendered routes, and prototype references should be recorded with a source fingerprint in `DESIGN_EVIDENCE_MAP.md`. Exact or likely duplicate sources get a suggested `reuse existing source`, `ignore duplicate`, or `keep distinct` action, and are not counted as separate evidence until a designer confirms it.
 
-Component candidates also go through a similarity review. When a new Figma or screenshot component resembles an existing component, the extractor records a fingerprint and a suggested action — merge it, make it a variant, keep it distinct, or block it pending more evidence — and the designer confirms it. Component candidates include interactive UI elements, layout/display patterns, graphic motifs, and reusable typographic compositions. Visual comparison assets should come from actual Figma node previews/screenshots or product screenshots, stored under `design-system/assets/component-review/` and linked from `COMPONENT_INVENTORY.md` — one image per side, with the compared part marked as a region in the image link (`route-stock.png#xywh=percent:9.2,20.5,30.4,4.4`). Prefer the full screenshot plus a region over a pre-cropped image: a region drawn on the full screenshot is visibly right or wrong, a crop taken at the wrong place is not. Schematic SVGs are only a labeled last-resort fallback when source previews cannot be captured.
+Component candidates also go through a similarity review. When a new Figma or screenshot component resembles an existing component, the extractor records a fingerprint and a suggested action — merge it, make it a variant, keep it distinct, or block it pending more evidence — and the designer confirms it. Component candidates include interactive UI elements, layout/display patterns, graphic motifs, and reusable typographic compositions. Visual comparison assets should come from actual Figma node previews/screenshots or product screenshots, stored under `design-system/assets/component-review/` and linked from `COMPONENT_INVENTORY.md` — one image per side, with the compared part marked as a region in the image link (`route-list.png#xywh=percent:9.2,20.5,30.4,4.4`). Prefer the full screenshot plus a region over a pre-cropped image: a region drawn on the full screenshot is visibly right or wrong, a crop taken at the wrong place is not. Schematic SVGs are only a labeled last-resort fallback when source previews cannot be captured.
 
 Typographic components, also called text lockups, sit between typography foundations and full layout components. Extract them when a repeated text grouping has stable slots and reusable hierarchy, such as kicker + headline, headline + subhead, number + unit + caption, quote + attribution, or label + value. Do not promote one-off lettering or decorative art text into a component unless the references show it is reused or brand-critical enough to constrain future work.
 
@@ -164,7 +164,7 @@ Native component names, composable names, view names, asset names, and XML style
 5. Define token architecture, record a suggested action for each group of near tokens, and fill `tokens/` with the near values kept apart.
 6. Build `COMPONENT_INVENTORY.md` from repeated UI, layout, graphic, and typographic patterns and record a suggested action for each similar component candidate.
 7. Extract initial component token specs under `design-system/components/`, usually a primary action/core navigation component for UI-heavy references or a high-value typographic lockup for graphic/editorial-heavy references.
-8. Document page composition, interaction states, and anti-AI style rules.
+8. Document page composition, interaction states, and anti-AI style rules. The project file is written from the evidence; the generic tell catalog, the source scanner, and the review workflow are the standalone `anti-ai-style` skill.
 9. Generate the HTML documentation and the review page.
 10. Run strict source, token, and component audits.
 11. Update `SESSION_STATE.md`, stop, say how many review items wait for the designer, and ask the user for the next step.
@@ -373,13 +373,16 @@ The audit checks for:
 - similar-component rows without a screenshot or a compared region for either side (warning only)
 - component specs missing a `Component Fingerprint` section
 
-The review logic has its own tests:
+The review logic and the layout of `SKILL.md` have their own tests:
 
 ```sh
 node --test skills/design-system-extractor/scripts/test_review_core.test.mjs
 node --test skills/design-system-extractor/scripts/test_review_page.test.mjs
 node --test skills/design-system-extractor/scripts/test_naming_order.test.mjs
+node --test skills/design-system-extractor/scripts/test_skill_layout.test.mjs
 ```
+
+The layout test keeps the gates and the named passes at the start of `SKILL.md`, because agents may lose the end of a long skill file after the conversation is compacted. The steps of the passes that run after the checkpoint are in `references/post-checkpoint-passes.md`.
 
 ## Cross-Agent Use
 

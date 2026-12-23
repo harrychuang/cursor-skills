@@ -281,7 +281,7 @@ test("check: an entry that names nothing, a list that does not exist, and a miss
 
 // ---------- The skill's own list ----------
 
-test("the skill: a build prints what a build needs, within 92,000 characters", () => {
+test("the skill: a build prints what a build needs, within 90,000 characters", () => {
   const skill = loadSkill();
   const result = collect(skill, "build");
   const names = labels(result);
@@ -290,8 +290,50 @@ test("the skill: a build prints what a build needs, within 92,000 characters", (
   const out = format(skill, "build", [], SCRIPT);
   assert.ok(out.includes("\n## The Reply\n") && out.includes("\n## The Craft Checklist\n"));
   assert.ok(!out.includes("\n## Candidate Directions And The Comparison Page\n") && !out.includes("\n## First Touch\n"));
-  assert.ok(result.characters <= 92000, `build holds ${result.characters} characters`);
-  assert.equal(skill.lists.find((list) => list.name === "build").limit, 92000);
+  assert.ok(result.characters <= 90000, `build holds ${result.characters} characters`);
+  assert.equal(skill.lists.find((list) => list.name === "build").limit, 90000);
+});
+
+test("the skill: a small visible edit has a shorter list, whose first case is the whole build list", () => {
+  const skill = loadSkill();
+  const small = collect(skill, "build-small");
+  const names = labels(small);
+  for (const section of [
+    "project-memory.md › The Status Check",
+    "build-rules.md › The Reply",
+    "build-rules.md › Director Advice",
+    "build-rules.md › What A Build Records",
+    "build-rules.md › Other Cases",
+    "project-memory.md › Deciding With Conventions",
+    "md3-token-method.md › Using Tokens In UI",
+    "visual-craft.md › The Craft Checklist",
+    "visual-craft.md › Look At The Result",
+    "screen-history.md › Keeping A Snapshot",
+  ]) assert.ok(names.includes(section), `build-small prints ${section}`);
+  assert.deepEqual(names.filter((name) => name.startsWith("motion-design.md")), []);
+  for (const section of ["visual-craft.md › Craft Moves", "design-principles.md › Deciding With Principles", "project-memory.md › Design Conventions", "build-rules.md › A Control That Needs Missing Data"]) {
+    assert.ok(!names.includes(section), `build-small does not print ${section}`);
+  }
+  assert.ok(small.characters <= 55000, `build-small holds ${small.characters} characters`);
+  assert.ok(small.characters < collect(skill, "build").characters * 0.65, "build-small is well under build");
+
+  const list = skill.lists.find((entry) => entry.name === "build-small");
+  assert.ok(list.limit <= 55000);
+  const text = format(skill, "build-small", [], SCRIPT);
+  assert.match(text, /^- .*new token.*new component.*motion.*more than one screen.*: build --after build-small$/m);
+  for (const section of ["design-principles.md › Deciding With Principles", "project-memory.md › Design Conventions", "visual-craft.md › Baseline Rules", "component-library.md › Composing With The Library", "color-system.md › Contrast Minimums"]) {
+    assert.match(text, new RegExp(`^- .*--section "${section.replace(/[.]/g, "\\.")}"`, "m"), `${section} is a case`);
+  }
+});
+
+test("the skill: build after build-small prints the rest of build and repeats nothing", () => {
+  const skill = loadSkill();
+  const small = new Set(labels(collect(skill, "build-small")));
+  const build = labels(collect(skill, "build"));
+  const rest = labels(collect(skill, "build", ["build-small"]));
+  assert.deepEqual(rest, build.filter((name) => !small.has(name)));
+  assert.ok(rest.includes("motion-design.md › Patterns") && rest.includes("visual-craft.md › Craft Moves"));
+  assert.deepEqual([...small].filter((name) => !build.includes(name)), [], "everything a small edit reads, a build reads too");
 });
 
 test("the skill: fix after build repeats nothing and still prints what only fix needs", () => {
@@ -303,6 +345,18 @@ test("the skill: fix after build repeats nothing and still prints what only fix 
   assert.ok(fix.skipped.includes("visual-craft.md › The Craft Checklist"));
 });
 
+test("the skill: how the comparison page is looked at is read with the direction, not in a build or a fix", () => {
+  const skill = loadSkill();
+  const section = "visual-craft.md › Look At The Comparison Page";
+  assert.ok(labels(collect(skill, "direction")).includes(section));
+  assert.match(format(skill, "direction", [], SCRIPT), /once more with `#no-color` at the end of the address/);
+  for (const mode of ["build", "fix"]) {
+    assert.ok(labels(collect(skill, mode)).includes("visual-craft.md › Look At The Result"), mode);
+    assert.ok(!labels(collect(skill, mode)).includes(section), mode);
+    assert.doesNotMatch(format(skill, mode, [], SCRIPT), /#no-color/, mode);
+  }
+});
+
 test("the skill: a case prints one section and nothing else of its file", () => {
   const out = [];
   main(["--section", "md3-token-method.md › Changing Tokens While Building"], { write: (text) => out.push(text) });
@@ -312,7 +366,7 @@ test("the skill: a case prints one section and nothing else of its file", () => 
 
 test("the skill: every list name SKILL.md gives for a mode exists", () => {
   const names = loadSkill().lists.map((list) => list.name);
-  for (const mode of ["discover", "direction", "map", "build", "review", "fix", "feature-change", "designer-check", "handoff", "question", "route", "first-touch", "enable"]) {
+  for (const mode of ["discover", "direction", "map", "build", "build-small", "review", "fix", "feature-change", "designer-check", "handoff", "question", "route", "first-touch", "enable"]) {
     assert.ok(names.includes(mode), `reading-list.md has a list named ${mode}`);
   }
 });

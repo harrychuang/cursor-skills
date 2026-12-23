@@ -36,9 +36,9 @@ const LOG = [
   "",
   "| Date（日期） | Mode（模式） | Change（改了什麼） | Reason（為什麼） | Confirmed by（誰確認） |",
   "| --- | --- | --- | --- | --- |",
-  "| 2026-12-04 | build | 自選股首頁右上角加上「說明」：`EXPERIENCE_MAP.md` › Screens And States。 | 退休族分不清紅色是漲還是跌。 | PM in the conversation |",
-  "| 2026-12-04 | build | 新增股票面板加上搜尋。 | PM 要求。 | PM in the conversation |",
-  "| 2026-12-08 | build | 到價提醒面板的標題改成「我的提醒」。 | PM 指定。 | PM in the conversation |",
+  "| 2026-12-04 | build | 購物車首頁右上角加上「說明」：`EXPERIENCE_MAP.md` › Screens And States。 | 年長顧客分不清紅色是特價還是缺貨。 | PM in the conversation |",
+  "| 2026-12-04 | build | 新增商品面板加上搜尋。 | PM 要求。 | PM in the conversation |",
+  "| 2026-12-08 | build | 降價提醒面板的標題改成「我的提醒」。 | PM 指定。 | PM in the conversation |",
   "",
 ].join("\n");
 
@@ -68,17 +68,17 @@ function image(buffer) {
 // Three snapshots of the home screen and one of a sheet, as screen-history.mjs keeps them.
 function withHistory(root = project()) {
   const keep = (options) => add(root, { commit: "0d8385b", ...options });
-  keep({ screen: "自選股首頁", feature: "自選股清單", mode: "baseline", folder: "home", date: "2026-12-04", image: image(png(390, 844, 1)), change: "改動前的樣子。" });
-  keep({ screen: "自選股首頁", feature: "漲跌顏色說明", mode: "build", date: "2026-12-04", image: image(png(390, 844, 2)), change: "右上角多了「說明」。" });
-  keep({ screen: "到價提醒面板", state: "沒有提醒", feature: "到價提醒", mode: "build", folder: "alerts", date: "2026-12-08", image: image(png(390, 844, 3)), change: "空狀態只剩一句話。" });
-  keep({ screen: "自選股首頁", feature: "到價提醒", mode: "build", date: "2026-12-09", image: image(png(390, 844, 4)), change: "右上角多了「提醒」。" });
+  keep({ screen: "購物車首頁", feature: "購物車清單", mode: "baseline", folder: "home", date: "2026-12-04", image: image(png(390, 844, 1)), change: "改動前的樣子。" });
+  keep({ screen: "購物車首頁", feature: "特價顏色說明", mode: "build", date: "2026-12-04", image: image(png(390, 844, 2)), change: "右上角多了「說明」。" });
+  keep({ screen: "降價提醒面板", state: "沒有提醒", feature: "降價提醒", mode: "build", folder: "alerts", date: "2026-12-08", image: image(png(390, 844, 3)), change: "空狀態只剩一句話。" });
+  keep({ screen: "購物車首頁", feature: "降價提醒", mode: "build", date: "2026-12-09", image: image(png(390, 844, 4)), change: "右上角多了「提醒」。" });
   return root;
 }
 
 const stories = (root, ...parts) => path.join(root, "product-design", "stories", ...parts);
 const readStory = (root, name) => JSON.parse(fs.readFileSync(stories(root, name), "utf8"));
 
-function drafted(root, options = { screen: "自選股首頁" }) {
+function drafted(root, options = { screen: "購物車首頁" }) {
   const result = draft(root, { date: "2026-12-10", ...options });
   return { result, file: path.join(root, result.file) };
 }
@@ -116,7 +116,7 @@ test("a screen's snapshots become the steps of a story file, oldest first, each 
   assert.equal(result.outcome, "drafted");
   assert.equal(result.file, "product-design/stories/2026-12-10-home.json");
   const story = readStory(root, "2026-12-10-home.json");
-  assert.equal(story.title, "自選股首頁");
+  assert.equal(story.title, "購物車首頁");
   assert.equal(story.language, "zh-Hant");
   assert.equal(story.seconds, SECONDS);
   assert.deepEqual(
@@ -133,15 +133,15 @@ test("a screen's snapshots become the steps of a story file, oldest first, each 
 
 test("a feature's story takes its rows on every screen, and the picture before comes from the whole history", () => {
   const root = withHistory();
-  const { result } = drafted(root, { feature: "到價提醒" });
+  const { result } = drafted(root, { feature: "降價提醒" });
   assert.equal(result.file, "product-design/stories/2026-12-10-alerts.json");
   const story = readStory(root, "2026-12-10-alerts.json");
-  assert.equal(story.title, "到價提醒");
+  assert.equal(story.title, "降價提醒");
   assert.deepEqual(
     story.steps.map((step) => [step.screen, step.state, step.before]),
     [
-      ["到價提醒面板", "沒有提醒", null],
-      ["自選股首頁", "default", "history/home/2026-12-04-2.png"],
+      ["降價提醒面板", "沒有提醒", null],
+      ["購物車首頁", "default", "history/home/2026-12-04-2.png"],
     ],
   );
 });
@@ -149,7 +149,7 @@ test("a feature's story takes its rows on every screen, and the picture before c
 test("a draft comes with the log entries of its dates, the ones that name the screen first", () => {
   const root = withHistory();
   fs.mkdirSync(path.join(root, "product-design", "log"));
-  fs.writeFileSync(path.join(root, "product-design", "log", "2026.md"), "# 2026\n\n## Entries\n\n- 2026-12-09：（build）自選股首頁補上「提醒」，照慣例 LAY-1 往左加。\n");
+  fs.writeFileSync(path.join(root, "product-design", "log", "2026.md"), "# 2026\n\n## Entries\n\n- 2026-12-09：（build）購物車首頁補上「提醒」，照慣例 LAY-1 往左加。\n");
   const { result } = drafted(root);
   assert.deepEqual(
     result.log.map((day) => [day.date, day.named, day.entries.map((entry) => entry.source)]),
@@ -158,66 +158,66 @@ test("a draft comes with the log entries of its dates, the ones that name the sc
       ["2026-12-09", true, ["log/2026.md"]],
     ],
   );
-  assert.match(result.log[0].entries[0].text, /^build｜自選股首頁右上角加上「說明」.*｜退休族分不清紅色是漲還是跌。｜PM in the conversation$/);
+  assert.match(result.log[0].entries[0].text, /^build｜購物車首頁右上角加上「說明」.*｜年長顧客分不清紅色是特價還是缺貨。｜PM in the conversation$/);
   assert.match(result.log[1].entries[0].text, /照慣例 LAY-1 往左加。$/);
 });
 
 test("a date whose entries do not name the screen gives every entry of that date, and says so", () => {
   const root = withHistory();
-  const { result } = drafted(root, { screen: "到價提醒面板" });
+  const { result } = drafted(root, { screen: "降價提醒面板" });
   assert.deepEqual(result.log.map((day) => [day.date, day.named, day.entries.length]), [["2026-12-08", true, 1]]);
-  const other = withHistory(project(LOG.replace("到價提醒面板的標題", "面板的標題")));
-  const second = drafted(other, { screen: "到價提醒面板" }).result;
+  const other = withHistory(project(LOG.replace("降價提醒面板的標題", "面板的標題")));
+  const second = drafted(other, { screen: "降價提醒面板" }).result;
   assert.deepEqual(second.log.map((day) => [day.named, day.entries.length]), [[false, 1]]);
-  assert.match(run(["draft", withHistory(project(LOG.replace("到價提醒面板的標題", "面板的標題"))), "--screen", "到價提醒面板"]).out, /no entry names the screen or the feature/);
+  assert.match(run(["draft", withHistory(project(LOG.replace("降價提醒面板的標題", "面板的標題"))), "--screen", "降價提醒面板"]).out, /no entry names the screen or the feature/);
 });
 
 test("the state narrows a screen's story, the name sets the file, and a second draft of a day gets its own file", () => {
   const root = withHistory();
-  assert.equal(draft(root, { screen: "到價提醒面板", state: "沒有提醒", name: "empty-alerts", date: "2026-12-10" }).file, "product-design/stories/2026-12-10-empty-alerts.json");
-  assert.equal(draft(root, { screen: "到價提醒面板", state: "新增表單" }).outcome, "no-match");
+  assert.equal(draft(root, { screen: "降價提醒面板", state: "沒有提醒", name: "empty-alerts", date: "2026-12-10" }).file, "product-design/stories/2026-12-10-empty-alerts.json");
+  assert.equal(draft(root, { screen: "降價提醒面板", state: "新增表單" }).outcome, "no-match");
   assert.equal(drafted(root).result.file, "product-design/stories/2026-12-10-home.json");
   assert.equal(drafted(root).result.file, "product-design/stories/2026-12-10-home-2.json");
 });
 
 test("without a history, or without a matching snapshot, nothing is written", () => {
   const root = project();
-  assert.deepEqual(draft(root, { screen: "自選股首頁" }), { outcome: "no-history", subject: "自選股首頁", entries: 1, first: "2026-12-04", last: "2026-12-04", keptSince: null, declined: false });
+  assert.deepEqual(draft(root, { screen: "購物車首頁" }), { outcome: "no-history", subject: "購物車首頁", entries: 1, first: "2026-12-04", last: "2026-12-04", keptSince: null, declined: false });
   assert.equal(fs.existsSync(stories(root)), false);
   const kept = withHistory();
   assert.deepEqual(draft(kept, { feature: "沒有這個功能" }), { outcome: "no-match", subject: "沒有這個功能", entries: 0, first: null, last: null, keptSince: "2026-12-04", declined: false });
   assert.equal(fs.existsSync(stories(kept)), false);
-  const said = run(["draft", root, "--screen", "自選股首頁"]).out;
-  assert.match(said, /^no screen history yet: this project keeps no snapshot\. 1 log entry names 自選股首頁 \(2026-12-04\)\. Nothing was written: ask which way to go/);
+  const said = run(["draft", root, "--screen", "購物車首頁"]).out;
+  assert.match(said, /^no screen history yet: this project keeps no snapshot\. 1 log entry names 購物車首頁 \(2026-12-04\)\. Nothing was written: ask which way to go/);
   assert.match(said, /draft again with --log/);
   assert.match(run(["draft", kept, "--feature", "沒有這個功能"]).out, /^no snapshot matches 沒有這個功能: the project keeps snapshots of other screens since 2026-12-04, and no log entry names 沒有這個功能 either/);
   assert.match(run(["draft", kept, "--feature", "沒有這個功能", "--log"]).out, /nothing was written$/);
   assert.equal(fs.existsSync(stories(kept)), false);
 });
 
-const OLDER = LOG.replace("| 2026-12-04 | build | 自選股首頁右上角", "| 2026-11-21 | feature-change | 自選股首頁新增「編輯」，可以移除股票。 | PM 要求。 | PM in the conversation |\n| 2026-12-04 | build | 自選股首頁右上角");
+const OLDER = LOG.replace("| 2026-12-04 | build | 購物車首頁右上角", "| 2026-11-21 | feature-change | 購物車首頁新增「編輯」，可以移除商品。 | PM 要求。 | PM in the conversation |\n| 2026-12-04 | build | 購物車首頁右上角");
 
 test("a log entry that names the subject on a date without a snapshot becomes a step without a picture", () => {
   const root = withHistory(project(OLDER));
   fs.mkdirSync(path.join(root, "product-design", "log"));
-  fs.writeFileSync(path.join(root, "product-design", "log", "2025.md"), "# 2025\n\n## Entries\n\n- 2025-10-02：（build）做好自選股首頁：今日損益放最上面。\n- 2025-10-02：新增股票面板列為 planned。\n");
+  fs.writeFileSync(path.join(root, "product-design", "log", "2025.md"), "# 2025\n\n## Entries\n\n- 2025-10-02：（build）做好購物車首頁：今日優惠放最上面。\n- 2025-10-02：新增商品面板列為 planned。\n");
   const { result } = drafted(root);
   const story = readStory(root, "2026-12-10-home.json");
   assert.deepEqual(
     story.steps.map((step) => [step.date, step.mode, step.screen, step.image, step.headline === "" ? "" : "set"]),
     [
-      ["2025-10-02", "build", "自選股首頁", "", ""],
-      ["2026-11-21", "feature-change", "自選股首頁", "", ""],
-      ["2026-12-04", "baseline", "自選股首頁", "history/home/2026-12-04-1.png", "set"],
-      ["2026-12-04", "build", "自選股首頁", "history/home/2026-12-04-2.png", "set"],
-      ["2026-12-09", "build", "自選股首頁", "history/home/2026-12-09-1.png", "set"],
+      ["2025-10-02", "build", "購物車首頁", "", ""],
+      ["2026-11-21", "feature-change", "購物車首頁", "", ""],
+      ["2026-12-04", "baseline", "購物車首頁", "history/home/2026-12-04-1.png", "set"],
+      ["2026-12-04", "build", "購物車首頁", "history/home/2026-12-04-2.png", "set"],
+      ["2026-12-09", "build", "購物車首頁", "history/home/2026-12-09-1.png", "set"],
     ],
   );
   assert.deepEqual([result.pictured, result.fromLog, result.since, result.older], [3, 2, "2026-12-04", 2]);
   assert.deepEqual(result.log.map((day) => [day.date, day.entries.length]), [["2025-10-02", 1], ["2026-11-21", 1], ["2026-12-04", 1], ["2026-12-09", 0]]);
-  const said = run(["draft", root, "--screen", "自選股首頁"]).out;
+  const said = run(["draft", root, "--screen", "購物車首頁"]).out;
   assert.match(said, /\(5 steps: 3 with a picture, 2 from the log alone\)/);
-  assert.match(said, /^1\. 2025-10-02  build  自選股首頁  no picture; from the entry "（build）做好自選股首頁：今日損益放最上面。": /m);
+  assert.match(said, /^1\. 2025-10-02  build  購物車首頁  no picture; from the entry "（build）做好購物車首頁：今日優惠放最上面。": /m);
   assert.deepEqual(result.entries.map((entry) => entry && entry.source), ["log/2025.md", "DECISION_LOG.md", null, null, null]);
   assert.match(said, /^pictures start on 2026-12-04: the 2 steps before it are told from the log, and the reply offers to rebuild those screens from git/m);
   assert.match(said, /and the headline of each step without a picture,/);
@@ -227,14 +227,14 @@ test("a log entry that names the subject on a date without a snapshot becomes a 
 
 test("a baseline in the middle of the story is marked, because the next step of its state shows it as the picture before", () => {
   const root = project(null);
-  const keep = (options) => add(root, { commit: "0d8385b", screen: "自選股首頁", feature: "新增股票", date: "2026-12-08", ...options });
+  const keep = (options) => add(root, { commit: "0d8385b", screen: "購物車首頁", feature: "新增商品", date: "2026-12-08", ...options });
   keep({ mode: "baseline", folder: "home", image: image(png(390, 844, 1)), change: "改動前的樣子。" });
-  keep({ mode: "baseline", state: "沒有自選股", image: image(png(390, 844, 2)), change: "改動前的樣子。" });
+  keep({ mode: "baseline", state: "沒有購物車", image: image(png(390, 844, 2)), change: "改動前的樣子。" });
   keep({ mode: "build", image: image(png(390, 844, 3)), change: "按鈕固定在最下面。" });
-  keep({ mode: "build", state: "沒有自選股", image: image(png(390, 844, 4)), change: "按鈕也移到最下面。" });
-  const lines = run(["draft", root, "--screen", "自選股首頁"]).out.split("\n");
+  keep({ mode: "build", state: "沒有購物車", image: image(png(390, 844, 4)), change: "按鈕也移到最下面。" });
+  const lines = run(["draft", root, "--screen", "購物車首頁"]).out.split("\n");
   assert.ok(!lines[1].includes("(baseline:"), "the baseline that opens the story stays");
-  assert.match(lines[2], /^2\. 2026-12-08  baseline  自選股首頁 \[沒有自選股\].*\(baseline: step 4 shows this picture as its picture before, so leave this step out\)$/);
+  assert.match(lines[2], /^2\. 2026-12-08  baseline  購物車首頁 \[沒有購物車\].*\(baseline: step 4 shows this picture as its picture before, so leave this step out\)$/);
   assert.ok(!lines[3].includes("(baseline:") && !lines[4].includes("(baseline:"));
 });
 
@@ -246,16 +246,16 @@ const BUSY_DAY = [
   "",
   "| Date | Mode | Change | Reason | Confirmed by |",
   "| --- | --- | --- | --- | --- |",
-  "| 2026-12-04 | build | 自選股首頁的股票名稱放大。 | PM 要求。 | PM |",
-  "| 2026-12-08 | build | 自選股首頁的今日損益移到最上面。 | 退休族先看這個數字。 | PM |",
-  "| 2026-12-08 | build | 自選股首頁的「新增股票」按鈕固定在最下面。 | 清單長了以後找不到。 | PM |",
-  "| 2026-12-08 | build | 自選股首頁的標題改成「我的自選股」。 | PM 指定。 | PM |",
+  "| 2026-12-04 | build | 購物車首頁的商品名稱放大。 | PM 要求。 | PM |",
+  "| 2026-12-08 | build | 購物車首頁的今日優惠移到最上面。 | 年長顧客先看這個數字。 | PM |",
+  "| 2026-12-08 | build | 購物車首頁的「新增商品」按鈕固定在最下面。 | 清單長了以後找不到。 | PM |",
+  "| 2026-12-08 | build | 購物車首頁的標題改成「我的購物車」。 | PM 指定。 | PM |",
   "",
 ].join("\n");
 
 function busyDay() {
   const root = project(BUSY_DAY);
-  const keep = (options) => add(root, { commit: "0d8385b", screen: "自選股首頁", feature: "新增股票", date: "2026-12-08", ...options });
+  const keep = (options) => add(root, { commit: "0d8385b", screen: "購物車首頁", feature: "新增商品", date: "2026-12-08", ...options });
   keep({ mode: "baseline", folder: "home", image: image(png(390, 844, 1)), change: "改動前的樣子。" });
   keep({ mode: "build", image: image(png(390, 844, 2)), change: "按鈕固定在最下面。" });
   return { root, keep };
@@ -273,14 +273,14 @@ test("a day whose pictures show one of its changes keeps the other entries as st
     ["2026-12-08", "build", "2026-12-08-2.png", "2026-12-08-1.png"],
     ["2026-12-08", "build", "log", null],
   ]);
-  const from = ["股票名稱放大", "今日損益", null, null, "標題改成"];
+  const from = ["商品名稱放大", "今日優惠", null, null, "標題改成"];
   assert.deepEqual(result.entries.map((entry, at) => (entry === null ? null : entry.text.includes(from[at]))), [true, true, null, null, true]);
   assert.deepEqual([result.pictured, result.fromLog, result.since, result.older], [2, 3, "2026-12-08", 1]);
 });
 
 test("a day with no more entries than photographed features has every entry told by its pictures", () => {
-  const root = project(BUSY_DAY.split("\n").filter((line) => !line.includes("今日損益") && !line.includes("標題改成")).join("\n").replace("「新增股票」按鈕", "按鈕"));
-  const keep = (options) => add(root, { commit: "0d8385b", screen: "自選股首頁", feature: "新增股票", date: "2026-12-08", ...options });
+  const root = project(BUSY_DAY.split("\n").filter((line) => !line.includes("今日優惠") && !line.includes("標題改成")).join("\n").replace("「新增商品」按鈕", "按鈕"));
+  const keep = (options) => add(root, { commit: "0d8385b", screen: "購物車首頁", feature: "新增商品", date: "2026-12-08", ...options });
   keep({ mode: "baseline", folder: "home", image: image(png(390, 844, 1)), change: "改動前的樣子。" });
   keep({ mode: "build", image: image(png(390, 844, 2)), change: "按鈕固定在最下面。" });
   drafted(root);
@@ -294,8 +294,8 @@ test("a day with no more entries than photographed features has every entry told
 
 test("a picture rebuilt from git tells the entry of the feature it was kept for, and a baseline is never set against it", () => {
   const { root, keep } = busyDay();
-  keep({ mode: "rebuilt", feature: "股票名稱", date: "2026-12-04", commit: "ac84518", image: image(png(390, 844, 3)), change: "股票名稱放大之後的首頁。" });
-  keep({ mode: "rebuilt", feature: "標題", commit: "3c75982", image: image(png(390, 844, 4)), change: "標題改成「我的自選股」之後的首頁。" });
+  keep({ mode: "rebuilt", feature: "商品名稱", date: "2026-12-04", commit: "ac84518", image: image(png(390, 844, 3)), change: "商品名稱放大之後的首頁。" });
+  keep({ mode: "rebuilt", feature: "標題", commit: "3c75982", image: image(png(390, 844, 4)), change: "標題改成「我的購物車」之後的首頁。" });
   const { result, file } = drafted(root);
   assert.deepEqual(shape(readStory(root, "2026-12-10-home.json")), [
     ["2026-12-04", "rebuilt", "2026-12-04-1.png", null],
@@ -306,43 +306,43 @@ test("a picture rebuilt from git tells the entry of the feature it was kept for,
   ]);
   assert.deepEqual([result.pictured, result.fromLog, result.since, result.older], [4, 1, "2026-12-04", 0]);
   // A rebuilt picture of a day that still has a step without one is pointed at that step.
-  const said = run(["draft", root, "--screen", "自選股首頁", "--name", "again"]).out.split("\n");
+  const said = run(["draft", root, "--screen", "購物車首頁", "--name", "again"]).out.split("\n");
   assert.ok(!said[1].includes("(rebuilt:"), "no step of 2026-12-04 lacks a picture");
   assert.match(said[5], /^5\. 2026-12-08  rebuilt  .*\(rebuilt: when a step of this date without a picture tells the change this picture shows, give that step this picture and leave this one out\)$/);
   // A rebuilt picture without a reason shows a state: the page does not say that a reason is missing.
   const story = JSON.parse(fs.readFileSync(file, "utf8"));
-  story.steps[1].headline = "今日損益移到最上面";
-  story.steps[1].why = "退休族先看這個數字。";
+  story.steps[1].headline = "今日優惠移到最上面";
+  story.steps[1].why = "年長顧客先看這個數字。";
   story.steps[3].why = "清單長了以後找不到。";
   story.steps[4].why = "PM 指定。";
   fs.writeFileSync(file, JSON.stringify(story));
   const built = build(root, file);
-  assert.deepEqual(built.notes, ["no-picture: step 2 (2026-12-08 自選股首頁) has no image; the slide says so"]);
+  assert.deepEqual(built.notes, ["no-picture: step 2 (2026-12-08 購物車首頁) has no image; the slide says so"]);
   assert.deepEqual(pageData(fs.readFileSync(path.join(root, built.file), "utf8")).steps.map((step) => step.start), [true, false, true, false, false]);
 });
 
 test("a feature's story takes a log-only step only from an entry that names the feature, and a state's only from one that names the state", () => {
-  const root = withHistory(project(OLDER.replace("| 2026-12-08 | build |", "| 2026-12-05 | feature-change | 到價提醒列為 planned，入口放在自選股首頁右上。 | PM 決定。 | PM |\n| 2026-12-08 | build |")));
+  const root = withHistory(project(OLDER.replace("| 2026-12-08 | build |", "| 2026-12-05 | feature-change | 降價提醒列為 planned，入口放在購物車首頁右上。 | PM 決定。 | PM |\n| 2026-12-08 | build |")));
   const story = (options, name) => (drafted(root, options), readStory(root, name));
   assert.deepEqual(
-    story({ feature: "到價提醒" }, "2026-12-10-alerts.json").steps.map((step) => [step.date, step.screen, step.image === "" ? "log" : "picture"]),
+    story({ feature: "降價提醒" }, "2026-12-10-alerts.json").steps.map((step) => [step.date, step.screen, step.image === "" ? "log" : "picture"]),
     [
-      ["2026-12-05", "自選股首頁", "log"],
-      ["2026-12-08", "到價提醒面板", "picture"],
-      ["2026-12-09", "自選股首頁", "picture"],
+      ["2026-12-05", "購物車首頁", "log"],
+      ["2026-12-08", "降價提醒面板", "picture"],
+      ["2026-12-09", "購物車首頁", "picture"],
     ],
   );
-  assert.deepEqual(story({ screen: "到價提醒面板", state: "沒有提醒", name: "empty" }, "2026-12-10-empty.json").steps.map((step) => step.date), ["2026-12-08"]);
+  assert.deepEqual(story({ screen: "降價提醒面板", state: "沒有提醒", name: "empty" }, "2026-12-10-empty.json").steps.map((step) => step.date), ["2026-12-08"]);
 });
 
 test("--log tells a subject without any snapshot from the log alone", () => {
   const root = project(OLDER);
-  const result = draft(root, { screen: "自選股首頁", log: true, date: "2026-12-10" });
+  const result = draft(root, { screen: "購物車首頁", log: true, date: "2026-12-10" });
   assert.deepEqual([result.outcome, result.pictured, result.fromLog, result.since, result.older], ["drafted", 0, 2, null, 0]);
   const story = JSON.parse(fs.readFileSync(path.join(root, result.file), "utf8"));
   assert.deepEqual(story.steps.map((step) => [step.date, step.image, step.before]), [["2026-11-21", "", null], ["2026-12-04", "", null]]);
   assert.match(result.file, /stories\/2026-12-10-story\.json$/);
-  const said = run(["draft", root, "--screen", "自選股首頁", "--log", "--name", "home"]).out;
+  const said = run(["draft", root, "--screen", "購物車首頁", "--log", "--name", "home"]).out;
   assert.match(said, /\(2 steps, all from the log alone\)/);
   assert.match(said, /^no picture of this subject is kept: every slide will say so$/m);
   story.steps.forEach((step) => (step.headline = "寫好的標題"));
@@ -355,8 +355,8 @@ test("draft refuses what it cannot use", () => {
   const root = withHistory();
   assert.throws(() => draft(root, {}), /--feature or --screen/);
   assert.throws(() => draft(root, { feature: "a", screen: "b" }), /--feature or --screen/);
-  assert.throws(() => draft(root, { screen: "自選股首頁", name: "Home Page" }), /lowercase letters, digits, and hyphens/);
-  assert.throws(() => draft(temporary(), { screen: "自選股首頁" }), /does not exist/);
+  assert.throws(() => draft(root, { screen: "購物車首頁", name: "Home Page" }), /lowercase letters, digits, and hyphens/);
+  assert.throws(() => draft(temporary(), { screen: "購物車首頁" }), /does not exist/);
   assert.equal(run(["draft", root]).code, 1);
 });
 
@@ -371,9 +371,9 @@ test("the entries of a log are read from a table and from a list", () => {
 function filledStory(root) {
   const { file } = drafted(root);
   const story = JSON.parse(fs.readFileSync(file, "utf8"));
-  story.product = "自選股";
+  story.product = "購物車";
   story.subtitle = "這一頁怎麼從一個入口長到三個。";
-  story.steps[1].why = "退休族分不清紅色是漲還是跌。";
+  story.steps[1].why = "年長顧客分不清紅色是特價還是缺貨。";
   story.steps[1].decidedBy = "PM（對話中）";
   story.steps[1].status = "confirmed";
   story.steps[2].status = "unconfirmed";
@@ -396,7 +396,7 @@ test("build writes one page next to the story file, with every picture inside it
   const html = fs.readFileSync(path.join(root, result.file), "utf8");
   assert.equal(result.bytes, Buffer.byteLength(html));
   assert.match(html, /<html lang="zh-Hant">/);
-  assert.match(html, /<title>自選股 · 自選股首頁<\/title>/);
+  assert.match(html, /<title>購物車 · 購物車首頁<\/title>/);
   assert.match(html, /<meta name="uiux-director-story" content="slides=5;seconds=6">/);
   assert.doesNotMatch(html, /__[A-Z_]+__/);
   assert.doesNotMatch(html, /(src|href)="https?:/);
@@ -422,12 +422,12 @@ test("build writes one page next to the story file, with every picture inside it
 test("build says which steps have no reason or no picture, and the page says so too", () => {
   const root = withHistory();
   const { file, story } = filledStory(root);
-  story.steps.push({ date: "2026-12-10", mode: "build", screen: "自選股首頁", headline: "標題改成「我的自選股」", why: "PM 指定。" });
+  story.steps.push({ date: "2026-12-10", mode: "build", screen: "購物車首頁", headline: "標題改成「我的購物車」", why: "PM 指定。" });
   fs.writeFileSync(file, JSON.stringify(story));
   const result = build(root, file);
   assert.deepEqual(result.notes, [
-    "no-reason: step 3 (2026-12-09 自選股首頁) has no why; the slide says that the log gives none",
-    "no-picture: step 4 (2026-12-10 自選股首頁) has no image; the slide says so",
+    "no-reason: step 3 (2026-12-09 購物車首頁) has no why; the slide says that the log gives none",
+    "no-picture: step 4 (2026-12-10 購物車首頁) has no image; the slide says so",
   ]);
   const data = pageData(fs.readFileSync(path.join(root, result.file), "utf8"));
   assert.deepEqual([data.steps[2].why, data.steps[3].image, data.steps[3].state], ["", null, "default"]);
@@ -493,7 +493,7 @@ test("text in a story cannot break out of the page", () => {
   story.steps[1].why = "</script><script>alert(1)</script>";
   fs.writeFileSync(file, JSON.stringify(story));
   const html = fs.readFileSync(path.join(root, build(root, file).file), "utf8");
-  assert.match(html, /<title>自選股 · A &lt;b&gt;&amp;&lt;\/b&gt; B<\/title>/);
+  assert.match(html, /<title>購物車 · A &lt;b&gt;&amp;&lt;\/b&gt; B<\/title>/);
   assert.equal(html.match(/<\/script>/g).length, 2);
   assert.equal(pageData(html).steps[1].why, "</script><script>alert(1)</script>");
 });
@@ -727,12 +727,12 @@ test("frames and video refuse a page that story-slides.mjs did not build, and se
 
 test("the command line drafts and builds, and answers in JSON when asked", () => {
   const root = withHistory();
-  const text = spawnSync(process.execPath, [SCRIPT, "draft", root, "--screen", "自選股首頁", "--name", "home"], { encoding: "utf8" });
+  const text = spawnSync(process.execPath, [SCRIPT, "draft", root, "--screen", "購物車首頁", "--name", "home"], { encoding: "utf8" });
   assert.equal(text.status, 0);
   const lines = text.stdout.trim().split("\n");
   assert.match(lines[0], /^drafted: product-design\/stories\/\d{4}-\d{2}-\d{2}-home\.json \(3 steps\)$/);
-  assert.equal(lines[2], "2. 2026-12-04  build  自選股首頁 [default]  右上角多了「說明」。  history/home/2026-12-04-2.png  (before: history/home/2026-12-04-1.png)");
-  assert.match(text.stdout, /\n2026-12-04:\n- \[DECISION_LOG\.md\] build｜自選股首頁右上角加上「說明」/);
+  assert.equal(lines[2], "2. 2026-12-04  build  購物車首頁 [default]  右上角多了「說明」。  history/home/2026-12-04-2.png  (before: history/home/2026-12-04-1.png)");
+  assert.match(text.stdout, /\n2026-12-04:\n- \[DECISION_LOG\.md\] build｜購物車首頁右上角加上「說明」/);
   assert.match(text.stdout, /\n2026-12-09: no entry\n/);
   assert.match(lines.at(-1), /^next: fill title, subtitle, why, decidedBy, status, now, and open/);
   const file = path.join(root, lines[0].match(/^drafted: (\S+)/)[1]);
@@ -756,26 +756,26 @@ test("the command line drafts and builds, and answers in JSON when asked", () =>
   assert.match(refused.stderr, /copy\.json is not in product-design\/stories\/: a story and its page are kept there/);
   assert.equal(fs.existsSync(path.join(root, "product-design", "copy.html")), false);
   // Nothing to tell from is an answer, not an error.
-  const empty = spawnSync(process.execPath, [SCRIPT, "draft", project(), "--screen", "自選股首頁"], { encoding: "utf8" });
+  const empty = spawnSync(process.execPath, [SCRIPT, "draft", project(), "--screen", "購物車首頁"], { encoding: "utf8" });
   assert.equal(empty.status, 0);
   assert.match(empty.stdout, /^no screen history yet: /);
 });
 
 test("entries are read in the order they were made: the yearly files first, and a log written newest first from its end", () => {
-  const root = project(["# Decision Log", "", "## Entries", "", "- 2026-12-08：（build）自選股首頁的標題改成「我的自選股」。", "- 2026-12-08：（build）自選股首頁的今日損益移到最上面。", "- 2026-12-04：（build）自選股首頁的股票名稱放大。", ""].join("\n"));
+  const root = project(["# Decision Log", "", "## Entries", "", "- 2026-12-08：（build）購物車首頁的標題改成「我的購物車」。", "- 2026-12-08：（build）購物車首頁的今日優惠移到最上面。", "- 2026-12-04：（build）購物車首頁的商品名稱放大。", ""].join("\n"));
   fs.mkdirSync(path.join(root, "product-design", "log"));
-  fs.writeFileSync(path.join(root, "product-design", "log", "2026.md"), "# 2026\n\n## Entries\n\n- 2026-12-04：（build）做好自選股首頁。\n");
+  fs.writeFileSync(path.join(root, "product-design", "log", "2026.md"), "# 2026\n\n## Entries\n\n- 2026-12-04：（build）做好購物車首頁。\n");
   assert.deepEqual(
     readEntries(path.join(root, "product-design")).map((entry) => [entry.date, entry.source, entry.text.replace(/^.*）/, "").slice(0, 8)]),
     [
-      ["2026-12-04", "log/2026.md", "做好自選股首頁。"],
-      ["2026-12-04", "DECISION_LOG.md", "自選股首頁的股票"],
-      ["2026-12-08", "DECISION_LOG.md", "自選股首頁的今日"],
-      ["2026-12-08", "DECISION_LOG.md", "自選股首頁的標題"],
+      ["2026-12-04", "log/2026.md", "做好購物車首頁。"],
+      ["2026-12-04", "DECISION_LOG.md", "購物車首頁的商品"],
+      ["2026-12-08", "DECISION_LOG.md", "購物車首頁的今日"],
+      ["2026-12-08", "DECISION_LOG.md", "購物車首頁的標題"],
     ],
   );
   // The steps of one day follow that order too.
-  drafted(root, { screen: "自選股首頁", log: true });
+  drafted(root, { screen: "購物車首頁", log: true });
   assert.deepEqual(readStory(root, "2026-12-10-story.json").steps.map((step) => step.date), ["2026-12-04", "2026-12-04", "2026-12-08", "2026-12-08"]);
 });
 
@@ -783,9 +783,9 @@ test("a project that keeps no screen history is not told to offer rebuilding", (
   const root = withHistory(project(OLDER));
   fs.appendFileSync(path.join(root, "product-design", "DECISION_LOG.md"), "\nScreen history: declined\n");
   assert.equal(drafted(root).result.declined, true);
-  const said = run(["draft", root, "--screen", "自選股首頁", "--name", "again"]).out;
+  const said = run(["draft", root, "--screen", "購物車首頁", "--name", "again"]).out;
   assert.match(said, /^pictures start on 2026-12-04: the 1 step before it is told from the log, and the reply offers no rebuilding, because this project keeps no screen history \(story\.md › Without Snapshots\)$/m);
-  const none = run(["draft", root, "--screen", "新增股票面板"]);
+  const none = run(["draft", root, "--screen", "新增商品面板"]);
   assert.equal(none.code, 0);
   assert.match(none.out, /Nothing was written: this project keeps no screen history, so rebuilding is not offered; ask whether to tell it from the log alone \(story\.md › Without Snapshots\)/);
   assert.equal(drafted(withHistory(project(OLDER))).result.declined, false);
@@ -801,9 +801,9 @@ test("draft takes the project's look into the story file, and build dresses the 
   const { result, file } = drafted(root);
   assert.deepEqual(result.style, { background: "#f6f4ef", text: "#3b3340", accent: "#f2c14e", font: '"Helvetica Neue", sans-serif', source: "src/app.css" });
   assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).style.background, "#f6f4ef");
-  assert.match(run(["draft", root, "--screen", "自選股首頁", "--name", "again"]).out, /\nstyle: background #f6f4ef \(src\/app\.css:1\), .*check it against a kept picture of the product \(story\.md › The Project's Look\)\nnext:/);
+  assert.match(run(["draft", root, "--screen", "購物車首頁", "--name", "again"]).out, /\nstyle: background #f6f4ef \(src\/app\.css:1\), .*check it against a kept picture of the product \(story\.md › The Project's Look\)\nnext:/);
   const story = JSON.parse(fs.readFileSync(file, "utf8"));
-  story.steps[1].why = "退休族分不清紅色是漲還是跌。";
+  story.steps[1].why = "年長顧客分不清紅色是特價還是缺貨。";
   fs.writeFileSync(file, JSON.stringify(story));
   const built = build(root, file);
   const html = fs.readFileSync(path.join(root, built.file), "utf8");

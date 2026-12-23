@@ -29,7 +29,7 @@ How to fill:
 - In each of the two font stacks, put the intended faces first (a Latin or figure face when there is one, then the Chinese face) and the fallbacks for each platform after them; always name the Chinese fallbacks, because the generic family at the end does not choose them. Each candidate's 字型 row names the intended faces with the reason, each name spelled as in the stack and inside <span data-face> (one face for both roles), <span data-face="brand">, or <span data-face="plain">; system-ui and other generic families are named in words, not marked. The 這台電腦顯示 row under it is written by the page when it is opened: it says whether this computer has each marked face and which face stands in when it does not, so leave its text as it is. When a candidate is about a kind of typeface and that row reports a stand-in of another kind, fix the stack before showing the page.
 - Do not use the M3 baseline primary color or the M3 default typeface unless the direction records evidence or the PM's choice (see references/md3-token-method.md).
 - Long names: the list and grouped examples truncate them with an ellipsis; the large-type example wraps them, so enlarged text is never cut off.
-- The three examples below show one stock watchlist of twelve stocks three ways: list-led with a trend per row, grouped with a floating add button, and summary-led with today's trend. Replace all of them, values, markup, and icons.
+- The three examples below show one list of twelve regularly bought products three ways: list-led with a trend per row, grouped with a floating add button, and summary-led with the price trend. Replace all of them, values, markup, and icons.
 - After the PM chooses, fill the dated line marked "chosen" in the page header and remove the comment marks around it (references/design-direction.md › Let the PM choose, step 5). For a mix, first add one more <section class="candidate"> before the others, named 選定的組合, and show it to the PM. Then save the chosen demo's screenshots as the reference screen (references/design-direction.md › The Reference Screen).
 -->
 <style>
@@ -707,7 +707,7 @@ How to fill:
     font-weight: 600;
   }
 
-  /* Composition: summary-led. One figure, one plain sentence, and today's trend first. */
+  /* Composition: summary-led. One figure, one plain sentence, and the price trend first. */
   .demo-statement {
     display: flex;
     flex-direction: column;
@@ -930,11 +930,11 @@ How to fill:
     <h1>選一個設計方向</h1>
     <p>主要使用者：＜一句話描述，來自 PRODUCT_BRIEF.md＞。核心任務：＜最重要的任務＞。</p>
     <p>每個方向放的是同一份內容、同一個主要操作，但誰當主角、怎麼分組、數字怎麼呈現各不相同。</p>
-    <p>按一下每個示範畫面裡的「新增股票」，看這個方向的畫面怎麼動；按「取消」收起來。</p>
+    <p>按一下每個示範畫面裡的「新增商品」，看這個方向的畫面怎麼動；按「取消」收起來。</p>
     <p class="to-principles">示範畫面下面有<a href="#principles">這個產品的設計原則（草稿）</a>：每個方向都照它做，選方向時請一起看。</p>
     <p class="color-toggle color-toggle--off"><a href="#no-color">去掉顏色看</a>：還分得出每個方向，代表差別不只在配色。</p>
     <p class="color-toggle color-toggle--on">現在是去掉顏色的樣子，每個方向應該還分得出來。<a href="#">恢復顏色</a></p>
-    <p class="notice">畫面裡的股票、價格與損益是範例資料。選定的方向，之後做出來的畫面會和它的示範畫面一樣完整。</p>
+    <p class="notice">畫面裡的商品、價格與價差是範例資料。選定的方向，之後做出來的畫面會和它的示範畫面一樣完整。</p>
     <!-- chosen: <p class="chosen">＜YYYY-MM-DD＞ 選定：＜方向名稱；混搭時寫出每一部分取自哪個方向＞</p> -->
   </header>
 
@@ -943,9 +943,9 @@ How to fill:
     <section class="candidate candidate--a" aria-labelledby="candidate-a-name">
       <header class="candidate-head">
         <p class="label">方向 A<span class="stance stance--steady">穩健</span></p>
-        <h2 id="candidate-a-name">盤中速覽</h2>
-        <p class="concept">像看盤軟體的報價表：一屏排最多檔，盤中要比價的熟手眼睛只要直直往下掃。</p>
-        <p class="signature"><span>識別點</span>代號小字帶頭、成交價加粗的單行報價列，四欄數字等寬對齊成直線</p>
+        <h2 id="candidate-a-name">一眼比價</h2>
+        <p class="concept">像賣場的價目表：一屏排最多項，常回購的熟客比價時眼睛只要直直往下掃。</p>
+        <p class="signature"><span>識別點</span>規格小字帶頭、售價加粗的單行價目列，四欄數字等寬對齊成直線</p>
       </header>
 
       <div class="demo-frame">
@@ -959,15 +959,15 @@ How to fill:
           </div>
           <div class="demo-screen">
             <div class="demo-appbar">
-              <h3 class="demo-title">自選股</h3>
+              <h3 class="demo-title">常買清單</h3>
               <button class="demo-icon-button" type="button" aria-label="搜尋"><svg class="demo-icon" aria-hidden="true"><use href="#i-search"/></svg></button>
-              <button class="demo-text-button" type="button" data-demo-toggle aria-expanded="false" aria-controls="add-panel-a"><svg class="demo-icon" aria-hidden="true"><use href="#i-plus"/></svg>新增股票</button>
+              <button class="demo-text-button" type="button" data-demo-toggle aria-expanded="false" aria-controls="add-panel-a"><svg class="demo-icon" aria-hidden="true"><use href="#i-plus"/></svg>新增商品</button>
             </div>
             <div class="demo-add demo-add--inline" id="add-panel-a">
               <div class="demo-add-clip">
                 <div class="demo-add-body">
                   <div class="demo-field-row">
-                    <label class="demo-field"><svg class="demo-icon" aria-hidden="true"><use href="#i-search"/></svg><input class="demo-input" type="text" placeholder="輸入代號或名稱" aria-label="代號或名稱"></label>
+                    <label class="demo-field"><svg class="demo-icon" aria-hidden="true"><use href="#i-search"/></svg><input class="demo-input" type="text" placeholder="輸入商品名稱或規格" aria-label="商品名稱或規格"></label>
                     <button class="demo-text-button" type="button" data-demo-toggle>取消</button>
                   </div>
                   <ul class="demo-suggest" aria-label="最近搜尋（範例資料）">
@@ -979,32 +979,32 @@ How to fill:
             </div>
             <div class="demo-content">
               <p class="demo-inline-summary">
-                <span class="demo-supporting">今日損益（範例資料）· 13:24 更新</span>
+                <span class="demo-supporting">和上次比的價差（範例資料）· 13:24 更新</span>
                 <span class="demo-inline-total">+<span class="demo-unit">NT$</span>3,186</span>
               </p>
               <table class="demo-table">
                 <thead>
-                  <tr><th scope="col">代號 名稱</th><th scope="col">走勢</th><th scope="col">成交</th><th scope="col">漲跌</th><th scope="col">幅度</th></tr>
+                  <tr><th scope="col">規格 品名</th><th scope="col">價格走勢</th><th scope="col">售價</th><th scope="col">價差</th><th scope="col">幅度</th></tr>
                 </thead>
                 <tbody>
-                  <tr><th scope="row"><span class="demo-supporting">2330</span> 台積電</th><td><svg class="demo-spark demo-rise" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,7.2 10,6 15,6.8 20,4.6 25,5.2 30,3.8 35,3.1 40,2.6"/></svg></td><td class="demo-price">1,085.00</td><td class="demo-rise">▲ 15.00</td><td class="demo-rise">+1.40%</td></tr>
-                  <tr><th scope="row"><span class="demo-supporting">2317</span> 鴻海</th><td><svg class="demo-spark demo-fall" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,8.6 10,7.4 15,9.2 20,10.1 25,9.6 30,11.4 35,12 40,12.6"/></svg></td><td class="demo-price">203.50</td><td class="demo-fall">▼ 2.50</td><td class="demo-fall">−1.21%</td></tr>
-                  <tr><th scope="row"><span class="demo-supporting">0050</span> 元大台灣卓越50證券投資信託基金</th><td><svg class="demo-spark demo-rise" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,7.6 10,8.4 15,7.1 20,6.6 25,7.2 30,6.1 35,6.4 40,5.9"/></svg></td><td class="demo-price">186.35</td><td class="demo-rise">▲ 0.85</td><td class="demo-rise">+0.46%</td></tr>
-                  <tr><th scope="row"><span class="demo-supporting">2454</span> 聯發科</th><td><svg class="demo-spark demo-flat" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,7.1 10,6.4 15,7.6 20,8.8 25,9.3 30,8.4 35,7.7 40,8"/></svg></td><td class="demo-price">1,320.00</td><td class="demo-flat">0.00</td><td class="demo-flat">0.00%</td></tr>
-                  <tr><th scope="row"><span class="demo-supporting">2412</span> 中華電</th><td><svg class="demo-spark demo-rise" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,8.2 10,7.5 15,7.8 20,7.1 25,6.9 30,7.3 35,6.6 40,6.5"/></svg></td><td class="demo-price">128.50</td><td class="demo-rise">▲ 0.50</td><td class="demo-rise">+0.39%</td></tr>
-                  <tr><th scope="row"><span class="demo-supporting">2881</span> 富邦金</th><td><svg class="demo-spark demo-fall" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,7.4 10,8.1 15,8.9 20,8.6 25,9.7 30,10.3 35,9.9 40,10.6"/></svg></td><td class="demo-price">88.20</td><td class="demo-fall">▼ 0.60</td><td class="demo-fall">−0.68%</td></tr>
-                  <tr><th scope="row"><span class="demo-supporting">2308</span> 台達電</th><td><svg class="demo-spark demo-rise" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,6.9 10,7.3 15,5.8 20,4.9 25,5.4 30,3.9 35,2.8 40,2.2"/></svg></td><td class="demo-price">412.00</td><td class="demo-rise">▲ 6.50</td><td class="demo-rise">+1.60%</td></tr>
-                  <tr><th scope="row"><span class="demo-supporting">00878</span> 國泰永續高股息</th><td><svg class="demo-spark demo-fall" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,8.3 10,7.8 15,8.7 20,9.1 25,8.8 30,9.4 35,9.9 40,9.6"/></svg></td><td class="demo-price">22.48</td><td class="demo-fall">▼ 0.07</td><td class="demo-fall">−0.31%</td></tr>
-                  <tr><th scope="row"><span class="demo-supporting">2303</span> 聯電</th><td><svg class="demo-spark demo-rise" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,8.4 10,7.2 15,6.9 20,7.5 25,6.2 30,5.8 35,6.3 40,5.4"/></svg></td><td class="demo-price">47.85</td><td class="demo-rise">▲ 0.35</td><td class="demo-rise">+0.74%</td></tr>
-                  <tr><th scope="row"><span class="demo-supporting">3008</span> 大立光</th><td><svg class="demo-spark demo-fall" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,9.1 10,8.6 15,10.2 20,11.5 25,11 30,12.8 35,13.4 40,13.1"/></svg></td><td class="demo-price">2,215.00</td><td class="demo-fall">▼ 35.00</td><td class="demo-fall">−1.56%</td></tr>
-                  <tr><th scope="row"><span class="demo-supporting">1301</span> 台塑</th><td><svg class="demo-spark demo-fall" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,7.6 10,8.5 15,9.4 20,9 25,10.1 30,9.8 35,10.7 40,10.5"/></svg></td><td class="demo-price">36.10</td><td class="demo-fall">▼ 0.25</td><td class="demo-fall">−0.69%</td></tr>
-                  <tr><th scope="row"><span class="demo-supporting">00919</span> 群益台灣精選高息</th><td><svg class="demo-spark demo-rise" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,8.3 10,7.9 15,8.2 20,7.6 25,7.8 30,7.3 35,7.5 40,7.2"/></svg></td><td class="demo-price">23.06</td><td class="demo-rise">▲ 0.04</td><td class="demo-rise">+0.17%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">500g</span> 咖啡豆</th><td><svg class="demo-spark demo-rise" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,7.2 10,6 15,6.8 20,4.6 25,5.2 30,3.8 35,3.1 40,2.6"/></svg></td><td class="demo-price">1,085.00</td><td class="demo-rise">▲ 15.00</td><td class="demo-rise">+1.40%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">160g</span> 牙膏</th><td><svg class="demo-spark demo-fall" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,8.6 10,7.4 15,9.2 20,10.1 25,9.6 30,11.4 35,12 40,12.6"/></svg></td><td class="demo-price">203.50</td><td class="demo-fall">▼ 2.50</td><td class="demo-fall">−1.21%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">750ml</span> 單一莊園冷壓初榨特級橄欖油家庭號</th><td><svg class="demo-spark demo-rise" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,7.6 10,8.4 15,7.1 20,6.6 25,7.2 30,6.1 35,6.4 40,5.9"/></svg></td><td class="demo-price">186.35</td><td class="demo-rise">▲ 0.85</td><td class="demo-rise">+0.46%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">600ml</span> 保溫瓶</th><td><svg class="demo-spark demo-flat" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,7.1 10,6.4 15,7.6 20,8.8 25,9.3 30,8.4 35,7.7 40,8"/></svg></td><td class="demo-price">1,320.00</td><td class="demo-flat">0.00</td><td class="demo-flat">0.00%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">1L</span> 燕麥奶</th><td><svg class="demo-spark demo-rise" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,8.2 10,7.5 15,7.8 20,7.1 25,6.9 30,7.3 35,6.6 40,6.5"/></svg></td><td class="demo-price">128.50</td><td class="demo-rise">▲ 0.50</td><td class="demo-rise">+0.39%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">10 包</span> 衛生紙</th><td><svg class="demo-spark demo-fall" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,7.4 10,8.1 15,8.9 20,8.6 25,9.7 30,10.3 35,9.9 40,10.6"/></svg></td><td class="demo-price">88.20</td><td class="demo-fall">▼ 0.60</td><td class="demo-fall">−0.68%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">3kg</span> 洗衣精</th><td><svg class="demo-spark demo-rise" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,6.9 10,7.3 15,5.8 20,4.9 25,5.4 30,3.9 35,2.8 40,2.2"/></svg></td><td class="demo-price">412.00</td><td class="demo-rise">▲ 6.50</td><td class="demo-rise">+1.60%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">35g</span> 綜合堅果隨手包</th><td><svg class="demo-spark demo-fall" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,8.3 10,7.8 15,8.7 20,9.1 25,8.8 30,9.4 35,9.9 40,9.6"/></svg></td><td class="demo-price">22.48</td><td class="demo-fall">▼ 0.07</td><td class="demo-fall">−0.31%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">100g</span> 肥皂</th><td><svg class="demo-spark demo-rise" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,8.4 10,7.2 15,6.9 20,7.5 25,6.2 30,5.8 35,6.3 40,5.4"/></svg></td><td class="demo-price">47.85</td><td class="demo-rise">▲ 0.35</td><td class="demo-rise">+0.74%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">2L</span> 濾水壺</th><td><svg class="demo-spark demo-fall" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,9.1 10,8.6 15,10.2 20,11.5 25,11 30,12.8 35,13.4 40,13.1"/></svg></td><td class="demo-price">2,215.00</td><td class="demo-fall">▼ 35.00</td><td class="demo-fall">−1.56%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">3 入</span> 菜瓜布</th><td><svg class="demo-spark demo-fall" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,7.6 10,8.5 15,9.4 20,9 25,10.1 30,9.8 35,10.7 40,10.5"/></svg></td><td class="demo-price">36.10</td><td class="demo-fall">▼ 0.25</td><td class="demo-fall">−0.69%</td></tr>
+                  <tr><th scope="row"><span class="demo-supporting">100g</span> 舒肥雞胸肉即食包</th><td><svg class="demo-spark demo-rise" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="8" x2="40" y2="8"/><polyline points="0,8 5,8.3 10,7.9 15,8.2 20,7.6 25,7.8 30,7.3 35,7.5 40,7.2"/></svg></td><td class="demo-price">23.06</td><td class="demo-rise">▲ 0.04</td><td class="demo-rise">+0.17%</td></tr>
                 </tbody>
               </table>
             </div>
             <ul class="demo-nav" aria-label="主要分頁">
               <li class="demo-tab" aria-current="page"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-star"/></svg></span>自選</li>
-              <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-chart"/></svg></span>行情</li>
+              <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-chart"/></svg></span>優惠</li>
               <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-news"/></svg></span>新聞</li>
               <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-user"/></svg></span>我的</li>
             </ul>
@@ -1018,12 +1018,12 @@ How to fill:
       <div class="facts">
         <h3>構圖與密度</h3>
         <dl>
-          <dt>構圖</dt><dd>清單為主：總損益只佔一行，每列帶當日走勢小圖，清單就是畫面</dd>
+          <dt>構圖</dt><dd>清單為主：總價差只佔一行，每列帶近期價格小圖，清單就是畫面</dd>
           <dt>密度等級</dt><dd>緊湊（M3 density −2）</dd>
           <dt>相關元素間距</dt><dd>4–8px（gap-stack-2xs～xs）</dd>
           <dt>區塊間距</dt><dd>16px（md）</dd>
           <dt>內文</dt><dd>body-medium 14/20</dd>
-          <dt>首屏可見</dt><dd>15 檔以上（手機 360 寬）</dd>
+          <dt>首屏可見</dt><dd>15 項以上（手機 360 寬）</dd>
           <dt>版面邊距</dt><dd>16px（compact 視窗）</dd>
         </dl>
       </div>
@@ -1079,7 +1079,7 @@ How to fill:
       <header class="candidate-head">
         <p class="label">方向 B<span class="stance stance--steady">穩健</span></p>
         <h2 id="candidate-b-name">日常理財</h2>
-        <p class="concept">像記帳本的分類頁：每天看一兩次的一般投資人，先看每一類今天賺賠，再看個股。</p>
+        <p class="concept">像記帳本的分類頁：每週補一次貨的家庭採買者，先看每一類貴了還是便宜了，再看單項。</p>
         <p class="signature"><span>識別點</span>依類別分組的色塊，每組標題右邊帶今日小計</p>
       </header>
 
@@ -1094,45 +1094,45 @@ How to fill:
           </div>
           <div class="demo-screen">
             <div class="demo-appbar">
-              <h3 class="demo-title">自選股</h3>
+              <h3 class="demo-title">常買清單</h3>
               <button class="demo-icon-button" type="button" aria-label="搜尋"><svg class="demo-icon" aria-hidden="true"><use href="#i-search"/></svg></button>
               <button class="demo-icon-button" type="button" aria-label="更多"><svg class="demo-icon" aria-hidden="true"><use href="#i-more"/></svg></button>
             </div>
             <div class="demo-content">
               <div class="demo-summary">
-                <p class="demo-supporting">今日損益（範例資料）</p>
+                <p class="demo-supporting">和上次比的價差（範例資料）</p>
                 <p class="demo-total"><span class="demo-lead-unit">+NT$</span>3,186</p>
-                <p class="demo-supporting">12 檔 · 13:24 更新</p>
+                <p class="demo-supporting">12 項 · 13:24 更新</p>
               </div>
               <div class="demo-groups">
                 <section class="demo-group">
-                  <h4 class="demo-group-head">個股 · 9 檔 <span class="demo-group-subtotal">+NT$2,950</span></h4>
+                  <h4 class="demo-group-head">日用與飲品 · 9 項 <span class="demo-group-subtotal">+NT$2,950</span></h4>
                   <ul class="demo-list">
-                    <li class="demo-row"><span class="demo-name">台積電</span><span class="demo-price">1,085.00</span><span class="demo-supporting">2330</span><span class="demo-change demo-rise">▲ 15.00（+1.40%）</span></li>
-                    <li class="demo-row"><span class="demo-name">鴻海</span><span class="demo-price">203.50</span><span class="demo-supporting">2317</span><span class="demo-change demo-fall">▼ 2.50（−1.21%）</span></li>
-                    <li class="demo-row"><span class="demo-name">聯發科</span><span class="demo-price">1,320.00</span><span class="demo-supporting">2454</span><span class="demo-change demo-flat">0.00（0.00%）</span></li>
-                    <li class="demo-row"><span class="demo-name">中華電</span><span class="demo-price">128.50</span><span class="demo-supporting">2412</span><span class="demo-change demo-rise">▲ 0.50（+0.39%）</span></li>
-                    <li class="demo-row"><span class="demo-name">富邦金</span><span class="demo-price">88.20</span><span class="demo-supporting">2881</span><span class="demo-change demo-fall">▼ 0.60（−0.68%）</span></li>
-                    <li class="demo-row"><span class="demo-name">台達電</span><span class="demo-price">412.00</span><span class="demo-supporting">2308</span><span class="demo-change demo-rise">▲ 6.50（+1.60%）</span></li>
-                    <li class="demo-row"><span class="demo-name">聯電</span><span class="demo-price">47.85</span><span class="demo-supporting">2303</span><span class="demo-change demo-rise">▲ 0.35（+0.74%）</span></li>
-                    <li class="demo-row"><span class="demo-name">大立光</span><span class="demo-price">2,215.00</span><span class="demo-supporting">3008</span><span class="demo-change demo-fall">▼ 35.00（−1.56%）</span></li>
-                    <li class="demo-row"><span class="demo-name">台塑</span><span class="demo-price">36.10</span><span class="demo-supporting">1301</span><span class="demo-change demo-fall">▼ 0.25（−0.69%）</span></li>
+                    <li class="demo-row"><span class="demo-name">咖啡豆</span><span class="demo-price">1,085.00</span><span class="demo-supporting">500g</span><span class="demo-change demo-rise">▲ 15.00（+1.40%）</span></li>
+                    <li class="demo-row"><span class="demo-name">牙膏</span><span class="demo-price">203.50</span><span class="demo-supporting">160g</span><span class="demo-change demo-fall">▼ 2.50（−1.21%）</span></li>
+                    <li class="demo-row"><span class="demo-name">保溫瓶</span><span class="demo-price">1,320.00</span><span class="demo-supporting">600ml</span><span class="demo-change demo-flat">0.00（0.00%）</span></li>
+                    <li class="demo-row"><span class="demo-name">燕麥奶</span><span class="demo-price">128.50</span><span class="demo-supporting">1L</span><span class="demo-change demo-rise">▲ 0.50（+0.39%）</span></li>
+                    <li class="demo-row"><span class="demo-name">衛生紙</span><span class="demo-price">88.20</span><span class="demo-supporting">10 包</span><span class="demo-change demo-fall">▼ 0.60（−0.68%）</span></li>
+                    <li class="demo-row"><span class="demo-name">洗衣精</span><span class="demo-price">412.00</span><span class="demo-supporting">3kg</span><span class="demo-change demo-rise">▲ 6.50（+1.60%）</span></li>
+                    <li class="demo-row"><span class="demo-name">肥皂</span><span class="demo-price">47.85</span><span class="demo-supporting">100g</span><span class="demo-change demo-rise">▲ 0.35（+0.74%）</span></li>
+                    <li class="demo-row"><span class="demo-name">濾水壺</span><span class="demo-price">2,215.00</span><span class="demo-supporting">2L</span><span class="demo-change demo-fall">▼ 35.00（−1.56%）</span></li>
+                    <li class="demo-row"><span class="demo-name">菜瓜布</span><span class="demo-price">36.10</span><span class="demo-supporting">3 入</span><span class="demo-change demo-fall">▼ 0.25（−0.69%）</span></li>
                   </ul>
                 </section>
                 <section class="demo-group">
-                  <h4 class="demo-group-head">ETF · 3 檔 <span class="demo-group-subtotal">+NT$236</span></h4>
+                  <h4 class="demo-group-head">食品 · 3 項 <span class="demo-group-subtotal">+NT$236</span></h4>
                   <ul class="demo-list">
-                    <li class="demo-row"><span class="demo-name">元大台灣卓越50證券投資信託基金</span><span class="demo-price">186.35</span><span class="demo-supporting">0050</span><span class="demo-change demo-rise">▲ 0.85（+0.46%）</span></li>
-                    <li class="demo-row"><span class="demo-name">國泰永續高股息</span><span class="demo-price">22.48</span><span class="demo-supporting">00878</span><span class="demo-change demo-fall">▼ 0.07（−0.31%）</span></li>
-                    <li class="demo-row"><span class="demo-name">群益台灣精選高息</span><span class="demo-price">23.06</span><span class="demo-supporting">00919</span><span class="demo-change demo-rise">▲ 0.04（+0.17%）</span></li>
+                    <li class="demo-row"><span class="demo-name">單一莊園冷壓初榨特級橄欖油家庭號</span><span class="demo-price">186.35</span><span class="demo-supporting">750ml</span><span class="demo-change demo-rise">▲ 0.85（+0.46%）</span></li>
+                    <li class="demo-row"><span class="demo-name">綜合堅果隨手包</span><span class="demo-price">22.48</span><span class="demo-supporting">35g</span><span class="demo-change demo-fall">▼ 0.07（−0.31%）</span></li>
+                    <li class="demo-row"><span class="demo-name">舒肥雞胸肉即食包</span><span class="demo-price">23.06</span><span class="demo-supporting">100g</span><span class="demo-change demo-rise">▲ 0.04（+0.17%）</span></li>
                   </ul>
                 </section>
               </div>
-              <button class="demo-fab" type="button" data-demo-toggle aria-expanded="false" aria-controls="add-panel-b"><svg class="demo-icon" aria-hidden="true"><use href="#i-plus"/></svg>新增股票</button>
+              <button class="demo-fab" type="button" data-demo-toggle aria-expanded="false" aria-controls="add-panel-b"><svg class="demo-icon" aria-hidden="true"><use href="#i-plus"/></svg>新增商品</button>
             </div>
             <ul class="demo-nav" aria-label="主要分頁">
               <li class="demo-tab" aria-current="page"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-star"/></svg></span>自選</li>
-              <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-chart"/></svg></span>行情</li>
+              <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-chart"/></svg></span>優惠</li>
               <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-news"/></svg></span>新聞</li>
               <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-user"/></svg></span>我的</li>
             </ul>
@@ -1141,10 +1141,10 @@ How to fill:
               <div class="demo-add-body">
                 <span class="demo-sheet-handle" aria-hidden="true"></span>
                 <div class="demo-sheet-head">
-                  <p class="demo-add-title">新增股票</p>
+                  <p class="demo-add-title">新增商品</p>
                   <button class="demo-text-button" type="button" data-demo-toggle>取消</button>
                 </div>
-                <label class="demo-field"><svg class="demo-icon" aria-hidden="true"><use href="#i-search"/></svg><input class="demo-input" type="text" placeholder="輸入代號或名稱" aria-label="代號或名稱"></label>
+                <label class="demo-field"><svg class="demo-icon" aria-hidden="true"><use href="#i-search"/></svg><input class="demo-input" type="text" placeholder="輸入商品名稱或規格" aria-label="商品名稱或規格"></label>
                 <ul class="demo-suggest" aria-label="最近搜尋（範例資料）">
                   <li class="demo-suggest-row"><span>長榮 <span class="demo-supporting">2603</span></span><button class="demo-text-button" type="button" data-demo-toggle>加入</button></li>
                   <li class="demo-suggest-row"><span>國泰金 <span class="demo-supporting">2882</span></span><button class="demo-text-button" type="button" data-demo-toggle>加入</button></li>
@@ -1160,12 +1160,12 @@ How to fill:
       <div class="facts">
         <h3>構圖與密度</h3>
         <dl>
-          <dt>構圖</dt><dd>依類別分組：總損益在上，每組一個色塊加小計</dd>
+          <dt>構圖</dt><dd>依類別分組：總價差在上，每組一個色塊加小計</dd>
           <dt>密度等級</dt><dd>標準（M3 density 0）</dd>
           <dt>相關元素間距</dt><dd>8–12px（gap-stack-xs～sm）</dd>
           <dt>區塊間距</dt><dd>24px（xl）</dd>
           <dt>內文</dt><dd>body-large 16/24</dd>
-          <dt>首屏可見</dt><dd>8–9 檔（手機 360 寬）</dd>
+          <dt>首屏可見</dt><dd>8–9 項（手機 360 寬）</dd>
           <dt>版面邊距</dt><dd>16px（compact 視窗）</dd>
         </dl>
       </div>
@@ -1183,7 +1183,7 @@ How to fill:
           <dt>主色來源</dt><dd>＜品牌規範或受眾理由＞</dd>
           <dt>字型</dt><dd>brand／plain：中文用 <span data-face>PingFang TC</span>（系統黑體），英文與數字用各平台的系統字（iPhone 和 Mac 是 SF Pro），數字等寬。＜理由：品牌證據、平台或受眾＞</dd>
           <dt>這台電腦顯示</dt><dd data-typeface-shown>（頁面沒有辦法判斷這台電腦顯示的字體）</dd>
-          <dt>字的性格</dt><dd>總損益 32px，是內文 16px 的 2 倍</dd>
+          <dt>字的性格</dt><dd>總價差 32px，是內文 16px 的 2 倍</dd>
           <dt>形狀的性格</dt><dd>圓潤：按鈕 corner-full、分組 corner-medium、畫面 corner-large</dd>
           <dt>圖示</dt><dd>線條圖示 24px、線寬 2、圓角端點；底部導覽目前的分頁有膠囊形底色</dd>
         </dl>
@@ -1220,8 +1220,8 @@ How to fill:
     <section class="candidate candidate--c" aria-labelledby="candidate-c-name">
       <header class="candidate-head">
         <p class="label">方向 C<span class="stance stance--bold">大膽</span></p>
-        <h2 id="candidate-c-name">安心存股</h2>
-        <p class="concept">像存摺最新的那一行：每週看一次的退休投資人，打開先看到今天的結果，細節慢慢看。</p>
+        <h2 id="candidate-c-name">安心回購</h2>
+        <p class="concept">像收據最下面的那一行：每週買一次的年長顧客，打開先看到這次貴了還是便宜了，細節慢慢看。</p>
         <p class="signature"><span>識別點</span>一個明體大數字，配一句白話結論</p>
       </header>
 
@@ -1236,15 +1236,15 @@ How to fill:
           </div>
           <div class="demo-screen">
             <div class="demo-appbar">
-              <h3 class="demo-title">自選股</h3>
+              <h3 class="demo-title">常買清單</h3>
               <button class="demo-icon-button" type="button" aria-label="搜尋"><svg class="demo-icon" aria-hidden="true"><use href="#i-search"/></svg></button>
             </div>
             <div class="demo-content">
               <div class="demo-statement">
-                <p class="demo-supporting">今日損益（範例資料）· 13:24 更新</p>
+                <p class="demo-supporting">和上次比的價差（範例資料）· 13:24 更新</p>
                 <p class="demo-lead"><span class="demo-lead-unit">+NT$</span>3,186</p>
-                <p class="demo-sentence">12 檔裡 6 檔漲、5 檔跌、1 檔持平。</p>
-                <svg class="demo-trend" viewBox="0 0 320 80" role="img" aria-label="今日損益走勢：開盤後小跌，之後一路往上">
+                <p class="demo-sentence">12 項裡 6 項變貴、5 項變便宜、1 項沒變。</p>
+                <svg class="demo-trend" viewBox="0 0 320 80" role="img" aria-label="總價走勢：先小降，之後一路往上">
                   <polygon class="demo-trend-area" points="0,56 19.5,60 39,52 58.5,47 78,50 97.5,41 117,44 136.5,36 156,33 175.5,38 195,29 214.5,26 234,30 253.5,22 273,19 292.5,17 312,14 312,80 0,80"/>
                   <line class="demo-trend-base" x1="0" y1="56" x2="320" y2="56"/>
                   <polyline class="demo-trend-line" points="0,56 19.5,60 39,52 58.5,47 78,50 97.5,41 117,44 136.5,36 156,33 175.5,38 195,29 214.5,26 234,30 253.5,22 273,19 292.5,17 312,14"/>
@@ -1253,27 +1253,27 @@ How to fill:
                 <p class="demo-trend-axis demo-supporting"><span>09:00</span><span>13:24</span></p>
               </div>
               <div class="demo-section-head">
-                <h4 class="demo-section-title">全部 12 檔</h4>
-                <button class="demo-text-button" type="button" data-demo-toggle aria-expanded="false" aria-controls="add-panel-c"><svg class="demo-icon" aria-hidden="true"><use href="#i-plus"/></svg>新增股票</button>
+                <h4 class="demo-section-title">全部 12 項</h4>
+                <button class="demo-text-button" type="button" data-demo-toggle aria-expanded="false" aria-controls="add-panel-c"><svg class="demo-icon" aria-hidden="true"><use href="#i-plus"/></svg>新增商品</button>
               </div>
               <ul class="demo-big-list">
-                <li class="demo-big-row"><span class="demo-big-name">台積電</span><span class="demo-big-change demo-rise">▲ 1.40%</span><span class="demo-supporting">2330 · 成交 1,085.00</span><span class="demo-supporting">+15.00</span></li>
-                <li class="demo-big-row"><span class="demo-big-name">鴻海</span><span class="demo-big-change demo-fall">▼ 1.21%</span><span class="demo-supporting">2317 · 成交 203.50</span><span class="demo-supporting">−2.50</span></li>
-                <li class="demo-big-row"><span class="demo-big-name">元大台灣卓越50證券投資信託基金</span><span class="demo-big-change demo-rise">▲ 0.46%</span><span class="demo-supporting">0050 · 成交 186.35</span><span class="demo-supporting">+0.85</span></li>
-                <li class="demo-big-row"><span class="demo-big-name">聯發科</span><span class="demo-big-change demo-flat">0.00%</span><span class="demo-supporting">2454 · 成交 1,320.00</span><span class="demo-supporting">0.00</span></li>
-                <li class="demo-big-row"><span class="demo-big-name">中華電</span><span class="demo-big-change demo-rise">▲ 0.39%</span><span class="demo-supporting">2412 · 成交 128.50</span><span class="demo-supporting">+0.50</span></li>
-                <li class="demo-big-row"><span class="demo-big-name">富邦金</span><span class="demo-big-change demo-fall">▼ 0.68%</span><span class="demo-supporting">2881 · 成交 88.20</span><span class="demo-supporting">−0.60</span></li>
-                <li class="demo-big-row"><span class="demo-big-name">台達電</span><span class="demo-big-change demo-rise">▲ 1.60%</span><span class="demo-supporting">2308 · 成交 412.00</span><span class="demo-supporting">+6.50</span></li>
-                <li class="demo-big-row"><span class="demo-big-name">國泰永續高股息</span><span class="demo-big-change demo-fall">▼ 0.31%</span><span class="demo-supporting">00878 · 成交 22.48</span><span class="demo-supporting">−0.07</span></li>
-                <li class="demo-big-row"><span class="demo-big-name">聯電</span><span class="demo-big-change demo-rise">▲ 0.74%</span><span class="demo-supporting">2303 · 成交 47.85</span><span class="demo-supporting">+0.35</span></li>
-                <li class="demo-big-row"><span class="demo-big-name">大立光</span><span class="demo-big-change demo-fall">▼ 1.56%</span><span class="demo-supporting">3008 · 成交 2,215.00</span><span class="demo-supporting">−35.00</span></li>
-                <li class="demo-big-row"><span class="demo-big-name">台塑</span><span class="demo-big-change demo-fall">▼ 0.69%</span><span class="demo-supporting">1301 · 成交 36.10</span><span class="demo-supporting">−0.25</span></li>
-                <li class="demo-big-row"><span class="demo-big-name">群益台灣精選高息</span><span class="demo-big-change demo-rise">▲ 0.17%</span><span class="demo-supporting">00919 · 成交 23.06</span><span class="demo-supporting">+0.04</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">咖啡豆</span><span class="demo-big-change demo-rise">▲ 1.40%</span><span class="demo-supporting">500g · 售價 1,085.00</span><span class="demo-supporting">+15.00</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">牙膏</span><span class="demo-big-change demo-fall">▼ 1.21%</span><span class="demo-supporting">160g · 售價 203.50</span><span class="demo-supporting">−2.50</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">單一莊園冷壓初榨特級橄欖油家庭號</span><span class="demo-big-change demo-rise">▲ 0.46%</span><span class="demo-supporting">750ml · 售價 186.35</span><span class="demo-supporting">+0.85</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">保溫瓶</span><span class="demo-big-change demo-flat">0.00%</span><span class="demo-supporting">600ml · 售價 1,320.00</span><span class="demo-supporting">0.00</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">燕麥奶</span><span class="demo-big-change demo-rise">▲ 0.39%</span><span class="demo-supporting">1L · 售價 128.50</span><span class="demo-supporting">+0.50</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">衛生紙</span><span class="demo-big-change demo-fall">▼ 0.68%</span><span class="demo-supporting">10 包 · 售價 88.20</span><span class="demo-supporting">−0.60</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">洗衣精</span><span class="demo-big-change demo-rise">▲ 1.60%</span><span class="demo-supporting">3kg · 售價 412.00</span><span class="demo-supporting">+6.50</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">綜合堅果隨手包</span><span class="demo-big-change demo-fall">▼ 0.31%</span><span class="demo-supporting">35g · 售價 22.48</span><span class="demo-supporting">−0.07</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">肥皂</span><span class="demo-big-change demo-rise">▲ 0.74%</span><span class="demo-supporting">100g · 售價 47.85</span><span class="demo-supporting">+0.35</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">濾水壺</span><span class="demo-big-change demo-fall">▼ 1.56%</span><span class="demo-supporting">2L · 售價 2,215.00</span><span class="demo-supporting">−35.00</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">菜瓜布</span><span class="demo-big-change demo-fall">▼ 0.69%</span><span class="demo-supporting">3 入 · 售價 36.10</span><span class="demo-supporting">−0.25</span></li>
+                <li class="demo-big-row"><span class="demo-big-name">舒肥雞胸肉即食包</span><span class="demo-big-change demo-rise">▲ 0.17%</span><span class="demo-supporting">100g · 售價 23.06</span><span class="demo-supporting">+0.04</span></li>
               </ul>
             </div>
             <ul class="demo-nav" aria-label="主要分頁">
               <li class="demo-tab" aria-current="page"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-star"/></svg></span>自選</li>
-              <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-chart"/></svg></span>行情</li>
+              <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-chart"/></svg></span>優惠</li>
               <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-news"/></svg></span>新聞</li>
               <li class="demo-tab"><span class="demo-tab-indicator"><svg class="demo-icon" aria-hidden="true"><use href="#i-user"/></svg></span>我的</li>
             </ul>
@@ -1281,11 +1281,11 @@ How to fill:
             <div class="demo-add demo-add--step" id="add-panel-c">
               <div class="demo-add-body">
                 <div class="demo-appbar">
-                  <h3 class="demo-title">新增股票</h3>
+                  <h3 class="demo-title">新增商品</h3>
                   <button class="demo-text-button" type="button" data-demo-toggle>取消</button>
                 </div>
                 <div class="demo-step-body">
-                  <label class="demo-field"><svg class="demo-icon" aria-hidden="true"><use href="#i-search"/></svg><input class="demo-input" type="text" placeholder="輸入代號或名稱" aria-label="代號或名稱"></label>
+                  <label class="demo-field"><svg class="demo-icon" aria-hidden="true"><use href="#i-search"/></svg><input class="demo-input" type="text" placeholder="輸入商品名稱或規格" aria-label="商品名稱或規格"></label>
                   <p class="demo-supporting">最近搜尋（範例資料）</p>
                   <ul class="demo-suggest">
                     <li class="demo-suggest-row"><span>長榮 <span class="demo-supporting">2603</span></span><button class="demo-text-button" type="button" data-demo-toggle>加入</button></li>
@@ -1303,12 +1303,12 @@ How to fill:
       <div class="facts">
         <h3>構圖與密度</h3>
         <dl>
-          <dt>構圖</dt><dd>一個大數字帶頭：先回答今天賺賠，配一張今日走勢，再列每一檔</dd>
+          <dt>構圖</dt><dd>一個大數字帶頭：先回答這次貴了還是便宜了，配一張總價走勢，再列每一項</dd>
           <dt>密度等級</dt><dd>寬鬆（M3 density 0）</dd>
           <dt>相關元素間距</dt><dd>12px（gap-stack-sm）</dd>
           <dt>區塊間距</dt><dd>32px（2xl）</dd>
           <dt>內文</dt><dd>body-large-plus 18/30</dd>
-          <dt>首屏可見</dt><dd>大數字、走勢加 2 檔（手機 360 寬）</dd>
+          <dt>首屏可見</dt><dd>大數字、走勢加 2 項（手機 360 寬）</dd>
           <dt>版面邊距</dt><dd>16px（compact 視窗）</dd>
         </dl>
       </div>
@@ -1326,7 +1326,7 @@ How to fill:
           <dt>主色來源</dt><dd>＜品牌規範或受眾理由＞</dd>
           <dt>字型</dt><dd>brand：<span data-face="brand">Songti TC</span>（明體，標題與大數字）／plain：中文用 <span data-face="plain">PingFang TC</span>（系統黑體），英文與數字用各平台的系統字。＜理由：品牌證據、平台或受眾＞</dd>
           <dt>這台電腦顯示</dt><dd data-typeface-shown>（頁面沒有辦法判斷這台電腦顯示的字體）</dd>
-          <dt>字的性格</dt><dd>今日損益 44px，是內文 18px 的 2.4 倍，用明體</dd>
+          <dt>字的性格</dt><dd>總價差 44px，是內文 18px 的 2.4 倍，用明體</dd>
           <dt>形狀的性格</dt><dd>微圓：按鈕與摘要區 corner-small、畫面 corner-medium</dd>
           <dt>圖示</dt><dd>線條圖示 24px、線寬 1.5、圓角端點；導覽文字 14px，目前的分頁加粗</dd>
         </dl>

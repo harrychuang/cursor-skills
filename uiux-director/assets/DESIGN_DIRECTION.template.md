@@ -42,7 +42,7 @@ What makes a screen recognizably this product once the logo is gone. A feeling w
 
 | Item | Answer | Confirmation |
 | --- | --- | --- |
-| Design concept | <one sentence that names what the screen is like and what it puts first, e.g. 「一張不用戴眼鏡也看得懂的月結單：先回答這個月領了多少」; not a style name> | |
+| Design concept | <one sentence that names what the screen is like and what it puts first, e.g. 「一張不用戴眼鏡也看得懂的結帳單：先回答還差多少免運」; not a style name> | |
 
 ### Intended Feel
 

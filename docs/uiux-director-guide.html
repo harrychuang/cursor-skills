@@ -1022,6 +1022,7 @@
       <p data-i18n="route.36" class="msg me"><span class="who">PM</span>好</p>
     </div>
     <p data-i18n="route.37" class="note">一次回覆最多一個提議，同一個 skill 一次對話只提一次，改文案這類小修改不提。說「先不用」，這次就不再提；說「這個專案不用」，它會記下來，之後都不提。路線旁邊還有 Figma、Storybook 工具和對照設計稿的 skill，用得上時才會出現。</p>
+    <p data-i18n="route.38" class="note">團隊有自己的 skill，也能接進來：說「把 dataviz 接進 uiux-director」，它會先擬好登記內容給你看，你同意後才寫進 <code>product-design/SKILLS.md</code>，之後做到符合條件的那一步就會用它。</p>
   </div>
 </section>
 
@@ -1116,6 +1117,7 @@
       <div class="file"><code>direction-comparison.html</code><span data-i18n="files.9">設計方向比較頁</span></div>
       <div class="file"><code>decisions/</code><span data-i18n="files.10">決策頁：新做法的兩三種選擇和建議</span></div>
       <div class="file"><code>reviews/</code><span data-i18n="files.11">健檢報告（網頁版附截圖）和修正紀錄</span></div>
+      <div class="file" hidden><code>SKILLS.md</code><span data-i18n="files.21">這個專案自己導入的 skill，有登記才有</span></div>
       <div class="file" hidden><code>PERSONAS.md</code><span data-i18n="files.12">做 Persona 實際體驗時，經你確認的一到三個 persona</span></div>
       <div class="file" hidden><code>color-system.html</code><span data-i18n="files.13">色彩系統頁：色階、對比、色盲模擬、深色模式</span></div>
       <div class="file" hidden><code>references/</code><span data-i18n="files.14">你給的參考截圖</span></div>
@@ -1125,7 +1127,7 @@
       <div class="file" hidden><code>history/</code><span data-i18n="files.18">每次改到畫面留下的那一版截圖</span></div>
       <div class="file" hidden><code>log/</code><span data-i18n="files.19">比較早的決定，原文保留</span></div>
     </div>
-    <p class="show-all"><button class="more" type="button" id="show-all" aria-controls="file-list" aria-expanded="false">顯示全部 17 項 ›</button></p>
+    <p class="show-all"><button class="more" type="button" id="show-all" aria-controls="file-list" aria-expanded="false">顯示全部 18 項 ›</button></p>
     <p data-i18n="files.20" class="note">沒經過你確認的內容會標成 <code>unconfirmed</code>，列在待確認的問題裡，不會被當成定案。</p>
   </div>
 </section>
@@ -1189,7 +1191,7 @@
       <a data-i18n="foot.3" href="https://github.com/harrychuang/cursor-skills/blob/master/uiux-director/SKILL.md">給 AI 讀的 SKILL.md</a>
       <a data-i18n="foot.4" href="https://github.com/harrychuang/cursor-skills">全部 skills（GitHub）</a>
     </nav>
-    <p><span data-i18n="foot.5">最後更新</span> <span id="GUIDE_UPDATED">2026-12-16</span></p>
+    <p><span data-i18n="foot.5">最後更新</span> <span id="GUIDE_UPDATED">2026-12-23</span></p>
   </div>
 </footer>
 
@@ -1499,6 +1501,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "route.35": "<span class=\"who\">Design Director<\/span>The cart page is done. There are six screens now, but no written design system yet. Shall I use <b>design-system-extractor<\/b> to turn the current colours, type sizes and components into a design system that later screens and the AI will follow?",
 "route.36": "<span class=\"who\">PM<\/span>Yes",
 "route.37": "At most one offer per reply, each skill at most once per conversation, and none for small edits such as copy changes. Say “not now” and it drops it for this conversation; say “not for this project” and it writes that down and never offers it again. Beside the route there are skills for Figma, Storybook tools and comparing against designs; they come up only when needed.",
+"route.38": "Your team's own skills can join too. Say “connect dataviz to uiux-director” and it drafts the entry for you to check. Once you agree, it writes the entry to <code>product-design/SKILLS.md<\/code> and uses that skill at the steps that match.",
 "files.1": "Every decision,<br>written into <span class=\"nw\">product-design/<\/span>.",
 "files.2": "Next time, whether you use Claude Code, Cursor or Codex, the AI reads these files first and follows them, so you never explain things twice.",
 "files.3": "Who it is for, why, core tasks, success measures, what it will not do",
@@ -1519,6 +1522,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "files.18": "A screenshot of each version every time a screen changes",
 "files.19": "Older decisions, kept word for word",
 "files.20": "Anything you have not confirmed is marked <code>unconfirmed<\/code> and listed among the open questions; it is never treated as settled.",
+"files.21": "Skills this project has connected itself; present only when some are registered",
 "team.1": "One team,<br>each with their own calls.",
 "team.2": "It knows who is talking: you tell it, or it matches your git user name against the team list. How it talks, and what you can settle, follow your role.",
 "team.3": "Product (PM)",
@@ -1853,6 +1857,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "route.35": "<span class=\"who\">デザインディレクター<\/span>カートページができました。画面はもう 6 つありますが、書き起こしたデザインシステムはまだありません。<b>design-system-extractor<\/b> で今の色、文字サイズ、コンポーネントをデザインシステムに整理して、以降の画面と AI がそれに沿うようにしましょうか？",
 "route.36": "<span class=\"who\">PM<\/span>お願い",
 "route.37": "提案は 1 回の返答で最大ひとつ、同じ skill は 1 回の会話で 1 度だけ。文言の修正のような小さな変更では提案しません。「今はいい」と言えばその会話では言わず、「このプロジェクトでは使わない」と言えば記録して以後は提案しません。ルートの脇には Figma、Storybook のツール、デザインとの突き合わせ用の skill もあり、必要なときだけ出てきます。",
+"route.38": "チーム独自の skill も組み込めます。「dataviz を uiux-director につないで」と言うと、まず登録内容の案を見せます。同意すると <code>product-design/SKILLS.md<\/code> に書き込み、条件に合うステップでその skill を使います。",
 "files.1": "すべての決定は<br><span class=\"nw\">product-design/<\/span> に。",
 "files.2": "次に Claude Code、Cursor、Codex のどれを使っても、AI はまずこれらの文書を読んでそれに従うので、同じ説明を繰り返す必要はありません。",
 "files.3": "誰のためか、なぜ使うか、主要タスク、成功の指標、やらないこと",
@@ -1873,6 +1878,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "files.18": "画面が変わるたびに残す、その時点のスクリーンショット",
 "files.19": "以前の決定。原文のまま保存",
 "files.20": "あなたが確認していない内容は <code>unconfirmed<\/code> と記され、未確認の質問に並びます。確定事項としては扱われません。",
+"files.21": "このプロジェクトが独自に組み込んだ skill。登録があるときだけ作られます",
 "team.1": "ひとつのチーム、<br>それぞれが決める。",
 "team.2": "いま誰が話しているかを見分けます。あなたが名乗るか、git のユーザー名をチームの名簿と照らし合わせます。話し方と決められることは、役割によって変わります。",
 "team.3": "プロダクト（PM）",
@@ -1968,7 +1974,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "copy": "拷貝",
 "copied": "已拷貝",
 "selected": "已選取，請手動拷貝",
-"showAll": "顯示全部 17 項 ›",
+"showAll": "顯示全部 18 項 ›",
 "collapse": "收起",
 "title": "uiux-director 使用說明"
 },
@@ -1976,7 +1982,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "copy": "Copy",
 "copied": "Copied",
 "selected": "Selected — copy it manually",
-"showAll": "Show all 17 ›",
+"showAll": "Show all 18 ›",
 "collapse": "Show less",
 "title": "uiux-director guide"
 },
@@ -1984,7 +1990,7 @@ cp -R uiux-director anti-ai-style design-system-governance \
 "copy": "コピー",
 "copied": "コピーしました",
 "selected": "選択しました。手動でコピーしてください",
-"showAll": "すべて表示（17 件）›",
+"showAll": "すべて表示（18 件）›",
 "collapse": "閉じる",
 "title": "uiux-director ガイド"
 }

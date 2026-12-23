@@ -100,7 +100,7 @@ A convention or entry marked `confirmed (designer)` goes in no group: the line a
 > …
 >
 > **跟新方向衝突，建議換掉（3 條）**
-> 10. COL-2「漲跌只用文字顏色，不鋪底色」→ 改成「報價列的漲跌用淡色底，文字照舊用漲跌色」
+> 10. COL-2「特價只用文字顏色，不鋪底色」→ 改成「商品列的特價用淡色底，文字照舊用特價色」
 > …
 >
 > **要你決定（2 條）**
@@ -131,7 +131,7 @@ While a convention recorded before the redesign is neither kept nor replaced, it
 
 - **In `build`, `fix`, and `feature-change`,** when such a convention and a confirmed entry or principle of the new direction disagree about a choice, follow the new direction, and name the convention inside the sentence that describes the result, as a convention is named (project-memory.md › Deciding With Conventions):
 
-  > 報價列的漲跌改用淡色底（照新方向；改版前的 COL-2 還沒重看）。
+  > 商品列的特價改用淡色底（照新方向；改版前的 COL-2 還沒重看）。
 
 - **Leave the row as it is:** no retiring and no editing outside the pass, and no Open Question for it.
 - **Where the new direction says nothing,** the convention is followed as before.
@@ -164,16 +164,16 @@ The documents change on the day of a redesign; the people who use the product le
 > 舊的規則照這樣處理好了。接下來是已經在用的人（還沒上線的話，這段跳過就好）：
 >
 > **老使用者會碰到的改變**
-> 1. 下單：原本「首頁 → 個股 → 買進」2 步，改成「首頁 → 買進」1 步
-> 2. 漲跌：原本只有文字變色，改成淡色底（COL-2 換成 COL-7）
-> 3. 「自選股」從底部第二個分頁移到首頁頂端
+> 1. 再買一次：原本「首頁 → 商品 → 加入購物車」2 步，改成「首頁 → 加入購物車」1 步
+> 2. 特價：原本只有文字變色，改成淡色底（COL-2 換成 COL-7）
+> 3. 「常買清單」從底部第二個分頁移到首頁頂端
 > 4. 整體外觀：從淺色、寬鬆改成深色、資訊更密
 >
 > **怎麼上線？** 1. 一次全部換　2. 一個畫面一個畫面換（先換下單）　3. 先給一部分使用者（需要工程）　4. 新舊並存一段時間，可以切回舊版（需要工程）
 >
 > **上線前先量**「首次下單完成率」（成功指標第 1 列）：換版之後，舊版就量不到了。
 >
-> **臨時提示**：1 在個股頁原本「買進」的位置留一行「買進移到首頁了」；2 第一次看到淡色底時說明一行；3 在首頁頂端第一次出現時提示一行。下單一天會做好幾次，建議兩週後拿掉。
+> **臨時提示**：1 在商品頁原本「再買一次」的位置留一行「再買一次移到首頁了」；2 第一次看到淡色底時說明一行；3 在首頁頂端第一次出現時提示一行。再買一次每週都會用到，建議兩週後拿掉。
 
 - **Recording.** Nothing is written before the answer. After it, add `EXPERIENCE_MAP.md` › Transition from the template: the redesign date, the rollout, what to compare, Status `running`, and one row per listed line with its aid and the aid's end date (`none` for a line without an aid). Append one `DECISION_LOG.md` entry. What the PM did not answer about is written `unconfirmed`. A later redesign replaces the section; the earlier one stays in that redesign's archive.
 - **When the PM declines** (「先不用」), write no Transition, add one Open Question owned by the PM that says the transition for returning users is not planned, and say once:
@@ -189,7 +189,7 @@ An aid carries returning users across one change and then goes away. One that st
   | Change | Aid |
   | --- | --- |
   | An entry moved | At the old place, a short line that leads to the new one; or a one-line hint beside the new place |
-  | A name changed | The earlier name beside the new title (「自選股（原『我的清單』）」) |
+  | A name changed | The earlier name beside the new title (「常買清單（原『我的清單』）」) |
   | A meaning changed | One line the first time it shows, saying what it marks now |
   | Many changes on one screen | One short note on that screen that the user opens |
 
@@ -198,7 +198,7 @@ An aid carries returning users across one change and then goes away. One that st
 - **Built in `build`,** under its rules, when its screen is built under the new direction or when the PM asks. Its Transition row is its record; Screens And States does not repeat it. A part that needs stored state (not showing again once closed, a count of times shown), an old route that leads to the new screen, or search that finds the old name is listed for engineering confirmation and not built.
 - **Removing it.** When an aid's end date has passed and it is not removed, offer to remove it ([proactive-use.md](proactive-use.md) › Offers, row 9):
 
-  > 個股頁「買進移到首頁了」的提示 2 月 1 日就到期了，要不要現在拿掉？
+  > 商品頁「再買一次移到首頁了」的提示 2 月 1 日就到期了，要不要現在拿掉？
 
   After a yes, removing it is a `build` on its screen, and its Aid ends cell reads `removed <YYYY-MM-DD>`. When every aid is removed and no earlier version is still served, set Status to `ended <YYYY-MM-DD>` and append one log entry. The section stays until a later redesign archives it.
 

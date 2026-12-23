@@ -119,7 +119,7 @@ The Basis column says why the finding is a problem beyond one person's taste. Na
 
 | Basis | Example |
 | --- | --- |
-| Depth threshold | Core task: 3 steps, the threshold is 2 (Home → Settings → Add stock) |
+| Depth threshold | Core task: 3 steps, the threshold is 2 (Home → Me → Use coupon) |
 | Wayfinding check | Wayfinding check 4, next step from end states ([experience-review.md](experience-review.md)) |
 | Recorded direction | `DESIGN_DIRECTION.md` › Density Profile: compact, but this list uses 24px row padding |
 | Token check | 23 literal colors in screens; the Token Plan defines `--md-sys-color-*` roles |
@@ -128,7 +128,7 @@ The Basis column says why the finding is a problem beyond one person's taste. Na
 | Craft check | `V5 Alignment`: the price column is left-aligned and decimals do not line up ([visual-craft.md](visual-craft.md) › The Craft Checklist). Name the element that fails |
 | Motion check | `MO8 Reduced motion`: the add sheet still slides its full height with reduce-motion on ([motion-design.md](motion-design.md) › The Motion Checklist). Name the element or the change that fails |
 | PM reference or research | The convention, with the reference or source link from `PRODUCT_BRIEF.md` |
-| Persona walkthrough | Persona walkthrough: 小美, task 1 (add a stock), step 3: gave up on the settings screen ([persona-walkthrough.md](persona-walkthrough.md)) |
+| Persona walkthrough | Persona walkthrough: 小美, task 1 (use a coupon), step 3: gave up on the Me screen ([persona-walkthrough.md](persona-walkthrough.md)) |
 
 Visual and token findings keep their Source column, which names the same thing. A finding without any of these is a suggestion: say so in the Basis cell and rank it P2.
 

@@ -90,8 +90,16 @@ Examples of evidence-driven choices include React with Vite or Webpack, Vue 3 wi
 For a product-native install:
 
 1. Change to the approved app/package root and use its package manager.
-2. Let the official CLI inspect project dependencies first, for example `npm create storybook@latest`.
-3. If auto-detection fails or the target is intentionally custom, inspect the current CLI help and use its supported fallback, for example `npm create storybook@latest --type <supported-type>`.
+2. Run the bundled initializer. It runs the official Storybook CLI, which detects the framework and package manager from the project:
+
+   ```sh
+   node <skill-root>/scripts/init_storybook.mjs <app-root>
+   ```
+
+   - It installs the newest Storybook release. When a new major is out that the bundled tools were not tested on, it installs the newest release of the last tested major and says so; pass that on to the user.
+   - It asks the CLI for Autodocs only. The CLI's own defaults also add a browser test runner, change `vite.config`, and install Storybook's agent skills with rules in `AGENTS.md`. Add those only when the user wants them.
+   - Storybook 11's CLI writes `defineMain({...})` and `definePreview({...})` (CSF factories). Storybook then ignores the preview code that the Figma export addon, Prototype Inspector, and Code Layer contribute, so the initializer rewrites the new files as plain config objects and removes the CLI's sample stories. Write stories with `Meta` and `StoryObj`, not `preview.meta()`.
+3. If auto-detection fails or the target is intentionally custom, check `npx create-storybook@latest --help` and pass the supported value through, for example `--type <supported-type>` or `--builder <builder>`.
 4. Review the generated `.storybook/main.*` framework value, stories glob, preview imports, and scripts before proceeding.
 5. Record the command, selected renderer/builder, generated files, and any manual adjustments.
 
@@ -121,9 +129,9 @@ These are examples, not filename mandates. Existing repo conventions win. Expres
 | Capability | Compatibility rule | Required action |
 |---|---|---|
 | Core source trace, token integration, planning, docs sync, components, and stories | Renderer-neutral | Implement with the selected product framework and Storybook conventions. |
-| Bundled `storybook-template` | React + Vite + Storybook 10 only | Offer as an opt-in React target, shared token/docs workspace, or separately scoped React implementation; never use it as parity evidence for Vue/other product components. |
-| Bundled Figma export addon: core export | Storybook 10 with an unambiguous detected React, Vue 3, Angular, Svelte, or Web Components renderer | Run the installer and trust its `coreExport` state. If renderer signals conflict or are unknown, stop before mutation and use `--renderer` only after resolving the authoritative target. |
-| Bundled addon: full Review, Visual Comments, persistence, reports, source actions | Verified for React + Vite + Storybook 10 and Vue 3 + Vite + Storybook 10 from the same package/version | Allow the installer to generate full renderer-neutral wiring only for these matrix entries. Vue does not declare React or React DOM. |
+| Bundled `storybook-template` | React + Vite on the newest supported Storybook | Offer as an opt-in React target, shared token/docs workspace, or separately scoped React implementation; never use it as parity evidence for Vue/other product components. |
+| Bundled Figma export addon: core export | Storybook 10 or 11 with an unambiguous detected React, Vue 3, Angular, Svelte, or Web Components renderer | Run the installer and trust its `coreExport` state. If renderer signals conflict or are unknown, stop before mutation and use `--renderer` only after resolving the authoritative target. |
+| Bundled addon: full Review, Visual Comments, persistence, reports, source actions | Verified for React + Vite and Vue 3 + Vite on Storybook 10 and 11 from the same package/version | Allow the installer to generate full renderer-neutral wiring only for these matrix entries. Vue does not declare React or React DOM. |
 | Bundled addon: other builder/version combinations | Review capabilities are `unsupported` or `unverified` even when core export is supported | Generate core-only wiring for `supported`; omit unsupported review/server wiring. For `unverified`, require a dedicated validation pass or mark the addon blocked without blocking product-native Storybook work. |
 | Bundled Figma import plugin | Consumes the exporter's compatible JSON payload; it is not a renderer/exporter | Install/confirm only when a compatible payload path exists; record both exporter and manifest status. |
 | Prototype Inspector, `prototypeFlowLayout.ts`, and template Static Flow helpers | Bundled-template-only availability | Report unavailable in product-native workspaces unless equivalent tooling is separately installed and verified; do not imply the handoff is wired. |

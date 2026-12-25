@@ -45,7 +45,7 @@ function listFiles(root, current = root, found = []) {
 }
 
 function install(target, args) {
-  const result = spawnSync(process.execPath, [installer, target, ...args], {
+  const result = spawnSync(process.execPath, [installer, target, "--storybook", "bundled", ...args], {
     encoding: "utf8",
   });
   assert.equal(result.status, 0, result.stderr);

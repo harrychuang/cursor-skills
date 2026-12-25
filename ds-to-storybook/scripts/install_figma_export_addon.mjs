@@ -12,6 +12,7 @@ import {
   applyFigmaExportWiring,
   planFigmaExportWiring,
 } from "./lib/figma_export_wiring.mjs";
+import { verifiedStorybookMajors } from "./lib/storybook_version.mjs";
 
 const ADDON_NAME = "@harrychuang/storybook-addon-figma-export";
 const TGZ_PREFIX = "harrychuang-storybook-addon-figma-export-";
@@ -276,7 +277,8 @@ function assertInstallableEnvironment(environment) {
   if (environment.capabilities.coreExport !== "supported") {
     throw new Error(
       `Figma export is not verified for renderer=${environment.renderer}, ` +
-        `builder=${environment.builder}, Storybook major=${environment.storybookMajor ?? "unknown"}.`,
+        `builder=${environment.builder}, Storybook major=${environment.storybookMajor ?? "unknown"} ` +
+        `(verified majors: ${verifiedStorybookMajors.join(", ")}).`,
     );
   }
 
@@ -285,7 +287,7 @@ function assertInstallableEnvironment(environment) {
     Object.values(environment.capabilities).some((state) => state !== "supported")
   ) {
     throw new Error(
-      "The explicit Vue renderer requires Vue 3 + Vite + Storybook 10 for complete " +
+      "The explicit Vue renderer requires Vue 3 + Vite + Storybook 10 or 11 for complete " +
         "Export, Review, Visual Comments, and persistence support.",
     );
   }

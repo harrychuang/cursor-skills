@@ -6,11 +6,15 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
+  rmSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { resolveNewestStorybook } from "./lib/storybook_version.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const skillRoot = resolve(scriptDir, "..");
@@ -35,8 +39,9 @@ const excludedRootFiles = new Set(["AGENTS.md", "CLAUDE.md"]);
 function printUsage() {
   console.error(
     [
-      "Usage: node <skill-root>/scripts/install_storybook_template.mjs <target-root> --name <project-name> --prefix <token-prefix> [--package-name <name>] [--figma-url <url>] [--keep-example] [--copy-only] [--dry-run] [--force]",
+      "Usage: node <skill-root>/scripts/install_storybook_template.mjs <target-root> --name <project-name> --prefix <token-prefix> [--package-name <name>] [--figma-url <url>] [--storybook <latest|bundled|x.y.z>] [--keep-example] [--copy-only] [--dry-run] [--force]",
       "Copies the bundled storybook-template into target-root, refuses file collisions by default, then runs scripts/init-storybook-template.mjs unless --copy-only is set.",
+      "--storybook defaults to latest: the newest Storybook release the bundled tools were tested on. bundled keeps the versions in the template.",
     ].join("\n"),
   );
 }
@@ -47,6 +52,7 @@ function parseArgs(argv) {
     dryRun: false,
     force: false,
     keepExample: false,
+    storybook: "latest",
   };
   const positionals = [];
 
@@ -77,7 +83,8 @@ function parseArgs(argv) {
       arg === "--name" ||
       arg === "--prefix" ||
       arg === "--package-name" ||
-      arg === "--figma-url"
+      arg === "--figma-url" ||
+      arg === "--storybook"
     ) {
       const value = argv[index + 1];
       if (!value || value.startsWith("--")) {
@@ -100,6 +107,10 @@ function parseArgs(argv) {
 
   if (positionals.length !== 1) {
     throw new Error("Expected exactly one target root.");
+  }
+
+  if (!/^(?:latest|bundled|\d+\.\d+\.\d+)$/.test(parsed.storybook)) {
+    throw new Error("--storybook must be latest, bundled, or an exact version such as 11.1.0.");
   }
 
   parsed.targetRoot = resolve(positionals[0]);
@@ -267,11 +278,56 @@ function runInitializer(options) {
   }
 }
 
+// The template pins the Storybook release it was last tested with. A new project should start
+// on the newest one, so the pins and the lockfile that belongs to them are replaced here.
+function applyStorybookVersion({ copyOnly, dryRun, storybook, targetRoot }) {
+  if (copyOnly || dryRun || storybook === "bundled") {
+    return;
+  }
+
+  const packageJsonPath = join(targetRoot, "package.json");
+  const packageJson = JSON.parse(readFileSync(packageJsonPath, "utf8"));
+  const bundled = packageJson.devDependencies.storybook;
+  let version = storybook;
+
+  if (storybook === "latest") {
+    const newest = resolveNewestStorybook();
+    if (!newest.version) {
+      console.log(
+        `Could not reach npm to look up the newest Storybook. Kept the bundled ${bundled}; upgrade later with npx storybook@latest upgrade.`,
+      );
+      return;
+    }
+    if (newest.latest !== newest.version) {
+      console.log(
+        `Storybook ${newest.latest} is out, but the bundled tools were not tested on it yet. Using ${newest.version}.`,
+      );
+    }
+    version = newest.version;
+  }
+
+  if (version === bundled) {
+    console.log(`Storybook ${version} (the bundled version is the newest).`);
+    return;
+  }
+
+  // Storybook releases its packages together; everything pinned to the same version moves with it.
+  for (const [name, spec] of Object.entries(packageJson.devDependencies)) {
+    if (spec === bundled && /^(?:storybook$|@storybook\/)/.test(name)) {
+      packageJson.devDependencies[name] = version;
+    }
+  }
+  writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, 2)}\n`);
+  rmSync(join(targetRoot, "package-lock.json"), { force: true });
+  console.log(`Storybook ${version} (the template was bundled with ${bundled}). npm install writes a new lockfile.`);
+}
+
 try {
   const options = parseArgs(process.argv.slice(2));
   assertTemplateExists();
   copyTemplateFiles(options);
   runInitializer(options);
+  applyStorybookVersion(options);
 } catch (error) {
   printUsage();
   console.error(error instanceof Error ? error.message : String(error));

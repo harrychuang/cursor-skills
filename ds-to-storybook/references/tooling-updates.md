@@ -64,7 +64,7 @@ API watchlist when upgrading a product repo from a pre-0.2.0 addon (standard REA
 - The `FigmaCodeExporter` React component no longer exists; the overlay is internal plain DOM driven by the standard decorator.
 - `registerFigmaExportTool` is importable only from the `/manager` subpath, no longer re-exported from the package root.
 - The `.sbfx-story-scope` wrapper element is gone; exports scope to the `storybook-root` preview element, so preview-only chrome belongs outside it.
-- The preview and review entries import no React, React DOM, or Storybook icons. Vue 3 + Vite + Storybook 10 has the same verified Review, Visual Comments, persistence, report, and source-action workflow as React + Vite; other supported Storybook 10 renderers receive core export unless separately validated.
+- The preview and review entries import no React, React DOM, or Storybook icons. Vue 3 + Vite on Storybook 10 and 11 has the same verified Review, Visual Comments, persistence, report, and source-action workflow as React + Vite; other supported Storybook 10 renderers receive core export unless separately validated.
 
 If the overlay badge still shows the old version after an upgrade, clear the Storybook prebundle cache and restart: `rm -rf node_modules/.cache/storybook`.
 

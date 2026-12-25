@@ -341,7 +341,7 @@ Known limitations:
 - Snapshots are for finding your way around the flow, not for pixel review; zoom in until a frame is live to review the real route.
 - Opening the UI Flow from the Static Flow story (`figmaExport.flowStoryId`) makes no snapshots: frames that are not live show skeletons.
 - A story's `play` function runs every time the renderer or a live frame loads or remounts the story, so open the UI Flow from a story without a `play` function.
-- The renderer relies on Storybook 10.x's `FORCE_REMOUNT` event and `storyRenderPhaseChanged` messages (verified with Storybook 10.4.1); when a route switch does not render in time, it reloads its iframe instead.
+- The renderer relies on Storybook's `FORCE_REMOUNT` event and `storyRenderPhaseChanged` messages (verified with Storybook 10.4.1 and 11.1.0); when a route switch does not render in time, it reloads its iframe instead.
 
 figma-export addon: when the addon's export workspace is open (`globals=figmaExport:on`, as in the tab Open Static Flow opens), the UI Flow canvas keeps its full size and the dock floats above it (the canvas pans, so anything under the dock can be moved into view); the zoom and layout groups move to the left edge of the canvas (right of the journey list when it is shown) so the addon's comments toggle and dock never cover them, and while the dock is expanded the layout group wraps within the width the dock leaves (side dock) or sits above it (bottom dock, below 720 pixels). The minimap moves to the top-left corner below the zoom group, clear of the layout group, and the zoom menu opens left-aligned and scrolls when the height runs out.
 

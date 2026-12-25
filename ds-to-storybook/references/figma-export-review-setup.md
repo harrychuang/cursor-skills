@@ -29,7 +29,7 @@ The installer:
 - installs `file:.storybook/vendor/harrychuang-storybook-addon-figma-export-<version>.tgz`
 - installs `@storybook/icons@^1.0.0` only when the target package does not already declare `@storybook/icons`
 - generates `.storybook/figma-export.main.mjs` and `.storybook/figma-export.preview.mjs`, then safely wraps existing ESM default config exports without replacing their config objects
-- generates full Review/Visual Comments/Vite server wiring for React + Vite + Storybook 10 and Vue 3 + Vite + Storybook 10; other supported Storybook 10 combinations receive core export wiring only
+- generates full Review/Visual Comments/Vite server wiring for React + Vite and Vue 3 + Vite on Storybook 10 or 11; other supported combinations receive core export wiring only
 - upgrades in place when re-run with a newer bundled version, prunes superseded tarballs, and migrates the legacy `.storybook/vendor/figma-export-addon/` directory layout (kept as `figma-export-addon-legacy-backup` until deleted after verification)
 - reports bundled vs installed versions with `--check` (exit 0 up to date, 2 not installed, 3 update available or legacy layout)
 
@@ -42,9 +42,9 @@ files instead of overwriting them.
 
 | Environment | Core export | Review / Visual Comments / persistence |
 |---|---|---|
-| React + Vite + Storybook 10 | `supported` | `supported` |
-| Vue 3 + Vite + Storybook 10 | `supported` | `supported`; no React/React DOM product dependency |
-| React/Vue 3 with Webpack 5, Angular, Svelte, Web Components on Storybook 10 | `supported` when detection is exact/inferred | `unsupported`; installer generates core-only wiring |
+| React + Vite + Storybook 10 or 11 | `supported` | `supported` |
+| Vue 3 + Vite + Storybook 10 or 11 | `supported` | `supported`; no React/React DOM product dependency |
+| React/Vue 3 with Webpack 5, Angular, Svelte, Web Components on Storybook 10 or 11 | `supported` when detection is exact/inferred | `unsupported`; installer generates core-only wiring |
 | Unknown/conflicting renderer or unknown Storybook major | `unverified` | `unverified`; installer stops before mutation |
 | Storybook major other than 10 | `unverified` | `unsupported`; do not force installation |
 
@@ -188,7 +188,7 @@ Vite status plugin while the capability report says `unsupported`.
 Visual comments are additive to the existing review status, Figma source, and
 notes, but render in a separate top-right panel instead of inside Export review.
 The panel defaults to a Comment icon launcher and expands on demand. The complete
-workflow is verified in React + Vite and Vue 3 + Vite Story view on Storybook 10.
+workflow is verified in React + Vite and Vue 3 + Vite Story view on Storybook 10 and 11.
 
 From addon 0.11.0 the flow is: press **C** or choose **Add comment**, click the
 element, type in the composer that opens beside the pin, and press

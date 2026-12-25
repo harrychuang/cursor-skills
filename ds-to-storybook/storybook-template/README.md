@@ -2,7 +2,7 @@
 
 This repository is a reusable React + Vite + Storybook template for design-system verification, component catalog checks, token inheritance checks, and metadata-driven Prototype UI Flow review.
 
-Requirements: Node.js 22.18 or later (Storybook 10, and the check scripts import `.storybook/project.config.ts` directly), npm.
+Requirements: Node.js 22.18 or later (Storybook 11 needs 22.12, and the check scripts import `.storybook/project.config.ts` directly), npm.
 
 ## What Ships In The Template
 

@@ -1,6 +1,6 @@
 # @harrychuang/storybook-addon-figma-export
 
-Storybook 10 addon: export a rendered story into a Figma import payload (payload version 2). Core export works with React, Vue, Svelte, Angular, and Web Components because every preview decorator returns the renderer story result unchanged and the addon UI is plain DOM mounted outside the story root. React + Vite and Vue 3 + Vite have the full verified Export review, Visual Comments, meeting, evidence, persistence, report, and source-action workflow; other renderer/builder combinations retain core export unless the installer capability report says otherwise. The preview and review bundles import no React, React DOM, or Storybook icons. Exports are scoped to `#storybook-root` by default (falling back to `document.body` with a warning). When both tools are enabled, Figma export and Export review share one responsive workspace dock that reserves Story canvas space instead of covering the rendered UI (a host-declared pannable canvas keeps its full size, and the dock floats above it). Prefers a three-layer CSS token model (`ref`, `sys`, `comp`); projects without layered tokens still export with an empty variable set.
+Storybook 10 and 11 addon: export a rendered story into a Figma import payload (payload version 2). Core export works with React, Vue, Svelte, Angular, and Web Components because every preview decorator returns the renderer story result unchanged and the addon UI is plain DOM mounted outside the story root. React + Vite and Vue 3 + Vite have the full verified Export review, Visual Comments, meeting, evidence, persistence, report, and source-action workflow; other renderer/builder combinations retain core export unless the installer capability report says otherwise. The preview and review bundles import no React, React DOM, or Storybook icons. Exports are scoped to `#storybook-root` by default (falling back to `document.body` with a warning). When both tools are enabled, Figma export and Export review share one responsive workspace dock that reserves Story canvas space instead of covering the rendered UI (a host-declared pannable canvas keeps its full size, and the dock floats above it). Prefers a three-layer CSS token model (`ref`, `sys`, `comp`); projects without layered tokens still export with an empty variable set.
 
 ## Visual fidelity capture
 
@@ -87,7 +87,7 @@ renderer-neutral wiring. Use `--renderer` only to resolve conflicting static
 signals, `--json` for the capability report, or `--skip-configure` when the
 project already owns equivalent wiring.
 
-Requires `storybook@^10`. React and React DOM are optional peers used by the
+Requires `storybook@^10` or `storybook@^11`. React and React DOM are optional peers used by the
 Storybook manager/React projects; Vue product code does not need to declare
 either dependency.
 

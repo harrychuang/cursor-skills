@@ -4351,7 +4351,7 @@ void (async function importStorybookStory(payload) {
 
 // src/version.ts
 function getAddonVersion() {
-  return true ? "0.15.0" : "dev";
+  return true ? "0.15.1" : "dev";
 }
 
 // src/workspace.ts

@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { isVerifiedStorybookMajor } from "./storybook_version.mjs";
+
 export const supportedRenderers = [
   "react",
   "vue3",
@@ -231,7 +233,7 @@ function resolveCapabilities({
     return capabilitySet("unverified", "unverified");
   }
 
-  if (storybookMajor !== 10) {
+  if (!isVerifiedStorybookMajor(storybookMajor)) {
     return capabilitySet("unverified", "unsupported");
   }
 

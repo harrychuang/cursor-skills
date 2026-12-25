@@ -30,20 +30,21 @@ Long runs lose the later part of this file: some hosts keep only its beginning a
 
 ## First Actions
 
-When a component queue already exists, start with the Long-Running Implementation Protocol and come back to a step below only when its input changed.
+When a component queue already exists, do step 1, then continue with the Long-Running Implementation Protocol and come back to another step only when its input changed.
 
-1. Locate the design-system package root and the product repo root. They may be the same folder.
-2. Read `design-system/SESSION_STATE.md`, `DESIGN_EVIDENCE_MAP.md`, `TOKEN_ARCHITECTURE.md`, `COMPONENT_INVENTORY.md`, and `DESIGN_ELEMENTS.md`. Read `design-system/components/*.md` only for the selected scope.
-3. Resolve extractor sources: `node <skill-root>/scripts/trace_sources.mjs <design-system-package-root> --write`.
-4. Plan order and queue: `node <skill-root>/scripts/plan_component_batches.mjs <design-system-package-root> --write --queue`. When implementing more than one component, the queue must exist before reading every spec or editing code.
-5. Inspect the design sources of the selected scope: Figma nodes through Figma MCP, local UI or graphic images and crops, and referenced frontend folders or routes.
-6. Read `references/framework-adaptation.md`, inspect every plausible app/workspace root, and record the selected root, framework/meta-framework, renderer, builder, file conventions, and evidence. Then apply the Framework Decision Gate before scaffolding or dependency installation.
-7. If Storybook is absent or a new workspace is requested, read `references/storybook-template.md` and ask whether to initialize product-native Storybook unless that choice is already explicit.
-8. If the product already contains components, audit their docs: `node <skill-root>/scripts/check_component_docs.mjs <product-repo-root> --design-system-root <design-system-package-root>`. Add `--write` only when the user asked to backfill missing docs or when this pass creates new components.
-9. Record an implementation map before code changes, following `references/implementation-map.md`: `design-system/STORYBOOK_IMPLEMENTATION_MAP.md` when the package lives in the product repo, otherwise `docs/design-system/storybook-implementation.md`.
-10. If Storybook 10 is present, read `references/figma-tooling.md`, run the bundled Figma export installer, and confirm the import plugin only when a compatible exporter payload is available.
-11. Read `references/figma-export-readiness.md` before implementing components when the Figma export addon is installed or planned.
-12. If the product has explicit design-system governance instructions, follow them. Otherwise apply the gates in this skill.
+1. Check Node before running any other script: `sh <skill-root>/scripts/check_node.sh <product-repo-root>`. Unless it reports `ok`, read `references/node-setup.md` and get a suitable Node working first.
+2. Locate the design-system package root and the product repo root. They may be the same folder.
+3. Read `design-system/SESSION_STATE.md`, `DESIGN_EVIDENCE_MAP.md`, `TOKEN_ARCHITECTURE.md`, `COMPONENT_INVENTORY.md`, and `DESIGN_ELEMENTS.md`. Read `design-system/components/*.md` only for the selected scope.
+4. Resolve extractor sources: `node <skill-root>/scripts/trace_sources.mjs <design-system-package-root> --write`.
+5. Plan order and queue: `node <skill-root>/scripts/plan_component_batches.mjs <design-system-package-root> --write --queue`. When implementing more than one component, the queue must exist before reading every spec or editing code.
+6. Inspect the design sources of the selected scope: Figma nodes through Figma MCP, local UI or graphic images and crops, and referenced frontend folders or routes.
+7. Read `references/framework-adaptation.md`, inspect every plausible app/workspace root, and record the selected root, framework/meta-framework, renderer, builder, file conventions, and evidence. Then apply the Framework Decision Gate before scaffolding or dependency installation.
+8. If Storybook is absent or a new workspace is requested, read `references/storybook-template.md` and ask whether to initialize product-native Storybook unless that choice is already explicit. For product-native setup run `node <skill-root>/scripts/init_storybook.mjs <app-root>`: it installs the newest Storybook the bundled tools support. Never pin an older release from memory, and never upgrade a Storybook that is already there unless the user asks.
+9. If the product already contains components, audit their docs: `node <skill-root>/scripts/check_component_docs.mjs <product-repo-root> --design-system-root <design-system-package-root>`. Add `--write` only when the user asked to backfill missing docs or when this pass creates new components.
+10. Record an implementation map before code changes, following `references/implementation-map.md`: `design-system/STORYBOOK_IMPLEMENTATION_MAP.md` when the package lives in the product repo, otherwise `docs/design-system/storybook-implementation.md`.
+11. If Storybook 10 or 11 is present, read `references/figma-tooling.md`, run the bundled Figma export installer, and confirm the import plugin only when a compatible exporter payload is available.
+12. Read `references/figma-export-readiness.md` before implementing components when the Figma export addon is installed or planned.
+13. If the product has explicit design-system governance instructions, follow them. Otherwise apply the gates in this skill.
 
 ## Long-Running Implementation Protocol
 
@@ -115,7 +116,7 @@ The gate makes differences visible and adjudicated; it does not mandate blind Fi
 
 ### Figma Export Addon Gate
 
-Do not silently skip addon setup when React + Vite + Storybook 10 or Vue 3 + Vite + Storybook 10 is detected coherently. Install and configure the same package before component implementation unless the user opts out. For other Storybook 10 combinations, install core export only when the detector marks `coreExport=supported`; never wire unsupported review, comments, or persistence capabilities.
+Do not silently skip addon setup when React or Vue 3 with Vite is detected coherently on Storybook 10 or 11. Install and configure the same package before component implementation unless the user opts out. For other combinations on those versions, install core export only when the detector marks `coreExport=supported`; never wire unsupported review, comments, or persistence capabilities.
 
 Treat unknown or conflicting renderer signals as a pre-mutation blocker. Do not migrate a framework for the addon, patch the bundled addon with product values, or hand-edit an installed copy. Read `references/figma-tooling.md` before touching addon setup.
 
@@ -168,7 +169,7 @@ Collect or infer: the design-system package, the product repo, the implementatio
 Choose the smallest mode that satisfies the user request:
 
 - **Product-native Storybook:** create or update Storybook inside the selected app/package using that target's framework, builder, package manager, and source/story conventions.
-- **Template bootstrap:** after approval, create a separate React/Vite/Storybook 10 workspace; see `references/storybook-template.md`.
+- **Template bootstrap:** after approval, create a separate React/Vite workspace on the newest supported Storybook; see `references/storybook-template.md`.
 - **Foundations:** import or mirror tokens and add Storybook docs for color, typography, typographic composition, spacing, radius, elevation, and motion.
 - **Typographic component pass:** implement selected text-lockup specs as token-backed display components with stories.
 - **Component pass:** implement selected `extracted` or `planned` component specs as shared components with stories.
@@ -263,6 +264,8 @@ Before the closing report, run `audit_storybook_gates.mjs <design-system-package
 
 Scripts:
 
+- `scripts/check_node.sh`: reports whether Node is ready and prints the command to fix it; installs nothing.
+- `scripts/init_storybook.mjs`: adds the newest supported Storybook to an existing app.
 - `scripts/next_component.mjs`: prints the next component with the records needed to resume.
 - `scripts/audit_storybook_gates.mjs`: checks finished components against the gates that files can prove; `--component`, `--strict`, `--json`.
 - `scripts/trace_sources.mjs`: writes `STORYBOOK_SOURCE_TRACE.md`; prints a summary, or everything with `--full`.
@@ -270,12 +273,13 @@ Scripts:
 - `scripts/test_trace_and_plan_contract.mjs`: fills the extractor template by header name and checks trace, planner, and export-config parsing; run it after changing one of those scripts or the extractor template.
 - `scripts/check_component_docs.mjs`: audits component folders against docs, inventory, stories, and review status; `--write` drafts missing docs.
 - `scripts/install_agent_skill.mjs`: installs this skill for Claude Code, Codex, or Cursor.
-- `scripts/install_storybook_template.mjs`: copies the bundled Storybook template into a new target and initializes it.
+- `scripts/install_storybook_template.mjs`: copies the bundled Storybook template into a new target, initializes it, and moves it to the newest supported Storybook.
 - `scripts/install_figma_export_addon.mjs`, `scripts/generate_figma_export_config.mjs`, `scripts/validate_figma_export_payload.mjs`: install and wire the export addon, generate its project config, and validate copied export JSON.
 - `scripts/install_figma_import_plugin.mjs`: confirms the bundled importer or creates the committed repo copy with `--copy-to`.
 
 References, each read when its step begins:
 
+- `references/node-setup.md`: installing or switching Node.
 - `references/framework-adaptation.md`: app root, renderer, and builder decisions; capability matrix.
 - `references/storybook-template.md`: bootstrap question, template install, and template rules.
 - `references/component-queue.md`: dependency planning, batches, and the state coverage table.
@@ -294,6 +298,6 @@ Assets and related skills:
 
 - `assets/storybook-component-queue-template.md`: queue layout, also used by the planner.
 - `assets/figma-export-addon/` and `assets/figma-plugin-code-to-design/`: bundled export addon and Figma importer.
-- `storybook-template/`: optional React + Vite + Storybook 10 workspace.
+- `storybook-template/`: optional React + Vite + Storybook workspace.
 - `ui-pixel-alignment` documents and classifies drift and produces the parity report; `ui-visual-parity` applies visual fixes when the user wants drift repaired.
 - `design-system-extractor` comes before this skill, `storybook-product-prototype` after it, and `figma-storybook-sync` handles edits made in Figma.

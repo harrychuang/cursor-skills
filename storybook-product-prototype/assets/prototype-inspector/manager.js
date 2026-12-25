@@ -1,9 +1,11 @@
 import { DocumentIcon, ChevronDownIcon } from "@storybook/icons";
 import { createElement } from "react";
+// Storybook 11 removed WithTooltip and TooltipLinkList. These three exist in
+// both 10.1+ and 11, so one file serves every supported version.
 import {
+  ActionList,
+  PopoverProvider,
   ToggleButton,
-  TooltipLinkList,
-  WithTooltip,
 } from "storybook/internal/components";
 import {
   addons,
@@ -46,25 +48,37 @@ function PrototypeInspectorToolbar({ options }) {
     return null;
   }
 
-  return createElement(WithTooltip, {
-    closeOnOutsideClick: true,
-    hasChrome: true,
-    placement: "bottom",
-    tooltip: ({ onHide }) =>
-      createElement(TooltipLinkList, {
-        links: prototypeInspectorModes.map((mode) => ({
-          active: selectedMode === mode.id,
-          id: mode.id,
-          onClick: (event) => {
-            event.preventDefault();
-            updateGlobals({ [options.globalName]: mode.id });
-            onHide();
-          },
-          title: mode.label,
-        })),
-      }),
-    trigger: "click",
-    children: createElement(
+  return createElement(
+    PopoverProvider,
+    {
+      ariaLabel: options.toolTitle,
+      padding: 0,
+      placement: "bottom",
+      popover: ({ onHide }) =>
+        createElement(
+          ActionList,
+          null,
+          prototypeInspectorModes.map((mode) =>
+            createElement(
+              ActionList.Item,
+              { active: selectedMode === mode.id, key: mode.id },
+              createElement(
+                ActionList.Action,
+                {
+                  "aria-current": selectedMode === mode.id ? "true" : undefined,
+                  ariaLabel: false,
+                  onClick: () => {
+                    updateGlobals({ [options.globalName]: mode.id });
+                    onHide();
+                  },
+                },
+                createElement(ActionList.Text, null, mode.label),
+              ),
+            ),
+          ),
+        ),
+    },
+    createElement(
       ToggleButton,
       {
         ariaLabel: title,
@@ -79,7 +93,7 @@ function PrototypeInspectorToolbar({ options }) {
       createElement("span", null, selectedModeDefinition.label),
       createElement(ChevronDownIcon),
     ),
-  });
+  );
 }
 
 function registerPrototypeInspectorTool(options = {}) {

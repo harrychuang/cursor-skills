@@ -85,6 +85,54 @@ function runTableTests() {
       },
     },
     {
+      name: "React Vite Storybook 11 has full review",
+      packageJson: {
+        devDependencies: {
+          "@storybook/react-vite": "^11.1.0",
+          storybook: "^11.1.0",
+        },
+      },
+      expected: {
+        renderer: "react",
+        builder: "vite",
+        storybookMajor: 11,
+        confidence: "exact",
+        capability: "supported",
+      },
+    },
+    {
+      name: "Vue 3 Vite Storybook 11 has full review",
+      packageJson: {
+        devDependencies: {
+          "@storybook/vue3-vite": "^11.1.0",
+          storybook: "^11.1.0",
+        },
+      },
+      expected: {
+        renderer: "vue3",
+        builder: "vite",
+        storybookMajor: 11,
+        confidence: "exact",
+        capability: "supported",
+      },
+    },
+    {
+      name: "An untested major is not reported as supported",
+      packageJson: {
+        devDependencies: {
+          "@storybook/react-vite": "^99.0.0",
+          storybook: "^99.0.0",
+        },
+      },
+      expected: {
+        renderer: "react",
+        builder: "vite",
+        storybookMajor: 99,
+        confidence: "exact",
+        capability: "unsupported",
+      },
+    },
+    {
       name: "Unknown environment remains ambiguous",
       packageJson: {
         devDependencies: {

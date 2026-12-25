@@ -6,6 +6,7 @@ import type { PendingEntry } from "../shared/brief";
 import type { PairingEntry } from "../shared/pairing.mjs";
 import type { ChildrenPayload, Draft, DraftStatus, ElementTrace, IndexJson, MirrorInfo, ScopeId, StatusPayload, LayoutPayload } from "../shared/protocol";
 import type { SwapDone } from "./swap";
+import { IDLE_VARIANT, type VariantState } from "./variant-state";
 
 export type SessionInfo = {
   projectId: string | null;
@@ -197,6 +198,8 @@ export type ManagerState = {
   agent: AgentState;
   /** The last direct swap of a placed 3D object, for its note and undo. */
   lastSwap: SwapDone | null;
+  /** The selected component's variants, the choice being previewed, the last one written (since 1.17.0). */
+  variant: VariantState;
 };
 
 let state: ManagerState = {
@@ -229,6 +232,7 @@ let state: ManagerState = {
   localeTick: 0,
   agent: IDLE_AGENT,
   lastSwap: null,
+  variant: IDLE_VARIANT,
 };
 const listeners = new Set<() => void>();
 

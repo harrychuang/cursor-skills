@@ -8,6 +8,7 @@
 
 - 數值、顏色、字級這些設計決定：只把樣式裡 `var(--…)` 引用的 token **換成另一個已經存在、型別相同的 token**；寫死的數值（`0`、`70%`、`8px`、`#000`）可以**換成一個既有的 token**（1.4.0 起）。不新增 token、不寫入任意數值，也不能把寫死的數值改成另一個寫死的數值。
 - 排列方式（1.2.0 起）：flex 容器的方向、對齊、分布、換行可以從**固定的幾個選項**裡挑。這些值是 CSS 關鍵字，沒有 token 可綁，所以會直接寫進元件樣式表。`display` 本身、grid、拖曳調整大小不在範圍內。
+- 切換元件的變體（1.17.0 起，選用）：選取 React 元件後，可以像 Figma 的元件屬性一樣切換它的選項（例如 `variant`）和開關（例如 `loading`、`disabled`）。先在畫面上看結果，按「套用」才把那一個值寫進程式碼，可以還原。見下方〈切換元件的變體〉。
 - 請 AI 修改（1.3.0 起，選用）：用文字描述想要的修改，由你電腦上的 AI 命令列工具（預設 Claude Code）在專案的複本上完成。只接受「修改既有檔案、而且在允許範圍內」的結果，整筆匯入、可以還原；其他結果一律不進專案。見下方〈請 AI 修改〉。
 - 3D 物件（1.6.0 起）：story 裡用 three.js（React Three Fiber 或直接用 three）畫的場景，物件與它的部件也可以點選，但**只能檢視、不能修改**：尺寸、位置、網格數，以及每個材質對應的色盤 token 與畫面上實際的顏色。專案不必改任何一行程式。
 - 請 AI 修改 3D 物件（1.7.0 起，選用）：物件由 Blender 原始檔匯出、而且啟用了 AI 修改的專案，可以選一個物件或部件請 AI 改顏色。AI 只能改色盤裡既有顏色的色值，或讓某個部件改用另一個既有 token 的材質；Blender 在複本裡把修改套到受影響物件的 `.blend`，再跑專案自己的匯出，原始檔、模型與預覽圖整筆匯入、可以還原。見下方〈請 AI 修改〉的〈3D 物件〉。
@@ -24,6 +25,7 @@
 - 要**檢視 3D 物件**：專案的相依套件裡有 `three`。沒有 token 系統的 3D 專案會得到「只有場景」的綁定：整個工具唯讀，伺服器也沒有寫入的路徑。
 - 要**請 AI 修改 3D 物件**（1.7.0 起）：綁定有 `scene`（「只有場景」，或 1.11.0 起和 `tokens` 一起）、這台電腦裝了 Blender、每個物件有一個 `.blend` 原始檔，以及一支用 Blender 背景執行的匯出腳本（`-P <腳本> -- <物件名稱>`），它會從原始檔重新產生每個物件的 `.glb`。材質名稱要是「前綴 + token 名稱 + 後綴」的形式（例如 `clay-pink`），工具才能找到某個 token 的材質。匯出讀寫的檔都要在工作區裡。
 - 要**換物件**或**調整物件大小**（1.8.0、1.10.0 起）：綁定有 `scene.components`（「只有場景」，或 1.11.0 起和 `tokens` 一起）、專案自己裝了 `typescript`（工具用它解析程式碼，本身不帶解析器），而且 story 以物件清單裡的名稱字串放物件（`['sheep', 0.95]`、`{ name: 'bed', scale: 1.5 }`、`<Model name="sheep" scale={0.9} />`）。
+- 要**切換元件的變體**（1.17.0 起）：綁定有 `tokens`、React 19 以上、元件用 TypeScript 寫而且在 `components.roots` 裡，專案自己裝了 `typescript`（工具從元件的型別讀出有哪些選項）。React 較舊時，檢視器會說明不支援，其他功能照常。
 - 瀏覽器：Chromium 系（Chrome、Edge、Arc）。其他瀏覽器由啟動時的能力檢查決定：缺少必要功能（top-layer popover、adopted／constructable stylesheets、Web Crypto 等）時工具會停在「暫停」並說明缺哪一項，不會半套執行。Safari 與 Firefox 沒有驗證過。
 - 腳本需要 Node.js 20.19 以上（以 24 驗證）。
 
@@ -67,6 +69,7 @@ node scripts/install_code_layer.mjs --project-root <storybook 根目錄> --check
 | `scene.write` | 3D 專案（1.7.0 起）：找到每個物件的 `.blend` 與跑 Blender 的匯出腳本時才會提出，而且**不會放進綁定草稿**：只有你決定要讓 AI 修改 3D 物件、同意〈請 AI 修改〉的條件後，才和 `agent` 一起加入。要確認的是：匯出會重新產生的檔是否就是列出的那些（每個物件的 `.glb`、預覽圖，以及它會改寫的物件清單），以及匯出是否需要你自己裝的 Blender 外掛（需要的話要拿掉 `--factory-startup`）。 |
 
 | `scene.swap` | 3D 專案（1.8.0 起）：有 `scene.components`、專案能解析 `typescript`、`src`／`app`／`stories` 裡有程式碼時才會提出，同樣**不會放進綁定草稿**：你決定要用「換成…」、同意〈換成別的物件〉的條件後才加入。`files` 是會被搜尋與修改的程式碼範圍；`preview` 是每個物件的預覽圖；`size` 指出物件清單裡尺寸的哪兩個數字是正面的寬與高（只影響大小的建議值）。沒有提出時，推導會寫出原因。 |
+| `components.variants` | 1.17.0 起：有 token、React 19 以上、能解析 `typescript`，而且至少一個元件有「從幾個字串裡選一個」的屬性時才會提出，同樣**不會放進綁定草稿**：你同意〈切換元件的變體〉的條件後才加入。`files` 是會被修改的程式碼範圍。React 專案沒有提出時，推導會寫出原因。 |
 
 推導只會提出屬於這個 Storybook 的 token 檔（在它裡面、由它的 preview 載入，或它提供的那份的同名副本）；同一個上層資料夾裡其他專案的 token 檔不會被提出。
 
@@ -146,6 +149,7 @@ node scripts/install_code_layer.mjs --project-root <storybook 根目錄> --unins
 - 從 1.14.0 升級到 1.15.0：沒有新增的檔，綁定不用改。帶字面預設值的 `var()` 與別名（例如原型樣式表裡的 `--proto-*` 對照區塊）重新啟動 Storybook 後就能改；別名所在的樣式表要在 `components.roots` 裡才會被索引。原本引用「沒有索引的樣式表裡的別名」的列，以前可以在「這條宣告」把別名換成 token，現在改成唯讀並說明原因。
 - 從 1.15.0 升級到 1.16.0：沒有新增的檔，綁定不用改。Storybook 11 的專案不再出現「token 寫入只在 10 驗證過」的警告。同一個頁面裡，一個修改套用（或還原）之後再暫存同一個修改，現在會照常預覽，不用重新整理頁面。在 Chrome 159 上換成 `flex-start`／`flex-end` 的排列修改，回到那一頁再驗證時不會再被誤判成不一致（Chrome 159 把這兩個值讀成 `flow-start`／`flow-end`）。
 - 從 1.16.0 升級到 1.16.1：沒有新增的檔，綁定不用改。`background: var(--proto-action)`、`border: 1px solid var(--proto-border)` 這種簡寫裡的別名，宣告在 `<html>` 以外的元素（例如原型的根元素）時，以前認不出是顏色而整列唯讀，現在可以改。
+- 從 1.16.1 升級到 1.17.0：綁定不用改；沒加 `components.variants` 的專案行為不變，預覽頁也不會多任何程式。要切換元件的變體，重新跑推導比對，把它提出的 `components.variants` 加進綁定的 `components`，再重新啟動 Storybook。第一次選取元件時要讀專案的型別，之後會記住：60 個程式檔的專案約 1 秒，150 個元件檔的專案約 1.5 秒（各量三次的中位數，Apple Silicon），接著選其他元件約 0.06 秒。
 - 重新啟動後，檢視器最下面一行會顯示新的版本（1.9.0 起），例如「Code Layer 1.9.0」。Storybook 重新啟動時頁面通常會自己重新整理；如果頁面沒有重新整理，這一行會保留原本的版本，檢視器上方會提示重新整理。
 
 ### 從 0.1.0（驗證版）升級
@@ -324,6 +328,23 @@ Claude Code 或 Codex 自動更新版本之後，對話框會顯示「版本變�
 - **套用**：按「套用大小」就寫，不經瀏覽器外的確認，只換那一個數字，其他字元都不動。定位之後檔案被改過就拒絕；數字沒變、超出範圍時按鈕停用並說明原因。Storybook 以熱更新顯示新的大小，選取留在同一個物件，檢視器的縮放列換成新值；報告裡的「還原」逐位元組放回。
 - **改不了的情況**：位置沒有寫大小、或大小是三個軸各自的數字（`scale={[1, 2, 1]}`）時，這一段會說明不能在這裡改，請直接改程式碼（「複製物件參照」會寫出物件在哪個檔案、哪一行）。調大小沒有「交給 AI」的版本。
 
+## 切換元件的變體（1.17.0 起，選用）
+
+綁定加了 `components.variants` 時，選取 React 元件會多一段「變體」。它會**改專案的元件與 story 程式碼**（不只是 token 或樣式），所以加入前請先看清楚：
+
+- **列出什麼**：離選取位置最近、在 `components.roots` 裡的元件。它自己宣告的屬性中，「從幾個字串裡選一個」的是下拉選單，布林值是開關，再加上原生的 `disabled`。文字、數字、圖示、函式不列。元件的預設值會標示「（預設）」。
+- **先看再寫**：選了就顯示在畫面上，還沒有寫檔。按「取消」、選別的元件或離開 Code Layer，畫面都會恢復。套用前會寫出要改哪個檔案第幾行、前後內容，以及畫面上有幾個元件來自同一段程式碼：它們會一起變，其他用到這段程式碼的頁面也會。
+- **套用**：按下就寫，不經瀏覽器外的確認，只換那一個值，其他字元都不動。查看之後檔案被改過就拒絕。寫完會確認畫面真的顯示新的值；「還原」逐位元組放回，和 token 的套用排在同一個還原堆疊裡。
+- **在 story 裡**：元件由 story 的參數產生時，只改**目前這個 story** 的 `args`；`meta` 的 `args` 由其他 story 共用，不會動到。用 Controls 改過同一個參數時，要先重設 Controls。
+- **只能看的值**：由程式決定的（`disabled={quantity <= minQuantity}`）、可能來自展開的（`{...props}`），以及不在 `files` 範圍裡的，會列出來並說明原因。
+- 綁定的寫法（請用推導腳本提出、你確認過的值），改完重新啟動 Storybook：
+
+```json
+"components": { …, "variants": { "files": ["src/**/*.{ts,tsx}"] } }
+```
+
+以 Mini Shop 的商品選項視窗為例：選取「Add to cart」按鈕，把 `variant` 從 `text-only` 換成 `with-icons`，圖示立刻出現；按「套用」後，`ProductOptionsDialog.tsx` 只有那一個值不同。
+
 ## 安全
 
 - 寫入入口只接受本機、同源、帶有每次啟動隨機產生的 session 的請求；區網與其他網站呼叫不到。Storybook 重新啟動後，已經開著的頁面會自己換成新的 session，不必重新整理；只有在檢視器本身的程式更新過時，才會出現「請重新整理頁面」的提示。
@@ -345,6 +366,7 @@ Claude Code 或 Codex 自動更新版本之後，對話框會顯示「版本變�
 - 沒有驗證過：story 的 play function、loader、story 開啟的 dialog／portal、Safari、Firefox，以及 Storybook 11.0.5 以外的 11.x 小版本。
 - Chrome 159 起，沒有宣告的排列列（值來自沒有索引的規則或繼承）如果是 `flex-start`／`flex-end`，選項裡不會標出目前的值（瀏覽器回報的是 `flow-start`／`flow-end`）；選擇與寫入不受影響。
 - 同一個專案同時只能跑一個 Storybook。
+- 切換變體只支援 React 19 以上的 TypeScript 元件，一次改一個元件的一個屬性；Vue、Svelte 等其他框架不支援。樣式只用 class 區分、沒有變體屬性的元件，沒有東西可以切換。
 - 3D 物件只能透過「請 AI 修改」改顏色與部件的材質（1.7.0 起，需要 Blender 原始檔），用「換成…」換成清單裡的另一個物件（1.8.0 起），以及用「大小」改程式碼裡寫成一個數字的大小（1.10.0 起）；形狀、位置、方向、各軸不同的縮放、新增物件都不在範圍內。
 - 「換成…」只找得到以物件名稱字串放的物件；名稱由變數組出來、或放在這則 story 沒有用到的檔案裡時找不到，請改用「交給 AI…」。只支援 three.js（WebGL）；Babylon.js、PlayCanvas、`<model-viewer>` 與純 WebGPU 的場景選不到，會被當成一般的 canvas 元素。
 - 3D 的尺寸是幾何外框在世界座標中的大小，位置、旋轉、縮放則相對於上一層；粒子、天空、海面這類沒有名字的網格也可以選，但名稱只會是類型。
@@ -423,6 +445,9 @@ CODE_LAYER_SCENE_PROJECT=<複本> CODE_LAYER_SCENE_URL=http://localhost:<port> n
 # 選用：CODE_LAYER_COMBINED_ALIAS_ELEMENT、_ALIAS_OTHER、_ALIAS_CHAINED（1.15.0：經過別名的列、改寫別名與預設值、深色時經過別名寫主題區塊、別名的別名唯讀；其餘變數見腳本開頭）
 # 選用：CODE_LAYER_COMBINED_LITERAL、CODE_LAYER_COMBINED_FLEX（1.16.0：寫死的顏色換成 token、換排列關鍵字、新增一行排列宣告，樣式表是 CODE_LAYER_COMBINED_EDITS_FILE）；同一個頁面裡套用並還原後再暫存同一個修改（B21）、手動改檔後反向還原（B22）一律執行
 CODE_LAYER_COMBINED_PROJECT=<複本> CODE_LAYER_COMBINED_URL=http://localhost:<port> node test/run_combined_browser.mjs [--shots <資料夾>]
+
+# 切換元件的變體（1.17.0 起；請用 Mini Shop 範例的複本，綁定要有 components.variants：會真的寫入再還原；不需要 AI）
+CODE_LAYER_VARIANTS_PROJECT=<複本> CODE_LAYER_VARIANTS_URL=http://localhost:<port> node test/run_variants_browser.mjs [--shots <資料夾>]
 
 # build 產物不含 Code Layer（執行前先停掉 dev server）
 CODE_LAYER_TEST_PROJECT=<storybook 根目錄> node test/run_build_check.mjs

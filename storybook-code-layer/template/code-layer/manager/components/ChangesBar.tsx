@@ -64,7 +64,7 @@ export function ChangesBar({ index, applyEnabled, applyHint, onApply, applying, 
   const compare = useStore((s) => s.compare);
   const reporting = useStore((s) => s.applyState.phase !== "idle");
   const agentRun = useStore((s) => s.agent.run !== null);
-  const swapped = useStore((s) => s.lastSwap !== null);
+  const swapped = useStore((s) => s.lastSwap !== null || s.variant.last !== null);
   const prefix = index?.tokens.prefix ?? "";
   const pairing = pairingFor(drafts, index);
   const holdOn = () => setCompare(true);

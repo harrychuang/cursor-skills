@@ -375,6 +375,39 @@ export const Search = styled.input(({ theme }) => ({
   "&::placeholder": { color: theme.textMutedColor },
 }));
 
+/** A component prop: its name, then a list or a switch. */
+export const VariantRow = styled.div({ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 132px)", alignItems: "center", columnGap: 8, minHeight: 26, margin: "1px 4px", padding: "0 6px 0 8px" });
+
+export const Select = styled.select(({ theme }) => ({
+  width: "100%",
+  height: 22,
+  padding: "0 4px",
+  borderRadius: 6,
+  border: `1px solid ${theme.appBorderColor}`,
+  background: (theme as { input?: { background?: string } }).input?.background ?? theme.background.app,
+  color: theme.color.defaultText,
+  font: "inherit",
+  outline: "none",
+  "&:focus-visible": { borderColor: ACCENT, boxShadow: `0 0 0 1px ${ACCENT}` },
+  "&:disabled": { opacity: 0.5 },
+}));
+
+export const Switch = styled.button<{ on: boolean }>(({ theme, on }) => ({
+  appearance: "none",
+  justifySelf: "end",
+  width: 28,
+  height: 16,
+  padding: 2,
+  border: "none",
+  borderRadius: 8,
+  background: on ? ACCENT : subtle(theme, true),
+  boxShadow: on ? "none" : `inset 0 0 0 1px ${isLight(theme) ? "rgba(0,0,0,.3)" : "rgba(255,255,255,.35)"}`,
+  cursor: "pointer",
+  "& > span": { display: "block", width: 12, height: 12, borderRadius: 6, background: on ? "#fff" : theme.textMutedColor, transform: on ? "translateX(12px)" : "none", transition: "transform .12s" },
+  "&:focus-visible": { outline: `2px solid ${ACCENT}`, outlineOffset: 1 },
+  "&:disabled": { opacity: 0.5, cursor: "default" },
+}));
+
 export const Options = styled.div(({ theme }) => ({ flex: "1 1 auto", minHeight: 0, maxHeight: 236, overflowY: "auto", padding: "0 4px 6px", overscrollBehavior: "contain", ...scroll(theme) }));
 
 export const Option = styled.div<{ active: boolean; disabled: boolean }>(({ theme, active, disabled }) => ({

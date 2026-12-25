@@ -10,10 +10,12 @@ import {
   INSPECTOR_ID,
   TOOL_ID,
   type ChildrenPayload,
+  type ComponentPropsPayload,
   type LayoutPayload,
   type PreviewStatePayload,
   type SelectionPayload,
   type StatusPayload,
+  type VariantResultPayload,
 } from "./shared/protocol";
 import { onLocaleChange, setViewerLocale } from "./shared/i18n";
 import { announceLocale, hydrate, refreshServer, syncPreview } from "./manager/actions";
@@ -26,6 +28,7 @@ import { loadViewerLocale, recallSelection, rememberSelection } from "./manager/
 import { store } from "./manager/store";
 import { keepStorybookApi } from "./manager/storybook";
 import { Tool } from "./manager/Tool";
+import { componentPropsArrived, selectionCleared, variantResultArrived } from "./manager/variants";
 
 const FLAG = "__CODE_LAYER_MANAGER__";
 const scope = globalThis as unknown as Record<string, boolean | undefined>;
@@ -89,12 +92,15 @@ if (!scope[FLAG]) {
         rememberSelection(storyId, payload.trace?.descriptor ?? null);
       }
       agentSelectionArrived(payload.trace);
+      if (!payload.trace || payload.trace.scene) selectionCleared();
     });
     onPreview<{ revision: string; values: Record<string, string> }>(EVENTS.tokenValues, (payload) =>
       store.set({ tokenValues: payload.values }),
     );
     onPreview<LayoutPayload>(EVENTS.layout, (payload) => store.set({ layout: { obstacles: payload.obstacles, viewport: payload.viewport } }));
     onPreview<ChildrenPayload>(EVENTS.children, (payload) => store.set({ relatives: payload.traceId ? payload : null }));
+    onPreview<ComponentPropsPayload>(EVENTS.componentProps, (payload) => void componentPropsArrived({ traceId: payload.traceId, support: payload.support, candidates: payload.candidates }));
+    onPreview<VariantResultPayload>(EVENTS.variantResult, (payload) => variantResultArrived(payload));
     onPreview<PreviewStatePayload>(EVENTS.previewState, (payload) => {
       store.set({ previewState: Object.fromEntries(payload.items.map((item) => [item.id, { status: item.status, message: item.message, params: item.params }])) });
     });

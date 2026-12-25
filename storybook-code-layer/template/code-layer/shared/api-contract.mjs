@@ -65,6 +65,12 @@ export const ERROR_CODES = {
   "swap-target-invalid": { status: 422 },
   "swap-size-invalid": { status: 422 },
   "swap-syntax": { status: 422 },
+  // Switching a component's variant
+  "variant-needs-typescript": { status: 409 },
+  "variant-place-outdated": { status: 409 },
+  "variant-not-found": { status: 422 },
+  "variant-target-invalid": { status: 422 },
+  "variant-syntax": { status: 422 },
   "nothing-to-undo": { status: 409 },
   "not-latest": { status: 409 },
   "proof-failed": { status: 500 },

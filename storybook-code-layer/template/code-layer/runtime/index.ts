@@ -7,6 +7,7 @@ import {
   EVENTS,
   GLOBAL_KEY,
   type ChildrenPayload,
+  type ComponentPropsPayload,
   type Descriptor,
   type EffectiveState,
   type ElementTrace,
@@ -17,6 +18,7 @@ import {
   type ScopeId,
   type SelectionPayload,
   type SyncPayload,
+  type VariantCommand,
 } from "../shared/protocol";
 import { missingCapabilities } from "./capabilities";
 import { emitToManager, getChannel, onManager, onOwnCore, type Channel } from "./channel";
@@ -30,6 +32,7 @@ import { Overlay } from "./overlay";
 import { flattenStyleRules } from "./sheets";
 import { specificity } from "./cascade";
 import { buildContext, probeScope, traceElement, type ProbeResult, type TraceContext } from "./tracer";
+import { ReactProps } from "./react-props";
 import { scopeElementOf } from "./tokens";
 import { measure, runVerification, saveArmed, type VerifyRequest, type Witness } from "./verify";
 import { installSceneCapture, sceneViews, viewOfCanvas } from "./scene/capture";
@@ -93,6 +96,17 @@ export class Runtime {
     () => this.storyId,
     (payload: PreviewStatePayload) => emitToManager(this.channel, EVENTS.previewState, payload),
   );
+  /** The React components around the selection and the preview of a variant (since 1.17.0). */
+  readonly variants = new ReactProps({
+    dropped: () => emitToManager(this.channel, EVENTS.variantResult, { kind: "dropped" }),
+    followed: (id, reached, element) => {
+      emitToManager(this.channel, EVENTS.variantResult, { kind: "followed", id, reached });
+      if (!this.active) return;
+      // The values changed after the selection was read last, and a story rendered anew replaced the element.
+      if (this.selected?.isConnected) this.select(this.selected, "hmr");
+      else if (element && !this.selected3d) this.select(element, "restore");
+    },
+  });
   /** Exposed for the scripted browser checks. */
   readonly debug = { flattenStyleRules, specificity, sceneViews };
 
@@ -158,6 +172,12 @@ export class Runtime {
       onManager<{ armId: string; draftIds: string[] }>(c, EVENTS.applyCancel, (p) => {
         this.live.unsettleLocal(p.draftIds);
         void this.live.reconcile();
+      }),
+      onManager<VariantCommand>(c, EVENTS.variant, (p) => {
+        if (p.phase === "clear") this.variants.clear();
+        else if (p.phase === "follow") this.variants.followWrite(p.id, p.component, p.prop, p.value);
+        // A choice made for an earlier selection is not shown on this one.
+        else if (!this.active || p.traceId !== this.componentsFor || !this.variants.show(p.candidate, p.prop, p.to)) emitToManager(c, EVENTS.variantResult, { kind: "dropped" });
       }),
       onManager<VerifyRequest>(c, EVENTS.applyWritten, (p) => void this.verify(p)),
       onManager<{ rowId: string; scope: ScopeId; traceId: string }>(c, EVENTS.probe, (p) => {
@@ -290,6 +310,7 @@ export class Runtime {
   private deactivate(): void {
     if (!this.active) return;
     this.active = false;
+    this.variants.stop();
     this.live.setActive(false);
     this.guards?.detach();
     window.removeEventListener("resize", this.onResize);
@@ -546,6 +567,7 @@ export class Runtime {
   select(element: Element, reason: SelectionPayload["reason"]): void {
     this.selected = element;
     this.selected3d = null;
+    if (!this.variants.holds(element)) this.variants.clear();
     this.overlay?.setAgentReady(this.agentOffered());
     this.selectedDescriptor = describe(element, this.storyId, this.prefixes);
     const html = element as HTMLElement;
@@ -560,6 +582,7 @@ export class Runtime {
   /** Select a scene node; its label offers the AI control only when AI runs change 3D objects. */
   select3d(node: Obj3D, view: SceneView, reason: SelectionPayload["reason"]): void {
     const target = new SceneTarget(node, view);
+    this.variants.clear();
     this.selected = null;
     this.selected3d = target;
     this.selectedDescriptor = scene.describe(node, this.storyId);
@@ -579,6 +602,7 @@ export class Runtime {
   clearSelection(reason: SelectionPayload["reason"]): void {
     const had = this.selected !== null || this.selected3d !== null || this.selectedDescriptor !== null;
     window.clearTimeout(this.restoreTimer);
+    this.variants.clear();
     this.selected = null;
     this.selected3d = null;
     this.overlay?.setAgentReady(this.agentOffered());
@@ -832,7 +856,14 @@ export class Runtime {
     this.lastTrace = trace;
     emitToManager(this.channel, EVENTS.selection, { trace, reason });
     if (trace) emitToManager(this.channel, EVENTS.children, this.relatives(element, trace.traceId));
+    if (trace && this.index.components?.variants) {
+      this.componentsFor = trace.traceId;
+      emitToManager(this.channel, EVENTS.componentProps, { traceId: trace.traceId, ...this.variants.around(element) } satisfies ComponentPropsPayload);
+    }
   }
+
+  /** The selection the last component report was for. */
+  private componentsFor: string | null = null;
 
   /** Whether the manager said agent runs are ready (the label's AI control). */
   private agentReady = false;

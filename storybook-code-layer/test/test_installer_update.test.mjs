@@ -378,13 +378,13 @@ test("uninstall with a 0.1.0 receipt (format 1) removes only the preset element 
   assert.deepEqual(fs.readdirSync(installDir), ["code-layer.config.json"]);
 });
 
-test("update from 1.16.0 to 1.16.1: changed files are updated, the binding untouched; a file the person edited blocks it", async () => {
-  // A 1.16.0 installation as this release finds it: the files 1.16.1 changed (an alias in a shorthand is
-  // read on the element) hold older content the receipt records. 1.16.1 adds no file.
-  const CHANGED = ["package.json", "runtime/tracer.ts"];
-  const ADDED = [];
+test("update from 1.16.1 to 1.17.0: changed files are updated, new ones added, the binding untouched; a file the person edited blocks it", async () => {
+  // A 1.16.1 installation as this release finds it: the files 1.17.0 changed (switching component variants)
+  // hold older content the receipt records, and the files it adds are not there.
+  const CHANGED = ["manager.tsx", "manager/Inspector.tsx", "manager/components/ChangesBar.tsx", "manager/store.ts", "manager/storybook.ts", "manager/styles.ts", "package.json", "preset.js", "runtime/index.ts", "server/app.mjs", "server/combined-engine.mjs", "server/config.mjs", "server/index-builder.mjs", "server/plugin.mjs", "server/scene-engine.mjs", "server/scene-swap.mjs", "server/transaction.mjs", "server/write-routes.mjs", "shared/api-contract.mjs", "shared/messages.en.ts", "shared/messages.zh-Hant.ts", "shared/protocol.ts"];
+  const ADDED = ["manager/components/VariantSection.tsx", "manager/variant-state.ts", "manager/variants.ts", "runtime/react-props.ts", "server/component-props.mjs", "server/component-variants.mjs", "server/place-writer.mjs", "server/react-hook.mjs"];
   const older = async () => {
-    const made = await olderInstallation({ outdated: CHANGED, version: "1.16.0" });
+    const made = await olderInstallation({ outdated: CHANGED, version: "1.16.1" });
     const receipt = readReceipt(made.installDir);
     for (const relative of ADDED) {
       fs.rmSync(path.join(made.installDir, relative));
@@ -398,7 +398,7 @@ test("update from 1.16.0 to 1.16.1: changed files are updated, the binding untou
   const binding = fs.readFileSync(bindingFile);
 
   const real = await run({ projectRoot: project, mode: "update" });
-  assert.deepEqual([real.ok, real.result, real.installed.version], [true, "updated", "1.16.0"]);
+  assert.deepEqual([real.ok, real.result, real.installed.version], [true, "updated", "1.16.1"]);
   assert.deepEqual(
     real.actions.filter((a) => a.action !== "write-receipt").map((a) => [a.action, a.path.slice(AT.length + 1)]).sort(),
     [...CHANGED.map((p) => ["update", p]), ...ADDED.map((p) => ["install", p])].sort(),
@@ -406,9 +406,9 @@ test("update from 1.16.0 to 1.16.1: changed files are updated, the binding untou
   for (const file of manifest.files) assert.equal(sha(path.join(installDir, file.path)), file.sha256, file.path);
   assert.ok(fs.readFileSync(bindingFile).equals(binding), "the binding is byte-identical");
   assert.equal(readReceipt(installDir).version, manifest.version);
-  assert.equal(manifest.version, "1.16.1");
+  assert.equal(manifest.version, "1.17.0");
 
-  // A second 1.16.0 installation in which the person edited a managed file: nothing is written, the edit stays.
+  // A second 1.16.1 installation in which the person edited a managed file: nothing is written, the edit stays.
   const other = await older();
   const edited = path.join(other.installDir, "manager/Tool.tsx");
   fs.writeFileSync(edited, `// my change\n${fs.readFileSync(edited, "utf8")}`);

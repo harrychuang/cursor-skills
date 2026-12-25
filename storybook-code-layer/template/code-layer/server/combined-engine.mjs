@@ -64,6 +64,7 @@ export function createCombinedEngine({ config, postcss, log = { info() {}, warn(
     lockForAgent: token.lockForAgent,
     unlockAgent: token.unlockAgent,
     agentRunId: token.agentRunId,
+    applyVariant: token.applyVariant,
     applySwap: scene.applySwap,
     applyResize: scene.applyResize,
     state,

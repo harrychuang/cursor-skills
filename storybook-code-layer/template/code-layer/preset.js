@@ -23,6 +23,13 @@ export const managerEntries = (entries = [], options) =>
 export const previewAnnotations = (entries = [], options) =>
   isDev(options) ? [...entries, ...existing("annotations.ts")] : entries;
 
+/** Component variants listen to React before it loads (server/react-hook.mjs); without that setting the head is unchanged. */
+export const previewHead = async (head = "", options) => {
+  if (!isDev(options)) return head;
+  const { reactHookHead } = await import("./server/react-hook.mjs");
+  return `${reactHookHead(options.configDir)}${head}`;
+};
+
 export const viteFinal = async (config, options) => {
   if (!isDev(options)) return config;
   const { createCodeLayerPlugin } = await import("./server/plugin.mjs");

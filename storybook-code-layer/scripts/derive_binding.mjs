@@ -700,6 +700,8 @@ export async function derive({ projectRoot }) {
     needsConfirmation.push({ key: "postApply", question: "The project's documentation lists commands that regenerate derived files. Should any of them run after each apply? None is adopted automatically.", proposed: [], options: candidates.postApply.map((c) => c.command) });
   }
 
+  deriveVariants({ project, packageJson, roots, rel, evidence, needsConfirmation, notes });
+
   // ---- scene (a project that also renders three.js) ---------------------------------------
   const scene = await deriveScene({ project, packageJson, rel, evidence, needsConfirmation, notes });
   if (scene) {
@@ -903,6 +905,66 @@ async function deriveSceneWrite({ project, packageJson, scene, rel, evidence, ne
 
 const CODE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mts", ".mjs"];
 
+/** The project's typescript package, or null: the code is parsed with it. */
+function typescriptOf(project) {
+  try {
+    return createRequire(path.join(project, "package.json")).resolve("typescript");
+  } catch {
+    return null;
+  }
+}
+
+/** The code files in the project's src, app and stories folders, and patterns that cover them. */
+function codeOf(project, accepted) {
+  const ignored = ignoredDirs(project);
+  const folders = ["src", "app", "stories"].filter((dir) => fs.existsSync(path.join(project, dir)) && fs.statSync(path.join(project, dir)).isDirectory());
+  const code = folders.flatMap((dir) => walk(path.join(project, dir), 8, (file) => accepted.includes(path.extname(file).toLowerCase()), ignored));
+  const extensions = accepted.filter((ext) => code.some((file) => file.toLowerCase().endsWith(ext))).map((ext) => ext.slice(1));
+  const used = folders.filter((dir) => code.some((file) => isInside(file, path.join(project, dir))));
+  return { code, used, files: used.map((dir) => `${dir}/**/*.${extensions.length > 1 ? `{${extensions.join(",")}}` : extensions[0]}`) };
+}
+
+/** The major version of the React the project has installed; of the range it asks for when it is not installed. Null without React. */
+function reactMajor(project, packageJson) {
+  const range = packageJson.dependencies?.react ?? packageJson.devDependencies?.react ?? packageJson.peerDependencies?.react;
+  if (!range) return null;
+  let version = range;
+  try {
+    version = JSON.parse(read(createRequire(path.join(project, "package.json")).resolve("react/package.json"))).version ?? range;
+  } catch {
+    version = range;
+  }
+  return Number(/\d+/.exec(version)?.[0] ?? 0);
+}
+
+/** A choice between two or more strings, as a prop's type or as a named type. */
+const STRING_CHOICE = /[:=]\s*\|?\s*(["'])[\w -]+\1\s*\|\s*(["'])[\w -]+\2/;
+
+/**
+ * `components.variants` (since 1.17.0): switching a component's variant in the inspector. Proposed for a React 19
+ * project (its development data names the place a component was rendered from) with typescript and at least one
+ * component that has a choice between strings; never put in the binding.
+ */
+function deriveVariants({ project, packageJson, roots, rel, evidence, needsConfirmation, notes }) {
+  const react = reactMajor(project, packageJson);
+  if (react === null) return;
+  const no = (why) => void notes.push(`components.variants is not proposed: ${why}`);
+  if (react < 19) return no(`switching variants needs React 19 or later, and this project has React ${react}`);
+  const typescript = typescriptOf(project);
+  if (!typescript) return no("the project has no typescript package to read the components' types with");
+  const { code, used, files } = codeOf(project, [".ts", ".tsx"]);
+  const choices = code.filter((file) => roots.some((root) => isInside(file, root)) && !/\.(stories|test|spec)\.tsx?$/.test(file) && STRING_CHOICE.test(read(file)));
+  if (choices.length === 0) return no("no component under components.roots has a property whose type is a choice between strings");
+  const variants = { files };
+  evidence.push({ key: "components.variants", value: variants, evidence: `React ${react}; typescript at ${rel(typescript)}; ${choices.length} file(s) under the component roots with a choice between strings: ${choices.slice(0, 5).map(rel).join(", ")}${choices.length > 5 ? ", …" : ""}` });
+  needsConfirmation.push({
+    key: "components.variants",
+    question: "The variant of a selected component (a property that is a choice between strings, or a switch) can be changed in the inspector: Code Layer finds the one place in the code that sets it, previews the choice, and on Apply writes that one value there (undoable). In a story it writes only the current story's args. This is left out of the binding: add it only if switching variants is wanted. May the .ts and .tsx files these patterns match be changed this way?",
+    proposed: variants,
+    facts: { codeFiles: code.length, folders: used, react, typescript: rel(typescript), componentsWithChoices: choices.map(rel) },
+  });
+}
+
 /**
  * `scene.swap` for a proposal with a scene (scene-only, or with tokens since 1.11.0): swapping a placed object for another listed one. Proposed when the
  * project has an object list, its own typescript package (the code is parsed with it) and a source folder;
@@ -910,26 +972,17 @@ const CODE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mts", ".mjs"];
  */
 function deriveSceneSwap({ project, scene, rel, evidence, needsConfirmation, notes }) {
   if (!scene?.components) return false;
-  let typescript = null;
-  try {
-    typescript = createRequire(path.join(project, "package.json")).resolve("typescript");
-  } catch {
-    typescript = null;
-  }
+  const typescript = typescriptOf(project);
   if (!typescript) {
     notes.push("scene.swap is not proposed: the project has no typescript package to read the stories' code with");
     return false;
   }
   const ignored = ignoredDirs(project);
-  const folders = ["src", "app", "stories"].filter((dir) => fs.existsSync(path.join(project, dir)) && fs.statSync(path.join(project, dir)).isDirectory());
-  const code = folders.flatMap((dir) => walk(path.join(project, dir), 8, (file) => CODE_EXTENSIONS.includes(path.extname(file).toLowerCase()), ignored));
+  const { code, used, files } = codeOf(project, CODE_EXTENSIONS);
   if (code.length === 0) {
     notes.push("scene.swap is not proposed: no src, app or stories folder holds code");
     return false;
   }
-  const extensions = CODE_EXTENSIONS.filter((ext) => code.some((file) => file.toLowerCase().endsWith(ext))).map((ext) => ext.slice(1));
-  const used = folders.filter((dir) => code.some((file) => isInside(file, path.join(project, dir))));
-  const files = used.map((dir) => `${dir}/**/*.${extensions.length > 1 ? `{${extensions.join(",")}}` : extensions[0]}`);
   const swap = { files };
 
   let objects = null;

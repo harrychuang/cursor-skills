@@ -53,7 +53,8 @@ const defaultLog = {
  * notifyChanged(absPaths): ask the watcher to re-announce written files.
  * extend(app): lets later modules (the transaction) add routes and state.
  * graph: { imports(absPath) → absolute paths it imports, or null when not loaded }, the dev
- * server's module graph (swaps follow it from a story's file); null on a bare server.
+ * server's module graph (swaps follow it from a story's file), and { locate(position) }, where a
+ * position in a running module is in its source (component variants); null on a bare server.
  */
 export async function createApp({ projectRoot, configFile, servedRoots = [projectRoot], log = defaultLog, notifyChanged = () => {}, extend = null, postcss: injectedPostcss = null, graph = null }) {
   const session = crypto.randomBytes(32).toString("base64url");

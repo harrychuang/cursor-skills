@@ -4,6 +4,7 @@
 import { ApiError, ID_PATTERN } from "../shared/api-contract.mjs";
 import { registerAgentRoutes, registerReadOnlyAgentRoutes } from "./agent/routes.mjs";
 import { createCombinedEngine } from "./combined-engine.mjs";
+import { createVariants } from "./component-variants.mjs";
 import { createSceneEngine } from "./scene-engine.mjs";
 import { loadTypeScript, locate, planResize, planSwap, previewImage, swapObjects } from "./scene-swap.mjs";
 import { createEngine } from "./transaction.mjs";
@@ -93,6 +94,7 @@ export async function extendWithWrites(app, agentOptions = {}) {
     },
   });
   if (combined && app.config.scene.swap) registerSwapRoutes(app, engine);
+  if (app.config.components.variants) registerVariantRoutes(app, engine);
   // AI runs: answer "disabled" with the reason unless the binding and this machine both enable them.
   registerAgentRoutes(app, engine, agentOptions);
 }
@@ -132,6 +134,13 @@ function registerSwapRoutes(app, engine) {
       return engine.applyResize(plan, { object: body.object, from: plan.from, to: plan.to });
     },
   });
+}
+
+/** Component variants (component-variants.mjs): what the selected component offers, and writing one choice. */
+function registerVariantRoutes(app, engine) {
+  const variants = createVariants({ config: app.config, ts: loadTypeScript(app.config.projectRoot), graph: app.graph });
+  app.routes.set("POST /variants/inspect", { handler: ({ body }) => variants.inspect(body) });
+  app.routes.set("POST /variants/apply", { handler: async ({ body }) => engine.applyVariant(await variants.plan(body)) });
 }
 
 function extendWithSceneWrites(app, agentOptions) {

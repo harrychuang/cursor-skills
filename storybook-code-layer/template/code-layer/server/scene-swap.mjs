@@ -44,9 +44,9 @@ export function expandBraces(glob) {
   return match[1].split(",").flatMap((alt) => expandBraces(glob.slice(0, match.index) + alt + glob.slice(match.index + match[0].length)));
 }
 
-/** (absolute path) → whether `scene.swap.files` allows it: inside the workspace, outside node_modules, matching a glob. */
-export function swapMatcher(config) {
-  const patterns = config.scene.swap.files.flatMap(expandBraces).map(globToRegExp);
+/** (absolute path) → whether `globs` (by default `scene.swap.files`) allow it: inside the workspace, outside node_modules, matching a glob. */
+export function swapMatcher(config, globs = config.scene.swap.files) {
+  const patterns = globs.flatMap(expandBraces).map(globToRegExp);
   return (abs) => {
     if (!isInside(config.workspaceRoot, abs)) return false;
     const rel = relativePosix(config.projectRoot, abs);
@@ -56,10 +56,10 @@ export function swapMatcher(config) {
 }
 
 /** Every existing file the globs match now (the swap part of the writable set). */
-export function swapFiles(config, { maxEntries = 50000 } = {}) {
-  const match = swapMatcher(config);
+export function swapFiles(config, { maxEntries = 50000, globs = config.scene.swap.files } = {}) {
+  const match = swapMatcher(config, globs);
   const bases = new Set(
-    config.scene.swap.files.flatMap(expandBraces).map((glob) => {
+    globs.flatMap(expandBraces).map((glob) => {
       const segments = glob.split("/");
       const wild = segments.findIndex((segment) => /[*?]/.test(segment));
       return path.resolve(config.projectRoot, (wild === -1 ? segments.slice(0, -1) : segments.slice(0, wild)).join("/"));

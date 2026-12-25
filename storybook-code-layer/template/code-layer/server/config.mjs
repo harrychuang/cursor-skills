@@ -145,7 +145,8 @@ export function resolveConfig(raw, { projectRoot, configFile = null }) {
 
   // Component stylesheets belong to the token system: optional without one.
   const components = requireType(raw.components ?? (hasTokens ? undefined : { roots: [] }), "object", "config.components");
-  onlyKeys(components, ["roots", "classPrefixes"], "config.components");
+  onlyKeys(components, ["roots", "classPrefixes", "variants"], "config.components");
+  const variants = resolveVariants(components.variants, hasTokens);
 
   const checks = requireType(raw.checks ?? [], "array", "config.checks").map((check, index) => {
     const where = `config.checks[${index}]`;
@@ -267,6 +268,7 @@ export function resolveConfig(raw, { projectRoot, configFile = null }) {
     components: {
       roots: requireType(components.roots, "array", "config.components.roots").map((p, i) => abs(p, `config.components.roots[${i}]`)),
       classPrefixes: requireType(components.classPrefixes ?? [], "array", "config.components.classPrefixes"),
+      ...(variants ? { variants } : {}),
     },
     checks,
     governance,
@@ -337,6 +339,32 @@ function resolveScene(raw, abs) {
   return scene;
 }
 
+/** 1 to 20 path patterns relative to the project root (`**`, `*`, `?`, `{a,b}`). */
+function resolvePatterns(raw, where) {
+  const files = requireType(raw, "array", where);
+  if (files.length === 0 || files.length > 20) throw new ConfigError(`${where} must list 1 to 20 path patterns`);
+  for (const [i, glob] of files.entries()) {
+    if (typeof glob !== "string" || glob === "" || glob.startsWith("/") || glob.includes("\0") || glob.split("/").includes("..")) {
+      throw new ConfigError(`${where}[${i}] must be a path pattern relative to the project root`);
+    }
+  }
+  return [...files];
+}
+
+/**
+ * The optional `components.variants` key (since 1.17.0): switching a React
+ * component's string options and booleans where the source uses it.
+ *   files: path patterns of the source files that may be searched and written
+ * The token engine writes them, so the binding needs a token system.
+ */
+function resolveVariants(raw, hasTokens) {
+  if (raw === undefined) return null;
+  requireType(raw, "object", "config.components.variants");
+  onlyKeys(raw, ["files"], "config.components.variants");
+  if (!hasTokens) throw new ConfigError("config.components.variants needs tokens: variants are written by the token system's engine");
+  return { files: resolvePatterns(raw.files, "config.components.variants.files") };
+}
+
 /**
  * The optional `scene.swap` key: swapping a placed object for another listed
  * one, by changing the name where the story's code places it.
@@ -352,13 +380,7 @@ function resolveSceneSwap(raw, abs, scene) {
   requireType(raw, "object", "config.scene.swap");
   onlyKeys(raw, ["files", "preview", "size", "maxLines"], "config.scene.swap");
   if (!scene.components) throw new ConfigError("config.scene.swap needs scene.components: the objects a placed one can be swapped for");
-  const files = requireType(raw.files, "array", "config.scene.swap.files");
-  if (files.length === 0 || files.length > 20) throw new ConfigError("config.scene.swap.files must list 1 to 20 path patterns");
-  for (const [i, glob] of files.entries()) {
-    if (typeof glob !== "string" || glob === "" || glob.startsWith("/") || glob.includes("\0") || glob.split("/").includes("..")) {
-      throw new ConfigError(`config.scene.swap.files[${i}] must be a path pattern relative to the project root`);
-    }
-  }
+  const files = resolvePatterns(raw.files, "config.scene.swap.files");
   let preview = null;
   if (raw.preview !== undefined) {
     requireType(raw.preview, "string", "config.scene.swap.preview");
@@ -384,7 +406,7 @@ function resolveSceneSwap(raw, abs, scene) {
     if (!Number.isInteger(raw.maxLines) || raw.maxLines < 1 || raw.maxLines > 200) throw new ConfigError("config.scene.swap.maxLines must be an integer from 1 to 200");
     maxLines = raw.maxLines;
   }
-  return { files: [...files], preview, size, maxLines };
+  return { files, preview, size, maxLines };
 }
 
 /**

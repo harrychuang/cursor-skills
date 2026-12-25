@@ -22,14 +22,16 @@ import { resolveOperations, validateBatch } from "./operations.mjs";
 import { patchFile } from "./patcher.mjs";
 import { pairingReport } from "./pairing.mjs";
 import { isInside, listCssFiles, listFiles, realpathChain, relativePosix, writableProblems } from "./paths.mjs";
+import { createPlaceWriter } from "./place-writer.mjs";
 import { PendingDocs, collectPending, contractDrift } from "./pending-docs.mjs";
 import { createPostApply } from "./post-apply.mjs";
 import { acquireLock, recoverUnfinished } from "./recovery.mjs";
+import { variantFiles } from "./component-variants.mjs";
 import { listSpecFiles, patchSpec, planSpecEdits } from "./spec-rows.mjs";
 
 // Write order: files the dev server does not watch first (the source of truth
 // and the specification), then the ones whose change reaches the page.
-const ROLE_ORDER = { "token-source": 0, "spec": 1, "token-mirror": 2, "component-css": 3, "component-file": 3 };
+const ROLE_ORDER = { "token-source": 0, "spec": 1, "token-mirror": 2, "component-css": 3, "component-file": 3, "variant-source": 3 };
 
 /**
  * shared (optional, combined-engine.mjs): { serialize, agent: { runId }, readOnly: [] } held with the 3D engine, so the two
@@ -86,6 +88,19 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
         } catch {
           // gone
         }
+      }
+    }
+  }
+  // With components.variants, the source files a variant may be written to:
+  // writable only by a variant apply and its undo.
+  const variantChains = new Map();
+  if (config.components.variants) {
+    for (const file of variantFiles(config)) {
+      try {
+        if (fs.statSync(path.dirname(file)).dev !== stateDev) continue;
+        variantChains.set(file, realpathChain(file));
+      } catch {
+        // gone
       }
     }
   }
@@ -146,9 +161,9 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
     setTimeout(() => notifyChanged(watched), 60).unref?.();
   }
 
-  function assertWritable(abs, { agent = false } = {}) {
-    const chain = chains.get(abs) ?? (agent ? agentChains.get(abs) : undefined);
-    if (!chain) throw new ApiError("read-only", `${relW(abs)} is not in the writable set`, { file: relW(abs) });
+  function assertWritable(abs, { agent = false, variant = false } = {}) {
+    const chain = variant ? variantChains.get(abs) : chains.get(abs) ?? (agent ? agentChains.get(abs) : undefined);
+    if (!chain) throw new ApiError("read-only", `${relW(abs)} is not in the writable set${variant ? " (files added since Storybook started need a restart)" : ""}`, { file: relW(abs) });
     const problems = writableProblems(abs, chain);
     if (problems.length) throw new ApiError("read-only", `${relW(abs)} cannot be written: ${problems.join(", ")}`, { file: relW(abs), problems });
   }
@@ -466,6 +481,12 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
   }
 
   /** The latest apply that can still be undone, or an ApiError. */
+  /** A component's variant (component-variants.mjs plan): one value of one source file, one undoable entry. */
+  const applyPlace = createPlaceWriter({ serialize, requireWritable, requireNoAgentRun, assertWritable: (abs) => assertWritable(abs, { variant: true }), journal, writePlans, scheduleNotify, log });
+  function applyVariant({ record, ...plan }) {
+    return applyPlace(plan, { role: "variant-source", source: "variant", record, said: `set ${record.component} ${record.prop} to ${record.to}` });
+  }
+
   function latestUndoable(applyId, verb) {
     const stack = journal.undoStack();
     if (stack.length === 0) throw new ApiError("nothing-to-undo", `there is no apply to ${verb}`);
@@ -623,7 +644,7 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
       }
       const plans = tx.pending.files.map((file) => {
         const current = fs.readFileSync(file.path);
-        assertWritable(file.path, { agent: tx.pending.kind === "agent-import" });
+        assertWritable(file.path, { agent: tx.pending.kind === "agent-import", variant: file.role === "variant-source" });
         return { abs: file.path, role: file.role, beforeBytes: current, beforeHash: file.afterHash, newBytes: journal.readBackup(file.backup), afterHash: file.beforeHash, spans: [] };
       });
       const index = buildIndex({ config, postcss });
@@ -766,13 +787,13 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
       governance: { componentSpecsDir: config.governance.componentSpecsDir ? relW(config.governance.componentSpecsDir) : null, drift: contractDrift({ config, index: current, specFiles }) },
       undoStack: journal.undoStack().map((id) => {
         const tx = transactions.get(id);
-        // source, swap, resize: set on 3D entries (scene-engine.mjs), which share this journal in a combined binding.
-        return { applyId: id, kind: tx.pending.kind, source: tx.pending.source ?? null, swap: tx.pending.swap ?? null, resize: tx.pending.resize ?? null, committedAt: tx.committed?.at ?? null, operations: tx.pending.operations ?? [], files: tx.pending.files.map((f) => f.rel), verification: tx.verification };
+        // source, swap, resize: set on 3D entries (scene-engine.mjs), which share this journal in a combined binding; variant: on a variant apply.
+        return { applyId: id, kind: tx.pending.kind, source: tx.pending.source ?? null, swap: tx.pending.swap ?? null, resize: tx.pending.resize ?? null, variant: tx.pending.variant ?? null, committedAt: tx.committed?.at ?? null, operations: tx.pending.operations ?? [], files: tx.pending.files.map((f) => f.rel), verification: tx.verification };
       }),
       agentRunId: agent.runId,
       baseline: baseline && { ok: baseline.ok, problems: baseline.problems, ranAt: baseline.ranAt ?? null, results: baseline.results.map((r) => ({ id: r.id, ok: r.ok })) },
     };
   }
 
-  return { apply, undo, reverse, skip, syncMirror, resolvePending, applyReport, postApply, recordVerification, state, journal, readOnly, lockForAgent, unlockAgent, importAgentChanges, agentRunId: () => agent.runId, ensureBaseline: () => ensureBaseline(buildIndex({ config, postcss })) };
+  return { apply, applyVariant, undo, reverse, skip, syncMirror, resolvePending, applyReport, postApply, recordVerification, state, journal, readOnly, lockForAgent, unlockAgent, importAgentChanges, agentRunId: () => agent.runId, ensureBaseline: () => ensureBaseline(buildIndex({ config, postcss })) };
 }

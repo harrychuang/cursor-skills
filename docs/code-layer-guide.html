@@ -751,6 +751,10 @@
         <div class="a"><p>可以。Storybook 10 和 11 都支援（1.16.0 起）：選取、檢視、3D 物件，以及所有寫入（換 token、主題區塊、別名、寫死的值換成 token、換排列方式、新增排列、手動改過檔之後的反向還原）都在 Storybook 11.0.5 實際跑過套用、驗證、還原。安裝和檢查不會再對 11 提出警告；其他版本（例如 12）會提醒「沒有驗證過」，但照樣可以安裝。</p><p>兩者都要用 Vite 版的 framework（<code>@storybook/react-vite</code> 這類），而且不能用 CSF factories（<code>defineMain</code>／<code>definePreview</code>）。</p></div>
       </details>
       <details>
+        <summary>可以切換元件的變體嗎？</summary>
+        <div class="a"><p>可以（1.17.0 起，專案的綁定要先加上 <code>components.variants</code>）。選取一個 React 元件，檢視器會多一段「變體」：<code>variant</code>、<code>size</code> 這類選項是下拉選單，<code>loading</code>、<code>disabled</code> 這類是開關。選了就會顯示在畫面上，這時還沒有寫檔；按「取消」或選別的元件就恢復。</p><p>按「套用」之前，會先寫出要改哪個檔案第幾行、前後內容，以及畫面上有幾個元件會一起變。例如 Mini Shop 商品選項視窗的「Add to cart」按鈕，從 <code>text-only</code> 換成 <code>with-icons</code> 只改那一個值。元件由 story 的參數產生時，只改目前這個 story，其他 story 不變。報告裡的「還原」逐位元組放回去。</p><p>不能改的情況：值由程式決定（例如數量到下限就停用）、可能來自 <code>{...props}</code>，或檔案不在開放的範圍裡，會列出來並說明原因；用 Controls 改過同一個值時，請先重設 Controls。需要 React 19 以上和 TypeScript；只用 class 區分樣式的元件沒有變體屬性可以切換。</p></div>
+      </details>
+      <details>
         <summary>3D 的物件可以選嗎？可以改嗎？</summary>
         <div class="a"><p>可以選（1.6.0 起）；顏色可以請 AI 改（1.7.0 起，要先啟用）。story 用 three.js 畫的場景裡，點一下選到整個物件，雙擊進入部件；框線貼著物件在畫面上的範圍，標籤寫出寬 × 高 × 深。檢視器列出位置、旋轉、縮放、網格數，以及每個材質對應的色盤 token 與色值；story 執行時改了顏色，會多一列「畫面上」的顏色。</p><p>檢視器的列不能直接點開修改。專案的物件由 Blender 原始檔匯出、而且啟用了 AI 修改時，選一個物件或部件按 ✦，寫「鼻子改成紫色」這樣的需求：AI 只能改色盤裡既有顏色的色值，或讓某個部件改用另一個既有 token 的材質。之後 Blender 會在專案的複本裡更新受影響的物件、重新匯出模型和預覽圖（每個物件大約多半分鐘），通過檢查才整筆寫進專案；story 會自動重新載入，按「還原」就逐位元組放回去。</p><p>形狀、位置、新增物件不在範圍內，請改模型的原始檔再重新匯出；要整個換成另一個物件，或調整放在場景上的大小，見下面兩題（1.8.0、1.10.0 起）。「複製參照」會寫出物件、尺寸和每個 token 在色盤檔的哪一行，可以直接交給 AI。專案沒有 token 系統、綁定也沒有加 3D 的寫入時，檢視器上方會說明整個工具是唯讀的。</p></div>
       </details>
@@ -879,6 +883,16 @@
       <p>工具有新功能時，這份文件會一起更新。</p>
     </div>
     <div class="log">
+      <article>
+        <div class="v">1.17.0<small>2026-12-25</small></div>
+        <ul>
+          <li>可以切換元件的變體（React 19 以上，專案的綁定要加上 <code>components.variants</code>）：選取元件，檢視器多一段「變體」，字串選項是下拉選單，布林值是開關。</li>
+          <li>選了先顯示在畫面上，不寫檔；套用前列出檔案、行號、前後內容，以及有幾個元件會一起變。</li>
+          <li>「套用」只換程式碼裡的那一個值；由 story 參數產生的元件，只改目前這個 story。「還原」逐位元組放回。</li>
+          <li>由程式決定的值會列出來並說明原因，不能在這裡改。</li>
+          <li>升級只要更新並重新啟動；沒有加這個設定的專案看不到任何改變。</li>
+        </ul>
+      </article>
       <article>
         <div class="v">1.16.1<small>2026-12-25</small></div>
         <ul>
@@ -1069,7 +1083,7 @@
 <script>
 (() => {
   "use strict";
-  const GUIDE_VERSION = "1.16.1";
+  const GUIDE_VERSION = "1.17.0";
   const GUIDE_UPDATED = "2026-12-25";
 
   const $ = (sel, root = document) => root.querySelector(sel);

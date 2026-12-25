@@ -18,6 +18,7 @@ import process from "node:process";
 import { ApiError } from "../shared/api-contract.mjs";
 import { diskHash } from "./css-source.mjs";
 import { Journal, newApplyId } from "./journal.mjs";
+import { createPlaceWriter } from "./place-writer.mjs";
 import { isInside, realpathChain, relativePosix, writableProblems } from "./paths.mjs";
 import { acquireLock, recoverUnfinished } from "./recovery.mjs";
 import { objectNames, objectPath, sceneRel } from "./scene-edits.mjs";
@@ -222,36 +223,15 @@ export function createSceneEngine({ config, log = { info() {}, warn() {}, error(
     });
   }
 
-  /**
-   * A direct swap (scene-swap.mjs planSwap): one file, recorded like an AI import (source "swap")
-   * so the undo stack and recovery treat it the same way.
-   */
-  /** One direct write of a located place (a swap or a resize): whole-file backup, one undoable entry. The file's role is the same for both: a source file that places objects. */
-  async function applyPlace(plan, source, record, said) {
-    return serialize(async () => {
-      requireWritable();
-      requireNoAgentRun();
-      assertWritable(plan.abs);
-      const current = fs.readFileSync(plan.abs);
-      if (!current.equals(plan.beforeBytes)) throw new ApiError("stale-file", `${plan.rel} changed after the object was located; locate it again`, { file: plan.rel });
-      const step = { abs: plan.abs, role: "swap-source", beforeBytes: current, beforeHash: diskHash(current), newBytes: plan.newBytes, afterHash: diskHash(plan.newBytes) };
-      const applyId = newApplyId(source);
-      const files = [{ path: step.abs, rel: plan.rel, role: step.role, beforeHash: step.beforeHash, afterHash: step.afterHash, backup: journal.backup(applyId, 0, current) }];
-      journal.append({ type: "pending", applyId, kind: "agent-import", source, [source]: record, files });
-      writePlans(applyId, [step]);
-      journal.append({ type: "committed", applyId, checks: [] });
-      scheduleNotify([step.abs]);
-      log.info(`${said} in ${plan.rel} as ${applyId}`);
-      return { ok: true, applyId, file: plan.rel, line: plan.line, before: plan.before, after: plan.after };
-    });
-  }
+  /** A direct swap or resize (scene-swap.mjs): one place of one file, one undoable entry. The file's role is the same for both: a source file that places objects. */
+  const applyPlace = createPlaceWriter({ serialize, requireWritable, requireNoAgentRun, assertWritable, journal, writePlans, scheduleNotify, log });
 
   function applySwap(plan, { object, to }) {
-    return applyPlace(plan, "swap", { object, to }, `swapped ${object} for ${to}`);
+    return applyPlace(plan, { role: "swap-source", source: "swap", record: { object, to }, said: `swapped ${object} for ${to}` });
   }
 
   function applyResize(plan, { object, from, to }) {
-    return applyPlace(plan, "resize", { object, from, to }, `resized ${object} from ${from} to ${to}`);
+    return applyPlace(plan, { role: "swap-source", source: "resize", record: { object, from, to }, said: `resized ${object} from ${from} to ${to}` });
   }
 
   function latestUndoable(applyId, verb) {

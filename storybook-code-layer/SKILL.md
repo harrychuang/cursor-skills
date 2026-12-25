@@ -3,13 +3,13 @@ name: storybook-code-layer
 description: >-
   Install, check, update and remove Code Layer in a Vite-based Storybook: a
   Figma-like design mode where a person selects a rendered element, re-binds
-  its design tokens or sets its flex layout in an inspector over the canvas
-  with a live preview, and applies the change to the token files,
-  stylesheets and spec tables, with verification and undo. Optional AI
-  requests (off until enabled) ask a local AI command line tool for changes
+  its design tokens, sets its flex layout or switches its React component's
+  variant in an inspector with a live preview, and applies the change to the
+  token files, stylesheets, spec tables or code, with verification and undo.
+  Optional AI requests (off until enabled) ask a local AI CLI for changes
   the inspector cannot make: approved outside the browser, run on a copy of
-  the workspace, scope-gated, imported as one undoable apply. three.js scenes
-  are inspected read-only (size, placement, each material's palette token);
+  the workspace, imported as one undoable apply. three.js scenes are
+  inspected read-only (size, placement, each material's palette token);
   with Blender sources, AI requests can also recolor palette entries or change
   a part's material. Use to install, check, upgrade or remove it, to
   derive or review its project binding, or to enable, check or disable AI
@@ -53,6 +53,11 @@ person asks what they are installing:
   stylesheet: an existing keyword is replaced, or one declaration is appended
   to the rule that declares the element's `display`. `display` itself, grid
   layout and resizing are not editable.
+- Component variants (since 1.17.0, off until the binding has
+  `components.variants`, see section 8): in a React 19 project, the selected
+  component's own properties that are a choice between strings, or a switch,
+  can be changed. The canvas shows the choice first; Apply writes that one
+  value where the code sets it, and undo puts every byte back.
 
 - AI requests (since 1.3.0, off until enabled, see section 6): the person
   describes a change in a dialog beside the inspector; a local agent command
@@ -140,6 +145,7 @@ output contains nothing of it.
 - For 3D inspection (since 1.6.0): `three` among the project's dependencies. Nothing in the project changes: Code Layer finds the scenes through three's own developer-tools hook. A project with three and no token system gets a scene-only binding: everything is read-only, and the server has no write route.
 - For 3D edits through AI requests (since 1.7.0): a binding with `scene` (scene-only, or since 1.11.0 beside `tokens`), a Blender executable on the machine, one `.blend` source per listed object, and an export script that Blender runs in the background (`-P <script> -- <object names>`) and that regenerates each object's `.glb` from its source. Material names must follow `^prefix(.+)suffix$` so a token's material can be named. Everything the export reads or writes must be inside the workspace root.
 - For swapping and resizing 3D objects (since 1.8.0 and 1.10.0): a binding with `scene.components` (scene-only, or since 1.11.0 beside `tokens`), the project's own `typescript` package (Code Layer parses the story's modules with it; it bundles no parser), and stories that place objects by their listed names as string literals (`['sheep', 0.95]`, `{ name: 'bed', scale: 1.5 }`, `<Model name="sheep" scale={0.9} />`).
+- For switching component variants (since 1.17.0): a binding with `tokens`, React 19 or later, TypeScript components under `components.roots`, and the project's own `typescript` package (Code Layer reads the options from the components' types). An older React shows a note in the inspector instead of the list.
 - A Chromium-based browser for the people who use the inspector. Other browsers are decided by a capability check at run time: when a required platform feature is missing the tool stays suspended and says which one.
 - Node.js 20.19 or newer for the scripts (verified with 24).
 
@@ -166,6 +172,7 @@ Go through **every** item of `needsConfirmation` with the person, in plain langu
 - `scene.write` — in a proposal with a scene (scene-only, or since 1.11.0 beside tokens), when a folder holds a `.blend` for most listed objects and a `package.json` script runs Blender with a Python script. It is **never in the drafted binding**: it belongs only beside the `agent` key, after the person agreed to section 6. The proposal adds `-b --factory-startup --disable-autoexec` to the script's arguments and ends them with `-- {objects}`; the facts say which were added and why. Ask whether the export regenerates exactly the listed outputs (the per-object `.glb`, pictures, and the object list it rewrites) and whether it needs a user add-on (then `--factory-startup` must go).
 
 - `scene.swap` — in a proposal with `scene.components` (scene-only, or since 1.11.0 beside tokens), when `typescript` resolves from the project and a `src`, `app` or `stories` folder holds code. Like `scene.write` it is **never in the drafted binding**: add it only after the person agreed to section 7. `files` covers the code extensions found there; `preview` is a per-object picture folder when one exists; `size` (`key`, `width`, `height`: which numbers of each object's size are its front width and height) is proposed when most object entries have a size of three numbers. Ask whether the axes are right: they only shape the size suggestion. When it is not proposed, a note says why.
+- `components.variants` (since 1.17.0) — in a proposal with tokens, when the project has React 19 or later, `typescript` resolves and at least one component has a property that is a choice between strings. **Never in the drafted binding**: add it only after the person agreed to section 8. `files` covers the `.ts` and `.tsx` files of `src`, `app` and `stories`. A React project for which it is not proposed gets a note that says why.
 
 Only token files that belong to this Storybook are proposed: inside it, loaded by its preview, or the twin of one it serves. Token files of other projects in the same parent folder are never candidates. Without any, the proposal is scene-only (three present) or refused (`token-entry-not-found`).
 
@@ -322,6 +329,23 @@ Then add the `scene.swap` that `derive_binding.mjs` proposed, as the person conf
 
 `preview` (png, jpg or webp, one `{object}`) and `size` are optional; `maxLines` (1–200) too. `files` lists 1 to 20 patterns inside the workspace root; only the story's own modules that match are searched or written. Since 1.11.0 a binding with `tokens` may have `scene.swap` too: its swaps and resizes join the token applies in one undo history.
 
+## 8. Switching component variants (optional, since 1.17.0)
+
+Off unless the binding has `components.variants`. Before adding it, tell the person in plain language and wait for their agreement:
+
+- It lets Code Layer change the project's component and story code, not only its tokens and stylesheets. Selecting an element adds a "Variants" section for the nearest component under `components.roots`: a list for a property that is a choice between strings, a switch for a boolean (and the native `disabled`). Text, numbers, icons and functions are not offered.
+- A choice shows on the canvas at once and writes nothing. Before Apply, the section shows the file, the line, the text before and after, and how many components on the canvas come from the same place: they change together, and so does every other page that renders that code.
+- Apply writes that one value, with no approval outside the browser. A component a story renders from its arguments is changed in the `args` of that one story; the `meta` arguments, which other stories share, are never written. It refuses when the file changed since it was read. Undo puts every byte back and shares the undo history of the token applies.
+- A value the code decides (`disabled={quantity <= 1}`), one that can come from a spread, and one outside `files` are shown with the reason and cannot be changed. An argument changed in Storybook's Controls must be reset there first.
+
+Then add the setting that `derive_binding.mjs` proposed, as the person confirmed it, and restart Storybook:
+
+```json
+"components": { …, "variants": { "files": ["src/**/*.{ts,tsx}"] } }
+```
+
+`files` lists 1 to 20 patterns inside the project; only matching files are written.
+
 ## Output and result codes
 
 Add `--json` for one object: `ok`, `result`, `actions[]` (`action`, `path`), `issues[]` (`severity`, `code`, `message`), `written[]`, `restartRequired`; `--check` adds `agent` (`enabled`, `ready`, `runners`, `confirm`, `problems[]`). The text output carries the same information. The exit status is 0 only when `ok` is true; 2 is a usage error.
@@ -343,6 +367,7 @@ Frequent issue codes: `binding-missing`, `binding-invalid`, `binding-path-missin
 2. Start Storybook; its log shows `[code-layer] ready at /__code-layer`. A line saying writes are disabled names the reason (for example a check script that does not exist): fix the binding. A binding with `tokens` and 3D writes (since 1.11.0) names them at the end, only those it has: `[code-layer] ready at /__code-layer (writes enabled; 3D: AI requests, object swaps)`; check a component (step 4) and a placed object (step 3) in the same Storybook.
 3. With a scene-only binding the line is `[code-layer] ready at /__code-layer (3D inspection; read-only: the binding has no token system)`. Open a story that renders a 3D scene, turn on "Code Layer", click an object: the outline fits it, its label gives the size, the inspector lists type, size, meshes, placement and each material with its palette token (a second "Shown" row when the story tints the color). A double-click goes into a part, Cmd/Ctrl-click selects the mesh itself, Shift+Enter climbs to the canvas element, Enter goes back in. With `scene.write` the line reads `(3D inspection; 3D edits through AI requests; no CSS writes: the binding has no token system)`, and once AI requests are ready the header's AI button is enabled for a selected object or part and disabled for other elements. With `scene.swap` it adds `object swaps`; select a placed object: its panel ends with "Size", which preselects the place in the story's code and prefills its size number, and "Swap for…", which lists the other objects with pictures and sizes and, after one is chosen, the places in the story's code. Do not press Resize or Swap as a test unless the person asks; if they do, undo it from the report.
 4. Open a component story, turn on "Code Layer" in the toolbar: the expanded inspector's last line reads `Code Layer <version>`, the `version` in `INSTALL_RECEIPT.json` (Storybook usually reloads the page after the restart; a page that was not reloaded keeps the version it loaded with and asks to reload). Click the component: the inspector over the canvas lists its properties, each as an icon, a value and a token; clicking a value opens the token picker beside it. On a flex container the Layout section also lists direction, alignment, distribution and wrapping; clicking one opens its options.
+   With `components.variants`, a component that has choices also shows a "Variants" section; choosing one and pressing Cancel writes nothing.
 5. Do not apply a change to the user's files as a test unless they ask; if they do, undo it from the report and confirm the files are back.
 6. With AI requests enabled: the log says `AI runs ready` and the inspector header's AI button is enabled once an element is selected, and, in a binding with `tokens` and `scene.write` or `scene.swap` (since 1.11.0), once a listed 3D object is selected too. Do not send a request as a test: it uses the person's account (their plan's usage limits, or money with an API sign-in) and needs them at the machine to approve it.
 

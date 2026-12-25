@@ -51,6 +51,12 @@ export const EVENTS = {
    * the manager's storage (under composition it can be another origin), so the manager tells it.
    */
   locale: "code-layer/locale",
+  /** preview → manager: the React components around the selected element (since 1.17.0, only with components.variants). */
+  componentProps: "code-layer/component-props",
+  /** manager → preview: show another value for one prop, clear it, or follow an apply or its undo to the canvas. */
+  variant: "code-layer/variant",
+  /** preview → manager: the preview was given up, or an apply or its undo reached the canvas (or did not). */
+  variantResult: "code-layer/variant-result",
 } as const;
 
 /** Version of the channel payloads, of the trace and of stored drafts. */
@@ -101,6 +107,28 @@ export type StatusPayload = {
   indexRevision: string | null;
   serverReadOnly: boolean;
 };
+
+// ---- component variants (since 1.17.0) ----------------------------------------
+
+export type PropValue = string | boolean;
+
+/** One component around the selection: `frame` is the call that rendered it (null: no project code did), `same` how many components on the canvas it rendered. */
+export type ComponentCandidate = {
+  component: string;
+  frame: { url: string; line: number; column: number } | null;
+  values: Record<string, PropValue>;
+  same: number;
+};
+
+/** support "none": no React component there; "unsupported": a React without the development data this needs. */
+export type ComponentPropsPayload = { traceId: string; support: "ok" | "none" | "unsupported"; candidates: ComponentCandidate[] };
+
+export type VariantCommand =
+  | { phase: "show"; traceId: string; candidate: number; prop: string; to: PropValue }
+  | { phase: "clear" }
+  | { phase: "follow"; id: string; component: string; prop: string; value: PropValue | null };
+
+export type VariantResultPayload = { kind: "dropped" } | { kind: "followed"; id: string; reached: boolean };
 
 // ---- index (GET /__code-layer/index) ----------------------------------------
 
@@ -210,7 +238,8 @@ export type IndexJson = {
     items: TokenItem[];
   };
   css: { files: CssFileInfo[] };
-  components?: { classPrefixes: string[] };
+  /** `variants`: the binding switches component variants (since 1.17.0). */
+  components?: { classPrefixes: string[]; variants?: boolean };
   governance?: {
     componentSpecsDir: string | null;
     specs: Array<{ componentId: string; file: string }>;

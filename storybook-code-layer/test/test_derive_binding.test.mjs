@@ -650,3 +650,45 @@ test("tier files on one class selector (1.13.0): the draft names it as tokens.sc
   assert.equal(result.binding.tokens.scope, ".fx-theme");
   assert.match(byKey(result.evidence, "tokens.scope")[0].evidence, /tokens-ref\.css.*tokens-sys\.css.*tokens-comp\.css/);
 });
+
+// spectra-scenario: code-layer-component-variants / Eligible project
+test("components.variants (1.17.0): offered for React 19 with typescript and a string choice, never in the binding; otherwise said why not", async () => {
+  const { ws, project } = fixtureProject();
+  const packageFile = path.join(project, "package.json");
+  const base = JSON.parse(fs.readFileSync(packageFile, "utf8"));
+  const react = (version) => fs.writeFileSync(packageFile, JSON.stringify({ ...base, dependencies: { ...base.dependencies, react: version } }));
+  const ask = async () => {
+    const result = await derive({ projectRoot: project });
+    return { result, item: byKey(result.needsConfirmation, "components.variants")[0], note: result.notes.find((n) => n.startsWith("components.variants is not proposed")) ?? "" };
+  };
+  react("^19.1.0");
+  assert.match((await ask()).note, /no typescript package/);
+
+  fs.mkdirSync(path.join(project, "node_modules/typescript"), { recursive: true });
+  fs.writeFileSync(path.join(project, "node_modules/typescript/package.json"), JSON.stringify({ name: "typescript", main: "index.js" }));
+  fs.writeFileSync(path.join(project, "node_modules/typescript/index.js"), "module.exports = {};\n");
+  // Of the fixture's components only this one is asked about.
+  for (const entry of fs.readdirSync(path.join(project, "src/components"), { recursive: true })) if (/\.tsx?$/.test(entry)) fs.writeFileSync(path.join(project, "src/components", entry), "export {};\n");
+  fs.mkdirSync(path.join(project, "src/components/button"), { recursive: true });
+  const button = path.join(project, "src/components/button/Button.tsx");
+  fs.writeFileSync(button, "export const Button = ({ label }: { label: string }) => <button data-component=\"button\">{label}</button>;\n");
+  assert.match((await ask()).note, /a choice between strings/);
+
+  fs.writeFileSync(button, "export type ButtonVariant = \"with-icons\" | \"text-only\";\nexport const Button = (props: { variant?: ButtonVariant }) => <button data-component=\"button\" data-variant={props.variant} />;\n");
+  const before = treeHash(ws);
+  const { result, item, note } = await ask();
+  assert.equal(treeHash(ws), before, "nothing is written");
+  assert.equal(note, "");
+  assert.equal("variants" in result.binding.components, false, "never in the proposed binding");
+  assert.ok(item.proposed.files.every((f) => /^src\/\*\*\/\*\.(tsx|\{ts,tsx\})$/.test(f)), JSON.stringify(item.proposed));
+  assert.match(item.question, /writes that one value.*left out of the binding.*files these patterns match be changed/);
+  assert.deepEqual(item.facts.componentsWithChoices, ["src/components/button/Button.tsx"]);
+  const { resolveConfig } = await addon("server/config.mjs");
+  const config = resolveConfig({ ...result.binding, components: { ...result.binding.components, variants: item.proposed } }, { projectRoot: project });
+  assert.ok(config.components.variants);
+
+  react("^18.3.1");
+  const old = await ask();
+  assert.equal(old.item, undefined);
+  assert.match(old.note, /needs React 19 or later, and this project has React 18/);
+});

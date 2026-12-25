@@ -196,7 +196,7 @@ export function serializeIndex(index, config) {
         })),
       })),
     },
-    components: { classPrefixes: config.components.classPrefixes },
+    components: { classPrefixes: config.components.classPrefixes, variants: Boolean(config.components.variants) },
     governance: {
       componentSpecsDir: config.governance.componentSpecsDir ? relativePosix(config.workspaceRoot, config.governance.componentSpecsDir) : null,
       specs: listSpecFiles(config.governance.componentSpecsDir).map((f) => ({ componentId: f.componentId, file: relativePosix(config.workspaceRoot, f.abs) })),

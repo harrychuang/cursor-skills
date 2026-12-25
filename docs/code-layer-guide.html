@@ -880,6 +880,13 @@
     </div>
     <div class="log">
       <article>
+        <div class="v">1.16.1<small>2026-12-25</small></div>
+        <ul>
+          <li>修正：<code>background: var(--proto-action)</code> 這種簡寫裡的別名，宣告在原型根元素（不是 <code>&lt;html&gt;</code>）時也認得出是顏色，填色和邊框可以改了。</li>
+          <li>升級只要更新並重新啟動；綁定不用改。</li>
+        </ul>
+      </article>
+      <article>
         <div class="v">1.16.0<small>2026-12-22</small></div>
         <ul>
           <li>Storybook 11 正式支援：所有寫入都在 Storybook 11.0.5 跑過套用、驗證、還原，安裝和檢查不再對 11 提出警告。</li>
@@ -1062,8 +1069,8 @@
 <script>
 (() => {
   "use strict";
-  const GUIDE_VERSION = "1.16.0";
-  const GUIDE_UPDATED = "2026-12-22";
+  const GUIDE_VERSION = "1.16.1";
+  const GUIDE_UPDATED = "2026-12-25";
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];

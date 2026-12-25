@@ -109,19 +109,20 @@ export function slotsOf(group: GroupDef, element: Element): string[] {
   return group.svgSlots && isSvgGraphic(element) ? group.svgSlots : group.slots;
 }
 
-function kindOfReference(name: string, ctx: TraceContext): string {
+/** The kind of a referenced custom property. One that is no token is read on the element: an alias may be declared below <html>. */
+function kindOfReference(name: string, ctx: TraceContext, element: Element): string {
   const known = ctx.tokens.get(name)?.kind;
   if (known && known !== "unknown") return known;
-  return inferKind(getComputedStyle(document.documentElement).getPropertyValue(name));
+  return inferKind(getComputedStyle(element).getPropertyValue(name));
 }
 
-function sideComponents(decl: Decl, ctx: TraceContext): Array<{ text: string; kind?: string }> {
+function sideComponents(decl: Decl, ctx: TraceContext, element: Element): Array<{ text: string; kind?: string }> {
   return decl.components.map((component) => {
     if (component.refIndex === null) return { text: component.text };
     const ref = decl.refs.find((r) => r.refIndex === component.refIndex);
     // One var() with a literal fallback (since 1.15.0) has the kind of its reference.
     const withFallback = component.shape === "expression" && decl.components.length === 1 && component.refIndex === 0 && Boolean(literalFallbackOf(component.text, 0));
-    return { text: component.text, kind: ref && (component.shape === "single-var" || withFallback) ? kindOfReference(ref.name, ctx) : "unknown" };
+    return { text: component.text, kind: ref && (component.shape === "single-var" || withFallback) ? kindOfReference(ref.name, ctx, element) : "unknown" };
   });
 }
 
@@ -133,7 +134,7 @@ export function collectWinners(element: Element, candidates: Candidate[], ctx: T
   const winners = new Map<string, SlotWinner>();
   const assign = (decl: Decl, base: Omit<SlotWinner, "component" | "failure" | "key">, keyPrefix: string) => {
     if (decl.property.startsWith("--")) return;
-    const result = sidesOf(decl.property, sideComponents(decl, ctx), writingMode, direction);
+    const result = sidesOf(decl.property, sideComponents(decl, ctx, element), writingMode, direction);
     if (result.ok) {
       for (const { slot, component } of result.slots) winners.set(slot, { ...base, component, failure: null, key: `${keyPrefix}|${decl.index}|${component}` });
     } else if (result.reason !== "unknown-property") {

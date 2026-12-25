@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "storybook-code-layer",
-  "version": "1.16.0",
+  "version": "1.16.1",
   "installDir": ".storybook/code-layer",
   "projectOwned": [
     "INSTALL_RECEIPT.json",
@@ -155,7 +155,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "sha256:7666194d223b65904910846f934b29ea68686804ffe66e432d60decb1cdd0702",
+      "sha256": "sha256:ba2df3ebedd20e254fa7678b032648fe8cc00065db1c9f58cff859219fc2ead9",
       "bytes": 65
     },
     {
@@ -275,8 +275,8 @@
     },
     {
       "path": "runtime/tracer.ts",
-      "sha256": "sha256:c3e5fc1d49fb3bb1f976c12052664798d52a4e3a099747aa946822e56056f7a5",
-      "bytes": 41737
+      "sha256": "sha256:7b7d32eb9a3c840dce4ebdcc2d8082149a600674def4f792dba776f936d1b1ef",
+      "bytes": 41907
     },
     {
       "path": "runtime/verify.ts",

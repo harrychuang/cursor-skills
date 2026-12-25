@@ -3,11 +3,12 @@
 //   before -> apply the preview;  after -> already in source;  else -> conflict.
 // Removing previews from a sheet = re-assigning its own text (rebuilds it).
 import { tokenizeComponent } from "../shared/literals.mjs";
-import { findRootDeclaration, findVarRefs, normalizeValue, replaceComponent, replaceVarName } from "../shared/value-refs.mjs";
+import { findRootDeclaration, findVarRefs, normalizeValue, rebindVarValue, replaceComponent } from "../shared/value-refs.mjs";
 import type { Draft, DraftStatus, IndexJson, PreviewStatePayload, SyncPayload } from "../shared/protocol";
 import { resolve } from "./descriptor";
 import { withFreeze } from "./freeze";
 import { flattenStyleRules, resetStyle, ruleAt, styleByDevId, styleTextHash } from "./sheets";
+import { blockSelector } from "./tokens";
 
 type Params = Record<string, string>;
 /** `message` is a catalog key; the manager translates it. */
@@ -29,8 +30,12 @@ export class LivePreview {
   private transient: Draft | null = null;
   private compare = false;
   private settled = new Set<string>();
-  /** Drafts this preview stopped previewing for an apply in flight. */
-  private readonly localSettled = new Set<string>();
+  /**
+   * Drafts this preview stopped previewing for an apply in flight, by id, with the creation time of
+   * the staging that is applied (null: none was staged here). A draft staged again after the apply
+   * has a new creation time and is previewed again.
+   */
+  private readonly localSettled = new Map<string, number | null>();
   private active = false;
   private rev = 0;
   private readonly applied = new Map<HTMLStyleElement, { sheet: CSSStyleSheet | null; signature: string }>();
@@ -74,7 +79,10 @@ export class LivePreview {
   }
 
   settleLocal(ids: string[]): void {
-    for (const id of ids) this.localSettled.add(id);
+    for (const id of ids) {
+      const draft = this.drafts.find((d) => d.id === id) ?? (this.transient?.id === id ? this.transient : null);
+      this.localSettled.set(id, draft ? draft.createdAt : null);
+    }
   }
 
   unsettleLocal(ids: string[]): void {
@@ -101,9 +109,9 @@ export class LivePreview {
   }
 
   private effectiveDrafts(): Draft[] {
-    const skip = (id: string) => this.settled.has(id) || this.localSettled.has(id);
-    const map = new Map(this.drafts.filter((d) => !skip(d.id)).map((d) => [d.id, d] as const));
-    if (this.transient && !skip(this.transient.id)) map.set(this.transient.id, this.transient);
+    const skip = (d: Draft) => this.settled.has(d.id) || this.localSettled.get(d.id) === d.createdAt;
+    const map = new Map(this.drafts.filter((d) => !skip(d)).map((d) => [d.id, d] as const));
+    if (this.transient && !skip(this.transient)) map.set(this.transient.id, this.transient);
     return [...map.values()];
   }
 
@@ -113,7 +121,9 @@ export class LivePreview {
     if (draft.op.type === "rebind-token") {
       const style = index.tokens.entry.devId ? styleByDevId(index.tokens.entry.devId) : null;
       if (!style) return { style: null, state: "missing", message: "draft.message.tokenSheetMissing" };
-      const decl = findRootDeclaration(style.textContent ?? "", draft.op.token);
+      // The block of the draft: a theme rule (since 1.14.0) or the scope rule.
+      const selector = blockSelector(index, draft.op.theme);
+      const decl = selector ? findRootDeclaration(style.textContent ?? "", draft.op.token, selector) : null;
       if (!decl || decl === "ambiguous") return { style, state: "other", message: "draft.message.tokenNotUnique" };
       const value = normalizeValue(decl.value);
       if (value === before) return { style, state: "before", message: null };
@@ -168,7 +178,9 @@ export class LivePreview {
       const { draft } = entry;
       if (draft.op.type === "rebind-token") {
         const token = draft.op.token;
-        const rules = flattenStyleRules(style.sheet.cssRules).filter((flat) => flat.rule.selectorText === ":root" && flat.rule.style.getPropertyValue(token) !== "");
+        const index = this.getIndex();
+        const selector = index ? blockSelector(index, draft.op.theme) : null;
+        const rules = selector ? flattenStyleRules(style.sheet.cssRules).filter((flat) => flat.rule.selectorText === selector && flat.rule.style.getPropertyValue(token) !== "") : [];
         if (rules.length !== 1) failed.add(draft.id);
         else rules[0].rule.style.setProperty(token, draft.after);
         continue;
@@ -193,10 +205,13 @@ export class LivePreview {
       }
       // Same replacements as the server: the name of the refIndex-th var(), the keyword of a component, a literal
       // component replaced by var(). Tokenizations last: they add a reference, which moves the numbers of later ones.
+      const items = this.getIndex()?.tokens.items ?? [];
+      const resolvedOf = (name: string) => items.find((t) => t.name === name)?.resolvedValue ?? null;
       const ordered = [...group].sort((a, b) => Number(a.draft.op.type === "tokenize-literal") - Number(b.draft.op.type === "tokenize-literal"));
       for (const { draft } of ordered) {
         try {
-          if (draft.op.type === "rebind-declaration") text = replaceVarName(text, draft.op.refIndex, draft.op.fromToken, draft.op.toToken);
+          // A literal fallback becomes the new token's value, as the server writes it (since 1.15.0).
+          if (draft.op.type === "rebind-declaration") text = rebindVarValue(text, draft.op.refIndex, draft.op.fromToken, draft.op.toToken, resolvedOf(draft.op.toToken));
           else if (draft.op.type === "set-keyword") text = replaceComponent(text, draft.op.component, draft.op.fromKeyword, draft.op.toKeyword);
           else if (draft.op.type === "tokenize-literal") text = tokenizeComponent(text, draft.op.component, draft.op.literal, draft.op.toToken);
         } catch {

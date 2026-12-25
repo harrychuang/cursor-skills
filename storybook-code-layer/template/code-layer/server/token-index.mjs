@@ -40,6 +40,12 @@ function countDiffLines(a, b) {
 
 export function buildTokenIndex({ config, postcss }) {
   const prefix = config.tokens.prefix;
+  // The selector the tokens are declared on (since 1.13.0; :root by default).
+  const scope = config.tokens.scope ?? ":root";
+  // Theme blocks (since 1.14.0): top-level rules after the scope rule, one per configured theme.
+  const themes = config.tokens.themes ?? [];
+  const themeOfSelector = new Map(themes.map((t) => [t.selector, t.name]));
+  const themeDecls = [];
   const relW = (abs) => relativePosix(config.workspaceRoot, abs);
   const problems = [];
   const diagnostics = [];
@@ -47,38 +53,61 @@ export function buildTokenIndex({ config, postcss }) {
   const files = [];
   const { entry, tiers } = config.tokens;
 
-  // Entry: @import order decides which :root block of the served sheet is which tier.
+  // One file for all tiers (since 1.12.0): the entry file holds the tokens and
+  // a token's tier is read from its name prefix. Otherwise the entry imports one
+  // file per tier, and @import order decides which :root block of the served
+  // sheet is which tier.
+  const singleFile = config.tokens.layout === "single-file";
   const blocks = [];
-  const entrySource = readCssSource(entry.source);
-  files.push({ id: "tokens:entry", role: "entry", source: relW(entry.source), mirror: entry.mirror ? relW(entry.mirror) : null, diskHash: entrySource.diskHash });
-  if (!entrySource.ok) {
-    problems.push(`${relW(entry.source)}: ${entrySource.reason}`);
+  const writableTier = (tier) => tiers.some((t) => t.tier === tier && t.writable);
+  let tokenFiles;
+  if (singleFile) {
+    for (const tier of tiers) blocks.push({ tier: tier.tier, rootRuleIndex: 0 });
+    tokenFiles = [
+      {
+        id: "tokens:file",
+        role: "tiers",
+        tiers: tiers.map((t) => t.tier),
+        source: entry.source,
+        mirror: entry.mirror,
+        writable: tiers.some((t) => t.writable),
+        tierOf: (name) => tierOfName(name, prefix),
+      },
+    ];
   } else {
-    const entryRoot = postcss.parse(entrySource.text);
-    const imports = importTargets(entryRoot, entry.source);
-    const extra = entryRoot.nodes.filter((n) => n.type !== "comment" && !(n.type === "atrule" && n.name === "import"));
-    if (extra.length > 0) problems.push(`${relW(entry.source)} contains rules besides @import`);
-    imports.forEach((target, index) => {
-      const tier = tiers.find((t) => t.source === target);
-      if (!tier) problems.push(`${relW(entry.source)} imports an unconfigured file ${relW(target)}`);
-      else blocks.push({ tier: tier.tier, rootRuleIndex: index });
-    });
-    for (const tier of tiers) {
-      if (!imports.includes(tier.source)) problems.push(`${relW(entry.source)} does not import ${relW(tier.source)}`);
+    const entrySource = readCssSource(entry.source);
+    files.push({ id: "tokens:entry", role: "entry", source: relW(entry.source), mirror: entry.mirror ? relW(entry.mirror) : null, diskHash: entrySource.diskHash });
+    if (!entrySource.ok) {
+      problems.push(`${relW(entry.source)}: ${entrySource.reason}`);
+    } else {
+      const entryRoot = postcss.parse(entrySource.text);
+      const imports = importTargets(entryRoot, entry.source);
+      const extra = entryRoot.nodes.filter((n) => n.type !== "comment" && !(n.type === "atrule" && n.name === "import"));
+      if (extra.length > 0) problems.push(`${relW(entry.source)} contains rules besides @import`);
+      imports.forEach((target, index) => {
+        const tier = tiers.find((t) => t.source === target);
+        if (!tier) problems.push(`${relW(entry.source)} imports an unconfigured file ${relW(target)}`);
+        else blocks.push({ tier: tier.tier, rootRuleIndex: index });
+      });
+      for (const tier of tiers) {
+        if (!imports.includes(tier.source)) problems.push(`${relW(entry.source)} does not import ${relW(tier.source)}`);
+      }
     }
+    tokenFiles = tiers.map((tier) => ({ id: `tokens:${tier.tier}`, role: "tier", tier: tier.tier, source: tier.source, mirror: tier.mirror, writable: tier.writable, tierOf: () => tier.tier }));
   }
 
-  // Tier files: exactly one top-level :root each; each token declared once.
-  for (const tier of tiers) {
-    const source = readCssSource(tier.source);
-    const fileId = `tokens:${tier.tier}`;
+  // Token files: exactly one top-level rule each, on the scope, then at most one
+  // rule per configured theme; each token declared once in the scope rule.
+  for (const tokenFile of tokenFiles) {
+    const source = readCssSource(tokenFile.source);
+    const fileId = tokenFile.id;
     const info = {
       id: fileId,
-      role: "tier",
-      tier: tier.tier,
-      source: relW(tier.source),
-      mirror: tier.mirror ? relW(tier.mirror) : null,
-      writable: tier.writable,
+      role: tokenFile.role,
+      ...(singleFile ? { tiers: tokenFile.tiers } : { tier: tokenFile.tier }),
+      source: relW(tokenFile.source),
+      mirror: tokenFile.mirror ? relW(tokenFile.mirror) : null,
+      writable: tokenFile.writable,
       diskHash: source.diskHash,
       singleRoot: false,
       tokenCount: 0,
@@ -89,14 +118,45 @@ export function buildTokenIndex({ config, postcss }) {
       continue;
     }
     const root = postcss.parse(source.text);
-    const topRules = root.nodes.filter((n) => n.type === "rule");
+    const selectors = root.nodes.filter((n) => n.type === "rule").map((rule) => rule.selector.trim());
     const topAtRules = root.nodes.filter((n) => n.type === "atrule");
-    info.singleRoot = topRules.length === 1 && topRules[0].selector.trim() === ":root" && topAtRules.length === 0;
-    if (!info.singleRoot) problems.push(`${info.source} must contain exactly one top-level :root rule`);
+    const baseAt = selectors.indexOf(scope);
+    const seenThemes = new Set();
+    let shapeOk = selectors.filter((selector) => selector === scope).length === 1 && topAtRules.length === 0;
+    selectors.forEach((selector, i) => {
+      if (selector === scope) return;
+      const theme = themeOfSelector.get(selector);
+      // A theme rule overrides the scope rule only after it, whatever its specificity: the order is required.
+      if (!theme || seenThemes.has(theme) || i < baseAt) shapeOk = false;
+      if (theme) seenThemes.add(theme);
+    });
+    info.singleRoot = shapeOk;
+    if (!info.singleRoot) {
+      problems.push(
+        themes.length > 0
+          ? `${info.source} must contain exactly one top-level ${scope} rule and, after it, at most one rule per theme of tokens.themes`
+          : `${info.source} must contain exactly one top-level ${scope} rule`,
+      );
+    }
+    const untiered = new Set();
     root.walkDecls((decl) => {
       if (!decl.prop.startsWith("--")) return;
+      const tier = tokenFile.tierOf(decl.prop);
+      if (tier === null) {
+        // In one file for all tiers, a name without a tier prefix is not a design token.
+        if (!untiered.has(decl.prop)) diagnostics.push({ code: "token-without-tier", token: decl.prop, file: info.source, line: decl.source.start.line });
+        untiered.add(decl.prop);
+        return;
+      }
       const parent = decl.parent;
-      const inRoot = parent.type === "rule" && parent.parent?.type === "root" && parent.selector.trim() === ":root";
+      const topLevel = parent.type === "rule" && parent.parent?.type === "root";
+      const theme = topLevel ? themeOfSelector.get(parent.selector.trim()) ?? null : null;
+      if (theme) {
+        // Recorded on the token once every scope rule is read.
+        themeDecls.push({ decl, tier, theme, fileId, info });
+        return;
+      }
+      const inRoot = topLevel && parent.selector.trim() === scope;
       const rawValue = decl.raws.value?.raw ?? decl.value;
       const existing = tokens.get(decl.prop);
       if (existing) {
@@ -108,9 +168,9 @@ export function buildTokenIndex({ config, postcss }) {
       info.tokenCount += 1;
       tokens.set(decl.prop, {
         name: decl.prop,
-        tier: tier.tier,
+        tier,
         source: "tier",
-        writable: tier.writable,
+        writable: singleFile ? writableTier(tier) : tokenFile.writable,
         fileId,
         file: info.source,
         line: decl.source.start.line,
@@ -120,13 +180,65 @@ export function buildTokenIndex({ config, postcss }) {
         alias: shape.kind === "single-var" ? shape.name : null,
         important: decl.important === true,
         inRoot,
-        tierNameOk: tierOfName(decl.prop, prefix) === tier.tier,
+        tierNameOk: tierOfName(decl.prop, prefix) === tier,
         duplicate: false,
         shadowedBy: [],
         variants: [],
         usedBy: [],
         aliasedBy: [],
+        themes: [],
+        themeOnly: false,
       });
+    });
+  }
+
+  // Theme declarations: a theme's value of a token of the scope rule, or a token only themes declare.
+  for (const { decl, tier, theme, fileId, info } of themeDecls) {
+    const rawValue = decl.raws.value?.raw ?? decl.value;
+    const line = decl.source.start.line;
+    let token = tokens.get(decl.prop);
+    if (!token) {
+      info.tokenCount += 1;
+      token = {
+        name: decl.prop,
+        tier,
+        source: "tier",
+        writable: singleFile ? writableTier(tier) : tiers.find((t) => t.tier === tier)?.writable === true,
+        fileId,
+        file: info.source,
+        line,
+        rawValue: null,
+        declaredValue: null,
+        shape: "raw",
+        alias: null,
+        important: false,
+        inRoot: false,
+        tierNameOk: tierOfName(decl.prop, prefix) === tier,
+        duplicate: false,
+        shadowedBy: [],
+        variants: [],
+        usedBy: [],
+        aliasedBy: [],
+        themes: [],
+        themeOnly: true,
+      };
+      tokens.set(decl.prop, token);
+    }
+    const existing = token.themes.find((d) => d.theme === theme);
+    if (existing) {
+      existing.duplicate = true;
+      diagnostics.push({ code: "duplicate-token-declaration", token: decl.prop, file: info.source, line, theme });
+      continue;
+    }
+    const shape = classifyValue(rawValue);
+    token.themes.push({
+      theme,
+      line,
+      rawValue,
+      declaredValue: normalizeValue(rawValue),
+      shape: shape.kind,
+      alias: shape.kind === "single-var" ? shape.name : null,
+      duplicate: false,
     });
   }
 
@@ -146,7 +258,8 @@ export function buildTokenIndex({ config, postcss }) {
       const atRules = atRuleChain(decl);
       const rawValue = decl.raws.value?.raw ?? decl.value;
       const where = { file: relW(abs), line: decl.source.start.line, selector, atRules, declaredValue: normalizeValue(rawValue) };
-      const isRoot = selector === ":root" && atRules.length === 0;
+      // :root reaches the scope element too, by inheritance.
+      const isRoot = (selector === ":root" || selector === scope) && atRules.length === 0;
       const existing = tokens.get(decl.prop);
       if (existing?.source === "tier") {
         existing.shadowedBy.push(where);
@@ -202,7 +315,7 @@ export function buildTokenIndex({ config, postcss }) {
       }
       seen.add(current.alias);
       const next = tokens.get(current.alias);
-      if (!next || next.rootless) {
+      if (!next || next.rootless || next.themeOnly) {
         resolution = "undefined";
         current = null;
         break;
@@ -210,6 +323,8 @@ export function buildTokenIndex({ config, postcss }) {
       current = next;
     }
     token.chain = chain;
+    // A token only themes declare has no value outside them.
+    if (token.themeOnly) resolution = "undefined";
     token.resolution = resolution;
     token.resolvedValue = resolution === "ok" && current ? current.declaredValue : null;
     token.kind = inferKind(token.resolvedValue);
@@ -227,7 +342,10 @@ export function buildTokenIndex({ config, postcss }) {
 
   // Source of truth versus mirror, for every configured pair.
   const mirrors = [];
-  for (const pair of [{ id: "tokens:entry", ...entry }, ...tiers.map((t) => ({ id: `tokens:${t.tier}`, source: t.source, mirror: t.mirror }))]) {
+  const pairs = singleFile
+    ? [{ id: "tokens:file", source: entry.source, mirror: entry.mirror }]
+    : [{ id: "tokens:entry", ...entry }, ...tiers.map((t) => ({ id: `tokens:${t.tier}`, source: t.source, mirror: t.mirror }))];
+  for (const pair of pairs) {
     if (!pair.mirror) continue;
     const a = fs.readFileSync(pair.source);
     const b = fs.existsSync(pair.mirror) ? fs.readFileSync(pair.mirror) : null;

@@ -9,6 +9,7 @@ export const KEYWORD_PATTERN: RegExp;
 export function isLayoutProperty(property: string): property is LayoutProperty;
 export function layoutOptions(property: string): string[];
 export function isLayoutKeyword(property: string, keyword: string): boolean;
+export function sameKeyword(a: string | null | undefined, b: string | null | undefined): boolean;
 export function isFlexDisplay(value: string | null | undefined): boolean;
 export function settersOf(property: string): string[];
 export function layoutSentinel(property: string, current: string | null | undefined): string | null;

@@ -3,9 +3,10 @@
 import type { PairingEntry } from "../shared/pairing.mjs";
 import { EVENTS, type Draft, type Envelope, type IndexJson } from "../shared/protocol";
 import { tokenizeComponent } from "../shared/literals.mjs";
-import { normalizeValue, replaceComponent, replaceVarName } from "../shared/value-refs.mjs";
+import { normalizeValue, rebindVarValue, replaceComponent } from "../shared/value-refs.mjs";
 import { refreshServer, settle } from "./actions";
 import { getJson, postJson } from "./api";
+import { resolvedOf } from "./drafts";
 import { emitToPreview, onPreview } from "./channel";
 import { IDLE_APPLY, store, type ApplyState, type DocumentEdit, type PostApplyReport, type VerifyItemView } from "./store";
 
@@ -94,9 +95,11 @@ export function buildApplyBatch(drafts: Draft[], index: IndexJson) {
     };
     if (draft.op.type === "rebind-token") {
       const op = draft.op;
-      const declared = index.tokens.items.find((t) => t.name === op.token)?.declaredValue;
-      const values = currentValues(declared ? normalizeValue(declared) : null, 0, draft);
-      return { id, type: op.type, token: op.token, fromToken: op.fromToken, toToken: op.toToken, before: { value: values.before }, after: { value: values.after }, reason };
+      // The declaration of the draft's block: a theme's (since 1.14.0) or the scope rule's.
+      const item = index.tokens.items.find((t) => t.name === op.token);
+      const declared = op.theme ? item?.themes?.find((d) => d.theme === op.theme)?.declaredValue : item?.declaredValue;
+      const values = currentValues(declared ? normalizeValue(declared) : null, 0, draft, index);
+      return { id, type: op.type, token: op.token, fromToken: op.fromToken, toToken: op.toToken, before: { value: values.before }, after: { value: values.after }, reason, ...(op.theme ? { theme: op.theme } : {}) };
     }
     const op = draft.op;
     const rule = index.css.files.find((f) => f.file === op.file)?.rules[op.ordinal];
@@ -129,7 +132,7 @@ export function buildApplyBatch(drafts: Draft[], index: IndexJson) {
       }
       return { id, type: op.type, file: op.file, rule: locator, declaration: { property: op.property }, component: op.component, literal: op.literal, toToken: op.toToken, before: { value: values.before }, after: { value: values.after }, reason };
     }
-    const values = currentValues(declared ?? null, op.refIndex, draft);
+    const values = currentValues(declared ?? null, op.refIndex, draft, index);
     return {
       id,
       type: op.type,
@@ -155,10 +158,12 @@ export function buildApplyBatch(drafts: Draft[], index: IndexJson) {
  * the values the change was staged with are sent, and the server answers that
  * the source changed.
  */
-function currentValues(declared: string | null, refIndex: number, draft: Draft): { before: string; after: string } {
+function currentValues(declared: string | null, refIndex: number, draft: Draft, index: IndexJson): { before: string; after: string } {
   if (declared !== null && (draft.op.type === "rebind-token" || draft.op.type === "rebind-declaration")) {
     try {
-      return { before: declared, after: replaceVarName(declared, refIndex, draft.op.fromToken, draft.op.toToken) };
+      // A declaration's literal fallback becomes the new token's value (since 1.15.0).
+      const fallback = draft.op.type === "rebind-declaration" ? resolvedOf(index, draft.op.toToken) : null;
+      return { before: declared, after: rebindVarValue(declared, refIndex, draft.op.fromToken, draft.op.toToken, fallback) };
     } catch {
       // fall through to the staged values
     }

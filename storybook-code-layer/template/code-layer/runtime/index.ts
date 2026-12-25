@@ -30,6 +30,7 @@ import { Overlay } from "./overlay";
 import { flattenStyleRules } from "./sheets";
 import { specificity } from "./cascade";
 import { buildContext, probeScope, traceElement, type ProbeResult, type TraceContext } from "./tracer";
+import { scopeElementOf } from "./tokens";
 import { measure, runVerification, saveArmed, type VerifyRequest, type Witness } from "./verify";
 import { installSceneCapture, sceneViews, viewOfCanvas } from "./scene/capture";
 import * as scene from "./scene/model";
@@ -334,9 +335,13 @@ export class Runtime {
     });
   }
 
+  /** Token values for picker swatches, read on the selected element's scope element (since 1.13.0). */
   emitTokenValues(): void {
     if (!this.index) return;
-    const live = getComputedStyle(document.documentElement);
+    const scope = this.index.tokens.scope ?? ":root";
+    const at =
+      (this.selected ? scopeElementOf(this.selected, scope) : null) ?? (scope === ":root" ? null : document.querySelector(scope)) ?? document.documentElement;
+    const live = getComputedStyle(at);
     const values: Record<string, string> = {};
     for (const token of this.index.tokens.items) values[token.name] = live.getPropertyValue(token.name).trim();
     emitToManager(this.channel, EVENTS.tokenValues, { revision: this.index.revision, values });
@@ -547,6 +552,8 @@ export class Runtime {
     const width = html.offsetWidth ?? Math.round(element.getBoundingClientRect().width);
     const height = html.offsetHeight ?? Math.round(element.getBoundingClientRect().height);
     this.overlay?.setSelection(element, labelFor(element, this.prefixes), `${width} × ${height}`);
+    // Swatches follow the scope element of the selection (a page may hold more than one).
+    if (this.active && this.index && (this.index.tokens.scope ?? ":root") !== ":root") this.emitTokenValues();
     void this.traceSelected(reason);
   }
 

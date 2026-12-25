@@ -31,6 +31,11 @@ const SCENE_WRITE_DEFAULTS = { exportTimeoutMs: 900000, maxObjects: 12 };
 const SCENE_SWAP_DEFAULTS = { maxLines: 30 };
 
 export const LOCALES = ["zh-Hant", "en"];
+/** A token scope (since 1.13.0): `:root`, or an optional element name followed by classes and ids. */
+export const SCOPE_PATTERN = /^(?::root|[a-zA-Z][a-zA-Z0-9-]*(?:[.#][A-Za-z_-][\w-]*)*|(?:[.#][A-Za-z_-][\w-]*)+)$/;
+// A theme block (since 1.14.0): a compound selector on the scope element itself, with at least one class or id.
+export const THEME_SELECTOR_PATTERN = /^(?:[a-zA-Z][a-zA-Z0-9-]*|:root)?(?:[.#][A-Za-z_-][\w-]*)+$/;
+export const THEME_NAME_PATTERN = /^[a-z][a-z0-9-]{0,31}$/;
 export const DEFAULT_PAIRING = { containerSuffix: "-container-color", contentSuffix: "-text-color" };
 
 function requireType(value, type, where) {
@@ -74,20 +79,59 @@ export function resolveConfig(raw, { projectRoot, configFile = null }) {
   // Since 1.11.0 tokens and 3D writes (scene.write, scene.swap) may share one
   // binding: an AI request follows what is selected, an element or a 3D object.
   if (tokens) {
-    onlyKeys(tokens, ["prefix", "entry", "tiers", "readonlySources"], "config.tokens");
+    onlyKeys(tokens, ["prefix", "scope", "themes", "entry", "tiers", "readonlySources"], "config.tokens");
     requireType(tokens.prefix, "string", "config.tokens.prefix");
     requireType(tokens.entry, "object", "config.tokens.entry");
+    // Since 1.13.0 the tokens may be declared on a selector other than :root. Only
+    // a compound of an element name, classes and ids: written the same way by
+    // postcss, the declaration scanner and the browser's CSSOM, so all three
+    // compare it as a string.
+    if (tokens.scope !== undefined && (typeof tokens.scope !== "string" || !SCOPE_PATTERN.test(tokens.scope))) {
+      throw new ConfigError("config.tokens.scope must be :root or one compound selector of an element name, classes and ids");
+    }
+    // Since 1.14.0 theme blocks of the token files: each a compound selector that
+    // the scope element itself matches when the theme is active.
+    if (tokens.themes !== undefined) {
+      if (!Array.isArray(tokens.themes) || tokens.themes.length < 1 || tokens.themes.length > 8) {
+        throw new ConfigError("config.tokens.themes must list 1 to 8 themes");
+      }
+      const names = new Set();
+      const selectors = new Set([tokens.scope ?? ":root"]);
+      tokens.themes.forEach((theme, i) => {
+        const where = `config.tokens.themes[${i}]`;
+        requireType(theme, "object", where);
+        onlyKeys(theme, ["name", "selector"], where);
+        if (typeof theme.name !== "string" || !THEME_NAME_PATTERN.test(theme.name)) throw new ConfigError(`${where}.name must be lowercase letters, digits and hyphens, starting with a letter`);
+        if (typeof theme.selector !== "string" || !THEME_SELECTOR_PATTERN.test(theme.selector)) throw new ConfigError(`${where}.selector must be one compound selector of classes and ids (optionally after an element name or :root)`);
+        if (theme.selector === (tokens.scope ?? ":root")) throw new ConfigError(`${where}.selector is the scope`);
+        if (names.has(theme.name)) throw new ConfigError(`${where}.name is used twice`);
+        if (selectors.has(theme.selector)) throw new ConfigError(`${where}.selector is used twice`);
+        names.add(theme.name);
+        selectors.add(theme.selector);
+      });
+    }
   }
   const entry = tokens ? tokens.entry : null;
-  const tiers = (tokens ? requireType(tokens.tiers, "array", "config.tokens.tiers") : []).map((tier, index) => {
+  const rawTiers = tokens ? requireType(tokens.tiers, "array", "config.tokens.tiers") : [];
+  // Since 1.12.0 the three tiers may live in the entry file itself: then no tier
+  // names a source, and each token's tier is read from its name prefix.
+  const withSource = rawTiers.filter((tier) => tier !== null && typeof tier === "object" && tier.source !== undefined).length;
+  if (withSource > 0 && withSource < rawTiers.length) {
+    throw new ConfigError("config.tokens.tiers: every tier names its own source file, or none does");
+  }
+  const singleFile = rawTiers.length > 0 && withSource === 0;
+  const entrySource = entry && singleFile ? abs(entry.source, "config.tokens.entry.source") : null;
+  const entryMirror = entry && singleFile && entry.mirror ? abs(entry.mirror, "config.tokens.entry.mirror") : null;
+  const tiers = rawTiers.map((tier, index) => {
     const where = `config.tokens.tiers[${index}]`;
     requireType(tier, "object", where);
     onlyKeys(tier, ["tier", "source", "mirror", "writable"], where);
     if (!["ref", "sys", "comp"].includes(tier.tier)) throw new ConfigError(`${where}.tier must be ref, sys or comp`);
+    if (singleFile && tier.mirror !== undefined) throw new ConfigError(`${where}: a tier without source is mirrored by tokens.entry.mirror`);
     return {
       tier: tier.tier,
-      source: abs(tier.source, `${where}.source`),
-      mirror: tier.mirror ? abs(tier.mirror, `${where}.mirror`) : null,
+      source: singleFile ? entrySource : abs(tier.source, `${where}.source`),
+      mirror: singleFile ? entryMirror : tier.mirror ? abs(tier.mirror, `${where}.mirror`) : null,
       writable: tier.writable === true,
     };
   });
@@ -206,11 +250,14 @@ export function resolveConfig(raw, { projectRoot, configFile = null }) {
     tokens: tokens
       ? {
           prefix: tokens.prefix,
+          scope: tokens.scope ?? ":root",
+          themes: (tokens.themes ?? []).map((theme) => ({ name: theme.name, selector: theme.selector })),
           entry: {
             source: abs(entry.source, "config.tokens.entry.source"),
             mirror: entry.mirror ? abs(entry.mirror, "config.tokens.entry.mirror") : null,
           },
           tiers,
+          layout: singleFile ? "single-file" : "tier-files",
           readonlySources: requireType(tokens.readonlySources ?? [], "array", "config.tokens.readonlySources").map((p, i) =>
             abs(p, `config.tokens.readonlySources[${i}]`),
           ),

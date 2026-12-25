@@ -19,8 +19,8 @@
 
 ## 需求
 
-- Storybook 10，Vite 版的 framework（`@storybook/*-vite`），不使用 CSF factories（`defineMain`／`definePreview`）。Storybook 11 會顯示 `storybook-version-partly-verified`：選取與檢視（含 3D）已在 11.0 驗證，寫入 token 只在 10 驗證過。
-- 要**修改**：設計 token 是 CSS 自訂屬性，分三層 `--<前綴>-ref-*`、`--<前綴>-sys-*`、`--<前綴>-comp-*`，每層一個檔，由一個入口樣式表依序 `@import`，而且 Storybook 的 preview 有載入它；元件樣式表以 `var(--…)` 引用 token；元件的根元素有 `data-component`。
+- Storybook 10 或 11，Vite 版的 framework（`@storybook/*-vite`），不使用 CSF factories（`defineMain`／`definePreview`）。1.16.0 起所有 CSS 寫入都在 Storybook 11.0.5 驗證過（改 token、宣告與別名、主題區塊、寫死的值換成 token、排列關鍵字、反向還原），和 10 一樣不再顯示警告；其他主版本會顯示 `storybook-version-unverified`（只是提醒，不擋安裝）。
+- 要**修改**：設計 token 是 CSS 自訂屬性，分三層 `--<前綴>-ref-*`、`--<前綴>-sys-*`、`--<前綴>-comp-*`。兩種寫法擇一：每層一個檔，由一個入口樣式表依序 `@import`，而且 Storybook 的 preview 有載入它；或（1.12.0 起）三層都寫在同一個檔唯一的頂層 `:root` 規則裡、靠前綴分層，由 preview 或某個元件模組匯入都可以。1.13.0 起，那一條頂層規則也可以不是 `:root`，而是綁定的 `tokens.scope` 指定的選擇器（例如 `.sv-theme`）。1.14.0 起，這條規則後面可以再接主題區塊，每個主題一條規則，列在綁定的 `tokens.themes`（例如深色的 `.sv-theme.sv-theme--dark`）。元件樣式表以 `var(--…)` 引用 token；1.15.0 起也可以經過別名引用（元件樣式表裡的自訂屬性，值是一個 token 的 `var()`，例如 `--proto-accent: var(--md-sys-color-primary, #6750a4)`），別名所在的樣式表要在 `components.roots` 裡。元件的根元素有 `data-component`。兩種寫法的 ref 層都不可寫。
 - 要**檢視 3D 物件**：專案的相依套件裡有 `three`。沒有 token 系統的 3D 專案會得到「只有場景」的綁定：整個工具唯讀，伺服器也沒有寫入的路徑。
 - 要**請 AI 修改 3D 物件**（1.7.0 起）：綁定有 `scene`（「只有場景」，或 1.11.0 起和 `tokens` 一起）、這台電腦裝了 Blender、每個物件有一個 `.blend` 原始檔，以及一支用 Blender 背景執行的匯出腳本（`-P <腳本> -- <物件名稱>`），它會從原始檔重新產生每個物件的 `.glb`。材質名稱要是「前綴 + token 名稱 + 後綴」的形式（例如 `clay-pink`），工具才能找到某個 token 的材質。匯出讀寫的檔都要在工作區裡。
 - 要**換物件**或**調整物件大小**（1.8.0、1.10.0 起）：綁定有 `scene.components`（「只有場景」，或 1.11.0 起和 `tokens` 一起）、專案自己裝了 `typescript`（工具用它解析程式碼，本身不帶解析器），而且 story 以物件清單裡的名稱字串放物件（`['sheep', 0.95]`、`{ name: 'bed', scale: 1.5 }`、`<Model name="sheep" scale={0.9} />`）。
@@ -70,10 +70,57 @@ node scripts/install_code_layer.mjs --project-root <storybook 根目錄> --check
 
 推導只會提出屬於這個 Storybook 的 token 檔（在它裡面、由它的 preview 載入，或它提供的那份的同名副本）；同一個上層資料夾裡其他專案的 token 檔不會被提出。
 
+1.12.0 起，Storybook 裡一個沒有 `@import`、在頂層 `:root` 規則裡宣告了同一前綴至少兩層 token 的樣式表，會被提出為「三層同檔」的 token 檔（排在每層一個檔的入口之後；候選不只一個時會問你）。綁定寫法是入口指向那個檔，tiers 不寫 `source`：
+
+```json
+"tokens": {
+  "prefix": "lw",
+  "entry": { "source": "src/tokens/lw-tokens.css" },
+  "tiers": [{ "tier": "ref" }, { "tier": "sys" }, { "tier": "comp", "writable": true }],
+  "readonlySources": []
+}
+```
+
+沒寫 `source` 的層用入口的檔（有 `entry.mirror` 時也用它的鏡像）；有的層寫 `source`、有的不寫，綁定會被拒絕。證據會列出匯入這個檔的模組，以及 preview 有沒有載入它：只有頁面或元件匯入時，只有畫出它們的 story 能改 token，在別的 story 換 token 會顯示「token 樣式表尚未載入」。
+
+1.13.0 起，token 檔唯一的頂層規則如果是 `:root` 以外的單一選擇器（元素名稱、class、id 組成的一個複合選擇器，例如 `.sv-theme`、`main.app-theme`），兩種寫法都會被提出；所有 token 檔都用同一個選擇器時，草稿會在 `prefix` 後面加上 `tokens.scope`，並在證據列出是哪幾個檔：
+
+```json
+"tokens": {
+  "prefix": "app",
+  "scope": ".app-theme",
+  "entry": { "source": "src/styles/app-tokens.css" },
+  "tiers": [{ "tier": "ref" }, { "tier": "sys" }, { "tier": "comp", "writable": true }],
+  "readonlySources": []
+}
+```
+
+沒寫 `tokens.scope` 時就是 `:root`，行為和以前一樣。有範圍時，token 從那條規則讀、也寫回那條規則：在 `.app-theme` 元素裡面的元素會顯示 token 的值、可以換 token；在所有 `.app-theme` 元素外面的元素，token 是未定義。`.a .b`、`:is(…)`、用逗號列出多個選擇器都不行，綁定會被拒絕（`config-invalid`）。每層一個檔時，各檔的第一條頂層規則不一樣就不會提出範圍，改成留一則說明。
+
+1.14.0 起，token 檔的第一條頂層規則是範圍（或 `:root`）；後面每一條「範圍選擇器再加上 class 或 id」的規則（例如 `.app-theme.app-theme--dark`，同一個檔裡每個最多一條）都是主題區塊，草稿會照檔裡的順序列成 `tokens.themes`。名稱取規則多加的最後一個 class：開頭是範圍的 class 加 `--` 就去掉（`app-theme--dark` → `dark`），轉成小寫，重複時加 `-2`；名稱不夠清楚可以自己改：
+
+```json
+"tokens": {
+  "prefix": "app",
+  "scope": ".app-theme",
+  "themes": [
+    { "name": "dark", "selector": ".app-theme.app-theme--dark" },
+    { "name": "day", "selector": ".app-theme.app-theme--day" }
+  ],
+  "entry": { "source": "src/styles/app-tokens.css" },
+  "tiers": [{ "tier": "ref" }, { "tier": "sys" }, { "tier": "comp", "writable": true }],
+  "readonlySources": []
+}
+```
+
+範圍元素同時符合主題的選擇器時，那個主題就是作用中：檢視器的元素資訊列會顯示「主題：dark」，token 鏈照實際生效的區塊走。換 token 時，作用中的主題區塊有宣告這個 token，就寫進那個區塊、只有那個主題會變；沒有宣告，就寫回基本區塊，範圍選單下方會先說哪些主題會一起變。Code Layer 不會在主題區塊裡新增宣告。預覽、驗證、還原、AI 結果的檢查都用同一個區塊。只寫在主題區塊裡的 token，只能在那個主題裡換。範圍選擇器後面還有別的規則（別的選擇器、後代選擇器、`@media`）時，草稿不寫 `tokens.themes`、留一則說明，token 編輯維持停用，直到那條規則拿掉或改成主題區塊。
+
 綁定檔 `code-layer.config.json` 歸專案所有：安裝器、更新、移除都不會改它。常用的選用鍵：
 
 - `scene.units`：3D 尺寸後面顯示的單位，例如 `"m"`。
 - `locale`：`"zh-Hant"` 或 `"en"`，是沒有在檢視器切換過語言的人看到的語言（沒設定時依瀏覽器語言）。每個人在標題列切換的選擇優先。
+- `tokens.scope`（1.13.0 起）：token 規則所在的選擇器，沒寫就是 `:root`。推導會依上面的方式提出，通常不用自己寫。
+- `tokens.themes`（1.14.0 起）：1 到 8 個 `{ "name", "selector" }`。名稱是小寫英文字母、數字與連字號，以字母開頭、最多 32 字；選擇器是一個由 class、id 組成的複合選擇器（前面可以有元素名稱或 `:root`），不能和範圍或別的主題相同。推導會依上面的方式提出。
 - `tokens.tiers` 裡 sys 層的 `writable: true`：開放「全域 system token」範圍。預設關閉，因為改一個 system token 會影響所有用到該角色的元件。ref 層永遠不可寫。
 - `governance.componentSpecsDir`：元件規格（`<元件 id>.md`，內含 `## Token Contract` 表）所在目錄。設定後，改綁 comp token 時表中對應的列會在同一筆交易裡改寫。
 - `governance.proseScan: false`：關閉「仍提到舊角色名稱的文字」的搜尋。
@@ -93,6 +140,11 @@ node scripts/install_code_layer.mjs --project-root <storybook 根目錄> --unins
 - 更新以 receipt 做三方比對：你沒動過的檔才會被更新；你改過的檔是衝突，整個更新不寫任何檔（`--force-managed` 會丟棄你對那些檔的修改，請先看清楚清單）。
 - 移除只拿走安裝器放進去的東西：preset 元素、它加的 import 與 tsconfig 排除項、沒被改過的模板檔。綁定檔與紀錄、備份都保留。
 - 更新或移除成功後要重新啟動 Storybook。
+- 從 1.11.0 升級到 1.12.0：沒有新增的檔，綁定不用改；每層一個檔的專案行為不變。想改成三層同檔時，把三層的 `:root` 內容合進一個檔的同一個 `:root`，入口改成那個檔，tiers 拿掉 `source` 與 `mirror`。
+- 從 1.12.0 升級到 1.13.0：沒有新增的檔，綁定不用改；沒寫 `tokens.scope` 的專案行為不變。token 檔寫在 `.sv-theme { … }` 這種範圍裡的專案，在綁定的 `tokens` 加上 `"scope": ".sv-theme"`（或重新跑推導比對），重新啟動 Storybook 後就能編輯；檔裡另有深色等主題區塊時，見下一項。
+- 從 1.13.0 升級到 1.14.0：沒有新增的檔，綁定不用改；沒寫 `tokens.themes` 的專案行為不變。token 檔在範圍規則後面還有主題區塊（例如 `.sv-theme.sv-theme--dark`）的專案，在綁定的 `tokens` 加上 `themes`（或重新跑推導比對），重新啟動 Storybook 後就能編輯。主題區塊要寫在範圍規則後面。
+- 從 1.14.0 升級到 1.15.0：沒有新增的檔，綁定不用改。帶字面預設值的 `var()` 與別名（例如原型樣式表裡的 `--proto-*` 對照區塊）重新啟動 Storybook 後就能改；別名所在的樣式表要在 `components.roots` 裡才會被索引。原本引用「沒有索引的樣式表裡的別名」的列，以前可以在「這條宣告」把別名換成 token，現在改成唯讀並說明原因。
+- 從 1.15.0 升級到 1.16.0：沒有新增的檔，綁定不用改。Storybook 11 的專案不再出現「token 寫入只在 10 驗證過」的警告。同一個頁面裡，一個修改套用（或還原）之後再暫存同一個修改，現在會照常預覽，不用重新整理頁面。在 Chrome 159 上換成 `flex-start`／`flex-end` 的排列修改，回到那一頁再驗證時不會再被誤判成不一致（Chrome 159 把這兩個值讀成 `flow-start`／`flow-end`）。
 - 重新啟動後，檢視器最下面一行會顯示新的版本（1.9.0 起），例如「Code Layer 1.9.0」。Storybook 重新啟動時頁面通常會自己重新整理；如果頁面沒有重新整理，這一行會保留原本的版本，檢視器上方會提示重新整理。
 
 ### 從 0.1.0（驗證版）升級
@@ -177,7 +229,10 @@ node scripts/install_code_layer.mjs --project-root <storybook 根目錄> --unins
 | 值是單一 `var(--token)`，或 `var()` 清單（例如 `border: var(--寬) solid var(--色)`）中的一個引用 | 可以改綁 |
 | 繼承自同一個元件的祖先 | 可以改綁；改的是祖先的宣告，浮層會說明 |
 | 寫死的數值（`0`、`12px`、`70%`、`#000`、單一字體），而且專案裡有這個屬性可以用的 token（1.4.0 起） | 可以換成既有的 token；列上標「未綁定」，只有「這條宣告」一個範圍，不能逐級調整，套用後就是一般的 token 列 |
-| 關鍵字（`auto`、`fit-content`）、`calc()` 等運算式、以逗號或斜線分隔的值（字體清單、橢圓圓角）、帶 fallback 的 `var()`、專案裡沒有可用 token 的寫死數值 | 只供檢視，並說明原因 |
+| 值是單一 `var()` 加上字面預設值，例如 `var(--token, #fff)`（1.15.0 起） | 可以改綁；預設值會一起換成新 token 的值，浮層在暫存前就會說明 |
+| 值引用的是別名，例如 `color: var(--proto-accent)`，而 `--proto-accent: var(--md-sys-color-primary, #6750a4)` 宣告在元素本身或祖先的元件樣式表裡（1.15.0 起） | 列上顯示真正的 token，鏈的第一環是別名；預設範圍「這個別名」改寫別名那一行（含預設值），用到這個別名的地方在每個主題都會變，浮層寫出用到幾處；也可以改 token 本身（元件 token、全域 system token，主題區塊照 1.14.0）；不提供「這條宣告」 |
+| 別名的值又是另一個別名、別名寫在行內樣式或沒有索引的樣式表、預設值裡還有 `var()` | 只供檢視，並說明原因 |
+| 關鍵字（`auto`、`fit-content`）、`calc()` 等運算式、以逗號或斜線分隔的值（字體清單、橢圓圓角）、專案裡沒有可用 token 的寫死數值 | 只供檢視，並說明原因 |
 | flex 容器（`display: flex` 或 `inline-flex`）的方向、對齊、分布、換行 | 可以從固定選項裡挑；已有宣告就改那個關鍵字，沒有就新增一行 |
 | 顯示方式（`display`）；不是 flex 容器的元素的方向、對齊、分布、換行 | 只供檢視 |
 | 由 `place-items`／`place-content` 簡寫設定的對齊與分布；值不是單一關鍵字（例如 `var()`、`safe center`） | 只供檢視，並說明原因 |
@@ -185,7 +240,7 @@ node scripts/install_code_layer.mjs --project-root <storybook 根目錄> --unins
 | 行內樣式、SVG 屬性、`!important`、`@layer`、未納入索引的樣式表、執行中的動畫 | 只供檢視，並說明原因 |
 | 工具無法確認這條宣告真的驅動這個元素（例如被別的規則蓋過） | 該範圍不提供修改 |
 
-改綁的目標：宣告可以改綁到 system token 或自己元件的 comp token；comp token 改綁到 system token；system token 改綁到 ref token。型別必須相容（顏色對顏色、尺寸對尺寸）。
+改綁的目標：宣告可以改綁到 system token 或自己元件的 comp token；別名改綁到和它目前那個 token 同一層的 token（別名可以引用別的元件的 comp token）；comp token 改綁到 system token；system token 改綁到 ref token。型別必須相容（顏色對顏色、尺寸對尺寸）。
 
 排列的選項是固定的，不能輸入其他值：
 
@@ -279,13 +334,15 @@ Claude Code 或 Codex 自動更新版本之後，對話框會顯示「版本變�
 ## 已知限制
 
 - 只處理 CSS 自訂屬性形式的 token。Sass 變數、CSS-in-JS、Tailwind 類別不在範圍內。
+- token 檔裡只能有一條基本的頂層規則：`:root`，或 1.13.0 起 `tokens.scope` 指定的選擇器（例如 `.sv-theme`）；1.14.0 起後面可以再接 `tokens.themes` 列出的主題區塊，每個主題最多一條。其他頂層規則（沒列在 `tokens.themes` 的選擇器、`@media` 等 at-rule、寫在基本規則前面的主題）會讓 token 編輯停用、列出問題、不寫入任何檔。改動只會寫進已經宣告這個 token 的區塊，不會在主題區塊裡新增宣告；元件規格與配對不會因為主題區塊的改動而改寫。1.15.0 起，帶字面預設值的 `var()` 與別名可以改：預設值一律換成新 token 在基本區塊解析出的值（預設值只在所有範圍元素之外才會用到，那裡沒有主題）；別名不分主題，改寫別名就是每個主題都變。別名的別名、寫在行內樣式或沒有索引的樣式表裡的別名、預設值裡還有 `var()` 的值、`border: 1px solid var(--x, #000)` 這種預設值在多個值裡的寫法，仍只供檢視。範圍只能是一個複合選擇器，不能是後代選擇器或選擇器清單。前綴不屬於任何一層的宣告不列入 token 表（`token-without-tier`）。AI 的結果改到不可寫那一層的宣告時，整筆結果被拒絕（`tier-not-writable`）。
 - 支援的書寫模式：`horizontal-tb`、`vertical-rl`、`vertical-lr`（`sideways-*` 的元素整個只供檢視）。
 - 追蹤看得到的樣式表是 `document.styleSheets` 裡、而且內容與原始檔一致的那些。以 `adoptedStyleSheets` 掛上的樣式、含 `@import` 或 `url()` 的元件樣式表不納入；被這類規則蓋過的列會被判為無法確認。
 - 偽元素（`::before`、`::after`）與互動狀態（`:hover`、`:focus`）的樣式不能選取或編輯。
 - 一次套用只在目前這個 story 上驗證畫面；其他 story 用到同一個 token 的地方不會逐一檢查（報告會列出影響的宣告數與元件數）。
 - 宣告範圍的 token 清單會列出同元件所有型別相容的 comp token，包含語意不相關的（例如線寬的候選裡有間距 token）；同一刻度的排在前面。
 - 規格表只在精確比對成立時改寫（唯一的 `## Token Contract` 標題、唯一一列、第二格等於舊 token）。其他情況不猜，列為文件待同步。
-- 沒有驗證過：story 的 play function、loader、story 開啟的 dialog／portal、Safari、Firefox。
+- 沒有驗證過：story 的 play function、loader、story 開啟的 dialog／portal、Safari、Firefox，以及 Storybook 11.0.5 以外的 11.x 小版本。
+- Chrome 159 起，沒有宣告的排列列（值來自沒有索引的規則或繼承）如果是 `flex-start`／`flex-end`，選項裡不會標出目前的值（瀏覽器回報的是 `flow-start`／`flow-end`）；選擇與寫入不受影響。
 - 同一個專案同時只能跑一個 Storybook。
 - 3D 物件只能透過「請 AI 修改」改顏色與部件的材質（1.7.0 起，需要 Blender 原始檔），用「換成…」換成清單裡的另一個物件（1.8.0 起），以及用「大小」改程式碼裡寫成一個數字的大小（1.10.0 起）；形狀、位置、方向、各軸不同的縮放、新增物件都不在範圍內。
 - 「換成…」只找得到以物件名稱字串放的物件；名稱由變數組出來、或放在這則 story 沒有用到的檔案裡時找不到，請改用「交給 AI…」。只支援 three.js（WebGL）；Babylon.js、PlayCanvas、`<model-viewer>` 與純 WebGPU 的場景選不到，會被當成一般的 canvas 元素。
@@ -360,6 +417,10 @@ CODE_LAYER_TEST_PROJECT=<複本> CODE_LAYER_SCENE_PROJECT=<複本> node test/run
 CODE_LAYER_SCENE_PROJECT=<複本> CODE_LAYER_SCENE_URL=http://localhost:<port> node test/run_scene_resize_browser.mjs [--shots <資料夾>]
 
 # token 與 3D 用同一份綁定（1.11.0 起；請用專案的複本，綁定要有 tokens、scene.swap 與 agent：會真的寫入再還原；不送出 AI 請求）
+# 選用：CODE_LAYER_COMBINED_OTHER_STORY（沒載入 token 檔的 story）、CODE_LAYER_COMBINED_SCOPE 與 CODE_LAYER_COMBINED_OUTSIDE（1.13.0：範圍外的元素看到 token 未定義）
+# 選用：CODE_LAYER_COMBINED_THEME_CLASS（1.14.0：在範圍元素加上這個 class 就是主題 CODE_LAYER_COMBINED_THEME；檢查元素資訊列、寫進主題區塊、寫回基本區塊；sys 層要可寫，其餘變數見腳本開頭）
+# 選用：CODE_LAYER_COMBINED_ALIAS_ELEMENT、_ALIAS_OTHER、_ALIAS_CHAINED（1.15.0：經過別名的列、改寫別名與預設值、深色時經過別名寫主題區塊、別名的別名唯讀；其餘變數見腳本開頭）
+# 選用：CODE_LAYER_COMBINED_LITERAL、CODE_LAYER_COMBINED_FLEX（1.16.0：寫死的顏色換成 token、換排列關鍵字、新增一行排列宣告，樣式表是 CODE_LAYER_COMBINED_EDITS_FILE）；同一個頁面裡套用並還原後再暫存同一個修改（B21）、手動改檔後反向還原（B22）一律執行
 CODE_LAYER_COMBINED_PROJECT=<複本> CODE_LAYER_COMBINED_URL=http://localhost:<port> node test/run_combined_browser.mjs [--shots <資料夾>]
 
 # build 產物不含 Code Layer（執行前先停掉 dev server）

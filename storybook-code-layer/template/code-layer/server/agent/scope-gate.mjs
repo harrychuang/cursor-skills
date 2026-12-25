@@ -36,8 +36,9 @@ export function globToRegExp(glob) {
  */
 export function allowedSet(config, specFiles = []) {
   const rel = (abs) => relativePosix(config.workspaceRoot, abs);
-  const tokenSources = config.tokens.tiers.filter((t) => t.writable).map((t) => rel(t.source));
-  const mirrors = [config.tokens.entry, ...config.tokens.tiers].map((t) => t.mirror).filter(Boolean).map(rel);
+  // One file for all tiers (1.12.0) lists the same source and mirror for every tier: each path counts once.
+  const tokenSources = [...new Set(config.tokens.tiers.filter((t) => t.writable).map((t) => rel(t.source)))];
+  const mirrors = [...new Set([config.tokens.entry, ...config.tokens.tiers].map((t) => t.mirror).filter(Boolean).map(rel))];
   const componentRoots = config.components.roots.map((root) => rel(root).replace(/\/+$/, ""));
   const specs = specFiles.map((f) => rel(f.abs));
   const globs = config.agent.allowedGlobs ? config.agent.allowedGlobs.map(globToRegExp) : null;
@@ -62,12 +63,32 @@ export function allowedSet(config, specFiles = []) {
   };
 }
 
-function customPropertyNames(postcss, text) {
-  const names = new Set();
+/** The key of a declaration: its rule's selector and its name, so a theme block (1.14.0) never hides the scope rule. */
+const KEY_SEPARATOR = "\u0000";
+const nameOfKey = (key) => key.slice(key.indexOf(KEY_SEPARATOR) + 1);
+
+/** Every custom property of a stylesheet, per rule, with its declared value (the last one in a rule wins). */
+function customProperties(postcss, text) {
+  const values = new Map();
   postcss.parse(text).walkDecls((decl) => {
-    if (decl.prop.startsWith("--")) names.add(decl.prop);
+    if (!decl.prop.startsWith("--")) return;
+    const selector = decl.parent?.type === "rule" ? decl.parent.selector.trim() : "";
+    values.set(`${selector}${KEY_SEPARATOR}${decl.prop}`, decl.value);
   });
-  return names;
+  return values;
+}
+
+/**
+ * In one file for all tiers, the declarations whose value changed although
+ * their tier (read from the name prefix) is not writable: the reference tier,
+ * a closed system tier, or a name without a tier.
+ */
+function closedTierChanges(config, before, after) {
+  const prefix = config.tokens.prefix;
+  const writable = new Set(config.tokens.tiers.filter((t) => t.writable).map((t) => t.tier));
+  const tierOf = (name) => new RegExp(`^--${prefix}-(ref|sys|comp)-`).exec(name)?.[1] ?? null;
+  const closed = [...before].filter(([key, value]) => after.get(key) !== value && !writable.has(tierOf(nameOfKey(key)))).map(([key]) => nameOfKey(key));
+  return [...new Set(closed)];
 }
 
 /**
@@ -110,15 +131,21 @@ export function judgeWorkCopy({ config, postcss, copyRoot, snapshot, specFiles }
       }
       const before = realBytes.toString("utf8");
       let same = false;
+      let closed = [];
       try {
-        const a = customPropertyNames(postcss, before);
-        const b = customPropertyNames(postcss, after);
-        same = a.size === b.size && [...a].every((name) => b.has(name));
+        const a = customProperties(postcss, before);
+        const b = customProperties(postcss, after);
+        same = a.size === b.size && [...a.keys()].every((name) => b.has(name));
+        if (same && config.tokens.layout === "single-file") closed = closedTierChanges(config, a, b);
       } catch {
         same = false;
       }
       if (!same) {
         violations.push({ path: file, code: "token-set-changed" });
+        continue;
+      }
+      if (closed.length > 0) {
+        violations.push({ path: file, code: "tier-not-writable", detail: closed.slice(0, 5).join(", ") });
         continue;
       }
     }

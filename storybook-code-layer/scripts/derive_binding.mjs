@@ -106,6 +106,141 @@ function findEntries(cssFiles) {
   return entries;
 }
 
+/** The top-level rules of a stylesheet: their selector (whitespace collapsed) and body; at-rules included by their prelude. */
+function topLevelRules(text) {
+  const rules = [];
+  const css = text.replace(/\/\*[\s\S]*?\*\//g, "");
+  let depth = 0;
+  let start = 0;
+  let prelude = "";
+  for (let i = 0; i < css.length; i += 1) {
+    const ch = css[i];
+    if (ch === "{") {
+      if (depth === 0) {
+        prelude = css.slice(start, i).trim();
+        start = i + 1;
+      }
+      depth += 1;
+    } else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        rules.push({ selector: prelude.replace(/\s+/g, " "), body: css.slice(start, i) });
+        start = i + 1;
+      }
+      if (depth < 0) return [];
+    } else if (ch === ";" && depth === 0) {
+      start = i + 1;
+    }
+  }
+  return rules;
+}
+
+const TIER_ORDER = ["ref", "sys", "comp"];
+// The scopes a binding accepts (template server/config.mjs SCOPE_PATTERN, since 1.13.0).
+const SCOPE_PATTERN = /^(?::root|[a-zA-Z][a-zA-Z0-9-]*(?:[.#][A-Za-z_-][\w-]*)*|(?:[.#][A-Za-z_-][\w-]*)+)$/;
+
+// Theme names a binding accepts (template server/config.mjs THEME_NAME_PATTERN, since 1.14.0).
+const THEME_LIMIT = 8;
+const ADDED_SIMPLE = /^(?:[.#][A-Za-z_-][\w-]*)+$/;
+
+/**
+ * How the token files lay out their top-level rules (since 1.14.0). `base` is the first rule's
+ * selector when every file starts with the same one and it is :root or a valid scope; `themes` are
+ * the later rules that are the base selector plus classes or ids, in file order, each at most once
+ * per file; `stray` are the later rules that are not (another selector, a descendant selector, an
+ * at-rule, a second base rule, a repeated theme).
+ */
+function tokenRuleShape(files) {
+  const firsts = new Set();
+  const byFile = files.map((file) => ({ file, rules: topLevelRules(read(file)) }));
+  for (const { rules } of byFile) firsts.add(rules[0]?.selector ?? null);
+  const [first] = firsts;
+  const base = firsts.size === 1 && first && SCOPE_PATTERN.test(first) ? first : null;
+  if (!base) return { base: null, themes: [], stray: [] };
+  const themes = [];
+  const stray = [];
+  for (const { file, rules } of byFile) {
+    const seen = new Set();
+    for (const rule of rules.slice(1)) {
+      const added = rule.selector.startsWith(base) ? rule.selector.slice(base.length) : "";
+      if (!added || !ADDED_SIMPLE.test(added) || seen.has(rule.selector)) {
+        stray.push({ file, selector: rule.selector });
+        continue;
+      }
+      seen.add(rule.selector);
+      const known = themes.find((t) => t.selector === rule.selector);
+      if (known) known.files.push(file);
+      else themes.push({ selector: rule.selector, added, files: [file] });
+    }
+  }
+  return { base, themes, stray };
+}
+
+/** The selector the token files share as their first top-level rule, when it is a scope other than :root. */
+function sharedScope(files) {
+  const { base } = tokenRuleShape(files);
+  return base && base !== ":root" ? base : null;
+}
+
+/**
+ * A theme's name from its selector: the last class (else id) the theme adds to the scope, without
+ * the scope's own class and `--` in front, lowercased, other characters made hyphens, unique.
+ */
+function themeName(base, added, taken) {
+  const parts = [...added.matchAll(/([.#])([A-Za-z_-][\w-]*)/g)];
+  const classes = parts.filter((m) => m[1] === ".");
+  let raw = (classes.at(-1) ?? parts.at(-1))[2];
+  const scopeClass = [...base.matchAll(/\.([A-Za-z_-][\w-]*)/g)].at(-1)?.[1];
+  if (scopeClass && raw.startsWith(`${scopeClass}--`) && raw.length > scopeClass.length + 2) raw = raw.slice(scopeClass.length + 2);
+  let name = raw.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^[^a-z]+/, "").replace(/-+$/, "").slice(0, 32).replace(/-+$/, "");
+  if (!name) name = "theme";
+  let unique = name;
+  for (let n = 2; taken.has(unique); n += 1) unique = `${name.slice(0, 32 - String(n).length - 1).replace(/-+$/, "")}-${n}`;
+  taken.add(unique);
+  return unique;
+}
+
+/**
+ * Since 1.12.0: stylesheets inside the project that import nothing and hold at least two tiers of
+ * one prefix in a top-level `:root` rule, each a single token file whose tiers are told apart by
+ * the prefix. Since 1.13.0 the rule may be on another scope selector when it is the file's only
+ * top-level rule; since 1.14.0 when it is the first, later (theme) rules not counted. Tier files of
+ * a multi-file entry are not candidates.
+ */
+function findSingleFiles(cssFiles, exclude) {
+  const singles = [];
+  for (const file of cssFiles) {
+    if (exclude.has(file)) continue;
+    const text = read(file);
+    if (/@import\b/.test(text)) continue;
+    const rules = topLevelRules(text);
+    // Since 1.14.0 the scope rule is the first one, and later (theme) rules do not count.
+    const scoped = !rules.some((rule) => rule.selector === ":root") && rules.length > 0 && SCOPE_PATTERN.test(rules[0].selector);
+    const body = (scoped ? rules.slice(0, 1) : rules.filter((rule) => rule.selector === ":root")).map((rule) => rule.body).join("\n");
+    if (!body) continue;
+    const byTier = Object.fromEntries(TIER_ORDER.map((tier) => [tier, new Map()]));
+    for (const match of body.matchAll(/(?:^|[\s;{])--([a-z][a-z0-9]*)-(ref|sys|comp)-[a-z0-9-]+\s*:/g)) {
+      byTier[match[2]].set(match[1], (byTier[match[2]].get(match[1]) ?? 0) + 1);
+    }
+    const prefixes = new Set(TIER_ORDER.flatMap((tier) => [...byTier[tier].keys()]));
+    const qualifying = [...prefixes]
+      .map((prefix) => ({ prefix, tiers: TIER_ORDER.filter((tier) => byTier[tier].has(prefix)), total: TIER_ORDER.reduce((sum, tier) => sum + (byTier[tier].get(prefix) ?? 0), 0) }))
+      .filter((p) => p.tiers.length >= 2)
+      .sort((a, b) => b.total - a.total);
+    if (qualifying.length === 0) continue;
+    const tiers = qualifying[0].tiers.map((tier) => ({ file, tier, declarations: [...byTier[tier].values()].reduce((a, b) => a + b, 0), prefixes: byTier[tier] }));
+    singles.push({ file, dir: path.dirname(file), tiers, single: true });
+  }
+  return singles;
+}
+
+/** Project modules that import a stylesheet by a relative path (resolved, so `../tokens/all.css` from two folders differ). */
+function importersOf(file, sourceFiles) {
+  return sourceFiles.filter((source) =>
+    [...read(source).matchAll(/(?:^|[\s;])import\s+(?:[^'"]*?\s+from\s+)?["']([^"']+\.css)(?:\?[^"']*)?["']/g)].some((match) => match[1].startsWith(".") && path.resolve(path.dirname(source), match[1]) === file),
+  );
+}
+
 const sameBytes = (a, b) => {
   try {
     return fs.readFileSync(a).equals(fs.readFileSync(b));
@@ -353,12 +488,20 @@ export async function derive({ projectRoot }) {
   const servedEntry = inside.find(importedByPreview) ?? inside[0] ?? null;
   const twinOf = (entry) => outside.find((o) => path.basename(o.file) === path.basename(entry.file) && o.tiers.length === entry.tiers.length && o.tiers.every((t, i) => path.basename(t.file) === path.basename(entry.tiers[i].file)));
   const twin = servedEntry ? twinOf(servedEntry) ?? null : null;
-  const sourceEntry = twin ?? servedEntry ?? loadedOutside[0] ?? null;
+  // Since 1.12.0 a single file may hold every tier, told apart by the prefix; ranked after the
+  // multi-file entries. Its importers are project modules (a component or a page may load it
+  // rather than the preview).
+  const entryFiles = new Set(inside.flatMap((e) => [e.file, ...e.tiers.map((t) => t.file)]));
+  const singleCandidates = findSingleFiles(insideCss, entryFiles);
+  const projectSources = singleCandidates.length > 0 ? walk(project, 6, (file) => SOURCE_EXTENSIONS.has(path.extname(file)) && !isInside(file, where.configDir)) : [];
+  for (const single of singleCandidates) single.importers = importersOf(single.file, projectSources);
+  const singles = [...singleCandidates].sort((a, b) => Number(importedByPreview(b)) - Number(importedByPreview(a)) || Number(b.importers.length > 0) - Number(a.importers.length > 0));
+  const sourceEntry = twin ?? servedEntry ?? loadedOutside[0] ?? singles[0] ?? null;
   const mirrorEntry = twin ? servedEntry : null;
   if (!sourceEntry) {
     const scene = await deriveScene({ project, packageJson, rel, evidence, needsConfirmation, notes });
     if (!scene) {
-      issues.push(error("token-entry-not-found", "no stylesheet was found that imports tier files declaring --<prefix>-ref-*, --<prefix>-sys-* and --<prefix>-comp-* custom properties; Code Layer needs a token entry file"));
+      issues.push(error("token-entry-not-found", "no stylesheet was found that imports tier files declaring --<prefix>-ref-*, --<prefix>-sys-* and --<prefix>-comp-* custom properties, or that declares at least two of those tiers in one top-level :root rule; Code Layer needs a token entry file"));
       return { ok: false, result: "refused", ...base };
     }
     return sceneOnlyProposal({ project, projectId, packageJson, scene, rel, bindingFile, base, evidence, needsConfirmation, issues, notes });
@@ -367,13 +510,46 @@ export async function derive({ projectRoot }) {
   const prefixCounts = new Map();
   for (const tier of sourceEntry.tiers) for (const [prefix, count] of tier.prefixes) prefixCounts.set(prefix, (prefixCounts.get(prefix) ?? 0) + count);
   const [prefix, prefixCount] = [...prefixCounts].sort((a, b) => b[1] - a[1])[0];
-  evidence.push({ key: "tokens.prefix", value: prefix, evidence: `${prefixCount} declarations named --${prefix}-(ref|sys|comp)-* in ${sourceEntry.tiers.map((t) => rel(t.file)).join(", ")}${configFacts?.tokenPrefix ? `; ${configFacts.file} says tokenPrefix "${configFacts.tokenPrefix}"` : ""}` });
+  evidence.push({ key: "tokens.prefix", value: prefix, evidence: `${prefixCount} declarations named --${prefix}-(ref|sys|comp)-* in ${[...new Set(sourceEntry.tiers.map((t) => rel(t.file)))].join(", ")}${configFacts?.tokenPrefix ? `; ${configFacts.file} says tokenPrefix "${configFacts.tokenPrefix}"` : ""}` });
   if (configFacts?.tokenPrefix && configFacts.tokenPrefix !== prefix) {
     needsConfirmation.push({ key: "tokens.prefix", question: `The token files use the prefix "${prefix}" but ${configFacts.file} says "${configFacts.tokenPrefix}". Which is right?`, proposed: prefix, options: [prefix, configFacts.tokenPrefix] });
   }
-  const tierOrder = sourceEntry.tiers.map((t) => t.tier).join(" → ");
-  evidence.push({ key: "tokens.entry", value: rel(sourceEntry.file), evidence: `imports ${sourceEntry.tiers.length} tier files in this order: ${tierOrder}${servedEntry && importedByPreview(servedEntry) ? `; ${rel(servedEntry.file)} is imported by the preview` : ""}` });
-  for (const tier of sourceEntry.tiers) evidence.push({ key: `tokens.tiers.${tier.tier}`, value: rel(tier.file), evidence: `${tier.declarations} declarations, mostly --${prefix}-${tier.tier}-*` });
+  // Since 1.13.0: the selector the tokens are declared on, when every token file's first rule shares one other than :root.
+  // Since 1.14.0: later rules that are that selector plus classes or ids are theme blocks.
+  const tokenFiles = [...new Set(sourceEntry.tiers.map((t) => t.file))];
+  const shape = tokenRuleShape(tokenFiles);
+  const scope = sharedScope(tokenFiles);
+  const fileList = tokenFiles.map(rel).join(", ");
+  if (scope) {
+    evidence.push({ key: "tokens.scope", value: scope, evidence: `the ${shape.themes.length + shape.stray.length > 0 ? "first" : "one"} top-level rule of ${fileList} is ${scope}: tokens are read and written there, and an element outside every ${scope} element sees them undefined` });
+  } else if (!shape.base) {
+    const other = tokenFiles.filter((file) => topLevelRules(read(file)).some((rule) => rule.selector !== ":root"));
+    if (other.length > 0) notes.push(`${other.map(rel).join(", ")} ${other.length === 1 ? "has" : "have"} top-level rules other than one :root (or one shared scope selector): token editing stays off until each token file has exactly one top-level rule on the scope`);
+  }
+  let themes = null;
+  if (shape.base && shape.stray.length > 0) {
+    const listed = shape.stray.map((r) => `${r.selector} (${rel(r.file)})`).join(", ");
+    notes.push(`after the ${shape.base} rule, ${listed} ${shape.stray.length === 1 ? "is not a theme block" : "are not theme blocks"} of ${shape.base} (a theme is ${shape.base} plus classes or ids, once per file): tokens.themes is left out, and token editing stays off until ${shape.stray.length === 1 ? "it is" : "they are"} removed or made theme blocks`);
+  } else if (shape.themes.length > THEME_LIMIT) {
+    notes.push(`${fileList} ${tokenFiles.length === 1 ? "has" : "have"} ${shape.themes.length} theme blocks after the ${shape.base} rule; a binding lists at most ${THEME_LIMIT}: tokens.themes is left out, and token editing stays off until there are ${THEME_LIMIT} or fewer`);
+  } else if (shape.themes.length > 0) {
+    const taken = new Set();
+    themes = shape.themes.map((t) => ({ name: themeName(shape.base, t.added, taken), selector: t.selector }));
+    evidence.push({ key: "tokens.themes", value: themes, evidence: `after the ${shape.base} rule, ${fileList} ${tokenFiles.length === 1 ? "has" : "have"} ${themes.length === 1 ? "one rule" : `${themes.length} rules`} that add${themes.length === 1 ? "s" : ""} classes or ids to it: ${shape.themes.map((t, i) => `${t.selector} → "${themes[i].name}"`).join(", ")}. Each is a theme: while the ${shape.base} element also matches it, its declarations win and a change to a token it sets is written there; rename a theme if its name does not say what it is` });
+  }
+  if (sourceEntry.single) {
+    const names = sourceEntry.tiers.map((t) => t.tier);
+    const tierList = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+    const byPreview = importedByPreview(sourceEntry);
+    const importers = sourceEntry.importers.map(rel);
+    const loadedBy = importers.length > 0 ? `imported by ${importers.join(", ")}${byPreview ? " and by the preview" : ", not by the preview: only stories that render one of these load it"}` : byPreview ? "imported by the preview" : "nothing in the project imports it: no story loads it";
+    evidence.push({ key: "tokens.entry", value: rel(sourceEntry.file), evidence: `holds the ${tierList} tiers in one ${scope ?? ":root"} rule, told apart by the prefix (the tiers name no source file); ${loadedBy}` });
+    for (const tier of sourceEntry.tiers) evidence.push({ key: `tokens.tiers.${tier.tier}`, value: rel(tier.file), evidence: `${tier.prefixes.get(prefix) ?? 0} declarations named --${prefix}-${tier.tier}-* in ${rel(tier.file)}` });
+  } else {
+    const tierOrder = sourceEntry.tiers.map((t) => t.tier).join(" → ");
+    evidence.push({ key: "tokens.entry", value: rel(sourceEntry.file), evidence: `imports ${sourceEntry.tiers.length} tier files in this order: ${tierOrder}${servedEntry && importedByPreview(servedEntry) ? `; ${rel(servedEntry.file)} is imported by the preview` : ""}` });
+    for (const tier of sourceEntry.tiers) evidence.push({ key: `tokens.tiers.${tier.tier}`, value: rel(tier.file), evidence: `${tier.declarations} declarations, mostly --${prefix}-${tier.tier}-*` });
+  }
   evidence.push({ key: "tokens.tiers.writable", value: "comp only", evidence: "the default: a component token is the narrowest place to re-bind. Set writable: true on the sys tier to allow system-token edits; the ref tier can never be writable" });
 
   if (twin && mirrorEntry) {
@@ -391,10 +567,11 @@ export async function derive({ projectRoot }) {
     });
     if (!identical) issues.push(warning("mirror-differs", `${rel(sourceEntry.dir)} and ${rel(mirrorEntry.dir)} differ: Code Layer refuses every apply until source and mirror are identical`));
   }
-  const candidatesInside = inside.filter((e) => e !== servedEntry);
+  const candidatesInside = inside.filter((e) => e !== servedEntry && e !== sourceEntry);
   const candidatesLoaded = loadedOutside.filter((e) => e !== sourceEntry && e.file !== twin?.file);
-  if (candidatesInside.length + candidatesLoaded.length > 0) {
-    needsConfirmation.push({ key: "tokens.entry", question: "More than one token entry file was found. Is the proposed one the right one?", proposed: rel(sourceEntry.file), options: [sourceEntry, ...candidatesInside, ...candidatesLoaded].map((e) => rel(e.file)) });
+  const candidatesSingle = singles.filter((e) => e !== sourceEntry);
+  if (candidatesInside.length + candidatesLoaded.length + candidatesSingle.length > 0) {
+    needsConfirmation.push({ key: "tokens.entry", question: "More than one token entry file was found. Is the proposed one the right one?", proposed: rel(sourceEntry.file), options: [sourceEntry, ...candidatesInside, ...candidatesLoaded, ...candidatesSingle].map((e) => rel(e.file)) });
   }
 
   // ---- components --------------------------------------------------------------------
@@ -439,7 +616,7 @@ export async function derive({ projectRoot }) {
   }
 
   // Stylesheets inside the project that declare token-named properties without being tier files.
-  const tierFiles = new Set([sourceEntry.file, ...sourceEntry.tiers.map((t) => t.file), ...(mirrorEntry ? [mirrorEntry.file, ...mirrorEntry.tiers.map((t) => t.file)] : []), ...inside.flatMap((e) => [e.file, ...e.tiers.map((t) => t.file)])]);
+  const tierFiles = new Set([sourceEntry.file, ...sourceEntry.tiers.map((t) => t.file), ...(mirrorEntry ? [mirrorEntry.file, ...mirrorEntry.tiers.map((t) => t.file)] : []), ...entryFiles, ...singles.map((e) => e.file)]);
   const readonlySources = [];
   for (const file of insideCss) {
     if (tierFiles.has(file) || roots.some((root) => isInside(file, root))) continue;
@@ -534,7 +711,8 @@ export async function derive({ projectRoot }) {
 
   // ---- the draft -----------------------------------------------------------------------
   evidence.push({ key: "projectId", value: projectId, evidence: packageJson.name ? `from the package name "${packageJson.name}"` : "from the folder name" });
-  const tierEntry = (tier, i) => ({ tier: tier.tier, source: rel(tier.file), ...(mirrorEntry ? { mirror: rel(mirrorEntry.tiers[i].file) } : {}), writable: tier.tier === "comp" });
+  // A single token file: the tiers name no source (they live in the entry, since 1.12.0).
+  const tierEntry = (tier, i) => (sourceEntry.single ? { tier: tier.tier, writable: tier.tier === "comp" } : { tier: tier.tier, source: rel(tier.file), ...(mirrorEntry ? { mirror: rel(mirrorEntry.tiers[i].file) } : {}), writable: tier.tier === "comp" });
   const binding = {
     schemaVersion: 1,
     projectId,
@@ -543,6 +721,8 @@ export async function derive({ projectRoot }) {
     stateDir: rel(stateDir),
     tokens: {
       prefix,
+      ...(scope ? { scope } : {}),
+      ...(themes ? { themes } : {}),
       entry: { source: rel(sourceEntry.file), ...(mirrorEntry ? { mirror: rel(mirrorEntry.file) } : {}) },
       tiers: sourceEntry.tiers.map(tierEntry),
       readonlySources: readonlySources.map(rel),

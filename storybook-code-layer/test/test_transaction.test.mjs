@@ -533,6 +533,7 @@ test("every rejection code of the specification: nothing is created, modified or
   const withCheck = (name) => (ws) => ({ checks: [{ id: name, command: "node", args: [path.join(ws, `checks/${name}.mjs`), "{candidateRoot}"], cwd: "{candidateRoot}", appliesTo: "tokens", timeoutMs: 20000 }] });
   const container = (to) => fxTokenOp("--fx-comp-seal-container-color", "--fx-sys-color-primary", to);
   const twiceDeclared = fs.readFileSync(path.join(FIXTURE_V1_ROOT, "workspace/tokens/tokens-comp.css"), "utf8").replace("  /* title */", "  --fx-comp-seal-shape: var(--fx-sys-shape-corner-md);\n  /* title */");
+  const nestedFallback = fs.readFileSync(path.join(FIXTURE_V1_ROOT, "workspace/sb/src/components/title/Title.css"), "utf8").replace("var(--fx-sys-spacing-lg, 16px)", "var(--fx-sys-spacing-lg, var(--fx-sys-spacing-sm))");
   const cases = [
     ["not-a-design-token", {}, [container("--fx-sys-color-nowhere")]],
     ["tier-not-writable", {}, [fxTokenOp("--fx-sys-color-primary", "--fx-ref-color-red-60", "--fx-ref-color-blue-70")]],
@@ -543,7 +544,8 @@ test("every rejection code of the specification: nothing is created, modified or
     ["unsupported-value-shape", {}, [fxDeclOp({ ordinal: 2, selector: ".fx-seal--stamp", property: "inline-size", from: "--fx-sys-size-touch-min", to: "--fx-sys-size-icon", before: "calc(var(--fx-sys-size-touch-min) * 2)" })], "an expression"],
     ["unsupported-value-shape", {}, [fxDeclOp({ ordinal: 2, selector: ".fx-seal--stamp", property: "opacity", from: "--fx-sys-state-disabled-opacity", to: "--fx-sys-typescale-display-line-height" })], "an important declaration"],
     ["unsupported-value-shape", {}, [fxDeclOp({ ordinal: 3, selector: ".fx-seal--ribbon", property: "padding", from: "--fx-sys-spacing-sm", to: "--fx-sys-spacing-md", before: "var(--fx-sys-spacing-sm) var(--fx-sys-spacing-lg)" })], "declared twice in its rule"],
-    ["unsupported-value-shape", {}, [fxDeclOp({ file: "src/components/title/Title.css", selector: ".fx-title", property: "margin-block-end", from: "--fx-sys-spacing-lg", to: "--fx-sys-spacing-md", before: "var(--fx-sys-spacing-lg, 16px)", after: "var(--fx-sys-spacing-md, 16px)" })], "a reference with a fallback"],
+    // Since 1.15.0 a literal fallback is re-bound with the reference (test_token_aliases); one that holds a var() is not.
+    ["unsupported-value-shape", { files: { "sb/src/components/title/Title.css": nestedFallback } }, [fxDeclOp({ file: "src/components/title/Title.css", selector: ".fx-title", property: "margin-block-end", from: "--fx-sys-spacing-lg", to: "--fx-sys-spacing-md", before: "var(--fx-sys-spacing-lg, var(--fx-sys-spacing-sm))", after: "var(--fx-sys-spacing-md, var(--fx-sys-spacing-sm))" })], "a fallback that holds a var()"],
     ["duplicate-token-declaration", { files: { "tokens/tokens-comp.css": twiceDeclared, "sb/tokens/tokens-comp.css": twiceDeclared } }, [fxTokenOp("--fx-comp-seal-shape", "--fx-sys-shape-corner-sm", "--fx-sys-shape-corner-lg")]],
     ["duplicate-target", {}, [container("--fx-sys-color-secondary"), { ...container("--fx-sys-color-highlight"), id: "op-b" }]],
     ["stale-before", {}, [fxTokenOp("--fx-comp-seal-container-color", "--fx-sys-color-secondary", "--fx-sys-color-highlight")]],

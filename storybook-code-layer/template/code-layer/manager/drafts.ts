@@ -3,7 +3,7 @@ import { rebindTargets } from "../shared/candidates.mjs";
 import { kindsCompatible, parseScalar, sameScale } from "../shared/kinds.mjs";
 import { GROUP_BY_ID } from "../shared/properties";
 import { categoryUsage, homeCategories, orderLiteralCandidates, tokenCategoryOf, tokenizeComponent } from "../shared/literals.mjs";
-import { normalizeValue, replaceComponent, replaceVarName } from "../shared/value-refs.mjs";
+import { normalizeValue, rebindVarValue, replaceComponent } from "../shared/value-refs.mjs";
 import { PROTOCOL_VERSION, draftId, opFrom, scopeDraftId, type Draft, type DraftOp, type ElementTrace, type IndexJson, type RowScope, type RowTrace, type ScopeId, type TokenItem } from "../shared/protocol";
 
 /** Identifies a row of an element across re-traces (for the chosen scope and the open row). */
@@ -26,7 +26,7 @@ export function draftOfRow(row: RowTrace, drafts: Draft[]): Draft | null {
 /** `to` and `from` are token names, or keywords for a layout target. */
 function opFor(scope: RowScope, to: string, from: string): DraftOp {
   const target = scope.target;
-  if (target.type === "rebind-token") return { type: "rebind-token", token: target.token, tier: target.tier, fromToken: from, toToken: to, file: target.file, line: target.line };
+  if (target.type === "rebind-token") return { type: "rebind-token", token: target.token, tier: target.tier, fromToken: from, toToken: to, file: target.file, line: target.line, ...(target.theme ? { theme: target.theme } : {}) };
   if (target.type === "set-keyword") return { type: "set-keyword", file: target.file, ordinal: target.ordinal, selector: target.selector, property: target.property, component: target.component, fromKeyword: from, toKeyword: to, line: target.line };
   if (target.type === "add-declaration") return { type: "add-declaration", file: target.file, ordinal: target.ordinal, selector: target.selector, property: target.property, toKeyword: to, line: target.line };
   if (target.type === "tokenize-literal") return { type: "tokenize-literal", file: target.file, ordinal: target.ordinal, selector: target.selector, property: target.property, component: target.component, literal: target.literal, toToken: to, line: target.line };
@@ -44,7 +44,8 @@ export function makeDraft(trace: ElementTrace, row: RowTrace, scope: RowScope, t
     if (scope.target.type === "add-declaration") after = toToken;
     else if (scope.target.type === "tokenize-literal") after = tokenizeComponent(before, scope.target.component, scope.target.literal, toToken);
     else if (scope.target.type === "set-keyword") after = replaceComponent(before, scope.target.component, fromToken, toToken);
-    else after = replaceVarName(before, scope.target.type === "rebind-declaration" ? scope.target.refIndex : 0, fromToken, toToken);
+    // A literal fallback of the reference becomes the new token's value, as the server writes it (since 1.15.0).
+    else after = rebindVarValue(before, scope.target.type === "rebind-declaration" ? scope.target.refIndex : 0, fromToken, toToken, scope.target.type === "rebind-declaration" ? resolvedOf(index, toToken) : null);
   } catch {
     return null;
   }
@@ -67,6 +68,11 @@ export function makeDraft(trace: ElementTrace, row: RowTrace, scope: RowScope, t
     indexRevision: index.revision,
     createdAt: existing?.createdAt ?? Date.now(),
   };
+}
+
+/** The value a token resolves to in the scope rule, as the index records it: what a fallback is replaced with. */
+export function resolvedOf(index: IndexJson, name: string): string | null {
+  return index.tokens.items.find((t) => t.name === name)?.resolvedValue ?? null;
 }
 
 function ownComponentPrefix(scope: RowScope, index: IndexJson): string | null {
@@ -146,12 +152,21 @@ export function scaleFor(row: RowTrace, scope: RowScope, index: IndexJson, liveV
 export function translateTarget(index: IndexJson, from: RowScope, to: RowScope, toToken: string): string | null {
   const tokens = index.tokens.items;
   const byName = (name: string) => tokens.find((t) => t.name === name) ?? null;
-  const fromTier = from.id === "system-token" ? "ref" : "sys";
-  const toTier = to.id === "system-token" ? "ref" : "sys";
+  // The tier each scope takes: a declaration's and a component token's are sys, an alias keeps its token's (since 1.15.0).
+  const fromTier = from.id === "system-token" ? "ref" : from.id === "alias" ? from.targetTier : "sys";
+  const toTier = to.id === "system-token" ? "ref" : to.id === "alias" ? to.targetTier : "sys";
   if (fromTier === toTier) return toToken;
-  if (toTier === "ref") {
-    const alias = byName(toToken)?.alias ?? null;
-    return alias && byName(alias)?.tier === "ref" ? alias : null;
+  const order = ["comp", "sys", "ref"];
+  // Down the tiers: follow the aliases; up: the token of the higher tier that aliases it, when there is one.
+  if (order.indexOf(toTier) > order.indexOf(fromTier)) {
+    let name: string | null = toToken;
+    while (name && byName(name)?.tier !== toTier) {
+      const next: string | null = byName(name)?.alias ?? null;
+      if (!next || order.indexOf(byName(next)?.tier ?? "") <= order.indexOf(byName(name)?.tier ?? "")) return null;
+      name = next;
+    }
+    return name;
   }
-  return (rebindTargets(tokens) as TokenItem[]).find((t) => t.tier === "sys" && t.alias === toToken)?.name ?? null;
+  if (fromTier === "ref" && toTier === "sys") return (rebindTargets(tokens) as TokenItem[]).find((t) => t.tier === "sys" && t.alias === toToken)?.name ?? null;
+  return null;
 }

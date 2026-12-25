@@ -45,5 +45,13 @@ export function splitTopLevel(text: string): TopLevelPart[];
 export function classifyValue(text: string): ValueShape;
 export function replaceVarName(text: string, refIndex: number, fromName: string, toName: string): string;
 export function replaceComponent(text: string, index: number, expected: string, replacement: string): string;
+/** Since 1.15.0: the literal fallback of a var() reference; false when it holds a var(), null when there is none. */
+export type LiteralFallback = { text: string; start: number; end: number };
+export function literalFallbackOf(text: string, refIndex: number): LiteralFallback | null | false;
+/** Since 1.15.0: text a fallback may be replaced with (a literal, no var(), comment or block punctuation). */
+export function isFallbackLiteral(text: unknown): boolean;
+/** replaceVarName, with the reference's literal fallback replaced by `fallback` when one is given. */
+export function rebindVarValue(text: string, refIndex: number, fromName: string, toName: string, fallback?: string | null): string;
 export function scanDeclarations(text: string): ScannedDeclaration[];
-export function findRootDeclaration(text: string, name: string): ScannedDeclaration | "ambiguous" | null;
+/** `prelude`: the block to look in, the token scope (`:root` by default). */
+export function findRootDeclaration(text: string, name: string, prelude?: string): ScannedDeclaration | "ambiguous" | null;

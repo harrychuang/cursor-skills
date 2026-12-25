@@ -12,7 +12,7 @@
 // 2. by re-parsing: apart from the declarations that were added or removed the
 //    node sequence is unchanged, untouched declarations keep their raw values,
 //    and each target declaration has the expected new value.
-import { findVarRefs, replaceVarName, splitTopLevel } from "../shared/value-refs.mjs";
+import { findVarRefs, isFallbackLiteral, literalFallbackOf, replaceVarName, splitTopLevel } from "../shared/value-refs.mjs";
 import { byteOffset, encodeCss } from "./css-source.mjs";
 
 export class PatchError extends Error {
@@ -134,6 +134,15 @@ function planEdit(source, edit) {
     if (kind === "restore" && !plainLiteral(edit.toText)) throw new PatchError("unsupported-value-shape", `invalid literal ${edit.toText}`);
     return { kind, decl: edit.decl, fromName: edit.fromText, toName: edit.toText, start: valueStart + part.start, end: valueStart + part.end, valueStart, line, rawValue };
   }
+  if (kind === "fallback") {
+    // The literal fallback of one var() reference: the name edit of the same reference is a separate span.
+    const found = literalFallbackOf(rawValue, edit.refIndex);
+    if (!found || found.text !== edit.fromText) {
+      throw new PatchError("locator-mismatch", `the fallback of var() reference ${edit.refIndex} of ${edit.decl.prop} is not ${edit.fromText}`, { line });
+    }
+    if (!isFallbackLiteral(edit.toText)) throw new PatchError("unsupported-value-shape", `invalid fallback ${edit.toText}`);
+    return { kind, decl: edit.decl, fromName: edit.fromText, toName: edit.toText, start: valueStart + found.start, end: valueStart + found.end, valueStart, line, rawValue };
+  }
   const ref = findVarRefs(rawValue)[edit.refIndex];
   if (!ref || ref.name !== edit.fromName) {
     throw new PatchError("locator-mismatch", `var() reference ${edit.refIndex} of ${edit.decl.prop} is not ${edit.fromName}`, { line });
@@ -161,6 +170,7 @@ function planEdit(source, edit) {
  * edits:  [{ decl, refIndex, fromName, toName, opId }]                       name (the default kind)
  *         [{ kind: "component", decl, component, fromText, toText, opId }]         a keyword
  *         [{ kind: "tokenize" | "restore", decl, component, fromText, toText, opId }] a literal and its token
+ *         [{ kind: "fallback", decl, refIndex, fromText, toText, opId }]             the literal fallback of a reference
  *         [{ kind: "insert", rule, property, value, opId }]
  *         [{ kind: "remove", decl, inserted, opId }]
  * Returns { newBytes, newText, spans } or throws PatchError. In a span,

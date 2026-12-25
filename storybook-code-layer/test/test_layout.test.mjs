@@ -80,6 +80,19 @@ async function workspace(css = BOX_CSS) {
 
 // ---- the fixed lists ----------------------------------------------------------------
 
+test("keyword serializations: flow-start and flow-end are read as flex-start and flex-end", () => {
+  // Chrome 159 serializes the computed flex-start and flex-end as flow-start and flow-end.
+  const rows = [
+    ["flow-end", "flex-end", true],
+    ["flex-start", "flow-start", true],
+    ["center", "center", true],
+    ["flow-end", "flex-start", false],
+    ["flow-end", "end", false],
+    [null, "flex-end", false],
+  ];
+  assert.deepEqual(rows.map(([a, b]) => layout.sameKeyword(a, b)), rows.map((row) => row[2]));
+});
+
 test("layout keywords: exactly the lists of the specification, and display is not one of the properties", () => {
   assert.deepEqual(layout.LAYOUT_OPTIONS, {
     "flex-direction": ["row", "column", "row-reverse", "column-reverse"],

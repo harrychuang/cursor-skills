@@ -7,7 +7,7 @@ import { KEYWORD_PATTERN, isFlexDisplay, isLayoutKeyword, isLayoutProperty, sett
 import { LITERAL_KINDS, restoreComponent, tokenizeComponent } from "../shared/literals.mjs";
 import { kindsOfSlot } from "../shared/property-table.mjs";
 import { SUPPORTED_FLOWS, sidesOf } from "../shared/sides.mjs";
-import { normalizeValue, replaceComponent, replaceVarName, splitTopLevel } from "../shared/value-refs.mjs";
+import { isFallbackLiteral, literalFallbackOf, normalizeValue, rebindVarValue, replaceComponent, splitTopLevel } from "../shared/value-refs.mjs";
 import { walkStyleRules } from "./css-index.mjs";
 import { readCssSource } from "./css-source.mjs";
 import { planInsertion } from "./patcher.mjs";
@@ -150,7 +150,7 @@ export function validateBatch(body, limits, { internal = false } = {}) {
       return;
     }
     const common = ["id", "type", "fromToken", "toToken", "before", "after"];
-    if (op.type === "rebind-token") exactKeys(op, [...common, "token"], ["reason"], where);
+    if (op.type === "rebind-token") exactKeys(op, [...common, "token"], ["reason", "theme"], where);
     else exactKeys(op, [...common, "file", "rule", "declaration", "replacements"], ["reason"], where);
     string(op.id, `${where}.id`, limits, ID_PATTERN);
     if (ids.has(op.id)) fail("schema-invalid", `${where}.id is duplicated`);
@@ -167,6 +167,8 @@ export function validateBatch(body, limits, { internal = false } = {}) {
     }
     if (op.type === "rebind-token") {
       string(op.token, `${where}.token`, limits, TOKEN_NAME_PATTERN);
+      // Since 1.14.0: the theme block the declaration is in; absent for the scope rule.
+      if (op.theme !== undefined) string(op.theme, `${where}.theme`, limits, /^[a-z][a-z0-9-]{0,31}$/);
     } else {
       string(op.file, `${where}.file`, limits, /^[A-Za-z0-9_][A-Za-z0-9_./-]*\.css$/);
       if (op.file.split("/").some((part) => part === ".." || part === ".")) fail("schema-invalid", `${where}.file is malformed`);
@@ -208,11 +210,12 @@ function designToken(index, name, where) {
   return token;
 }
 
-function findTokenDecl(root, name) {
+/** The token's declarations in a top-level rule on `scope`: the scope rule (:root unless the binding sets tokens.scope) or a theme rule. */
+function findTokenDecl(root, name, scope = ":root") {
   const matches = [];
   root.walkDecls(name, (decl) => {
     const parent = decl.parent;
-    if (parent.type === "rule" && parent.parent?.type === "root" && parent.selector.trim() === ":root") matches.push(decl);
+    if (parent.type === "rule" && parent.parent?.type === "root" && parent.selector.trim() === scope) matches.push(decl);
   });
   return matches;
 }
@@ -459,10 +462,25 @@ export function resolveOperations(batch, { config, postcss, index, internal = fa
     }
     const refIndex = op.type === "rebind-declaration" ? op.replacements[0].refIndex : 0;
     const before = normalizeValue(op.before.value);
+    // Since 1.15.0 a declaration's reference may carry a literal fallback (var(--x, #fff)): it becomes the new
+    // token's resolved value, which is what the page shows outside every scope element. A reverse puts back the
+    // literal its journal recorded. A fallback that holds a var() stays read-only.
+    let fallback = null;
+    if (op.type === "rebind-declaration") {
+      const found = literalFallbackOf(before, refIndex);
+      if (found === false) fail("unsupported-value-shape", `${where}: the fallback of reference ${refIndex} holds a var()`);
+      if (found) {
+        const given = internal ? literalFallbackOf(op.after.value, refIndex) : null;
+        const next = given ? given.text : to.resolvedValue;
+        if (!isFallbackLiteral(next)) fail("unsupported-value-shape", `${where}: ${op.toToken} has no literal value for the fallback`);
+        fallback = { from: found.text, to: next };
+      }
+    }
     let expectedAfter;
     try {
-      expectedAfter = replaceVarName(before, refIndex, op.fromToken, op.toToken);
-    } catch {
+      expectedAfter = normalizeValue(rebindVarValue(before, refIndex, op.fromToken, op.toToken, fallback?.to ?? null));
+    } catch (error) {
+      if (error?.code === "unsupported-value-shape") fail("unsupported-value-shape", `${where}: ${error.message}`);
       fail("schema-invalid", `${where}: reference ${refIndex} of before.value is not ${op.fromToken}`);
     }
     if (normalizeValue(op.after.value) !== expectedAfter) {
@@ -476,18 +494,30 @@ export function resolveOperations(batch, { config, postcss, index, internal = fa
       // comp aliases sys; sys aliases ref when the binding opens the system tier. ref holds raw values.
       const targetTier = TARGET_TIER[token.tier];
       if (!targetTier || !token.writable) fail("tier-not-writable", `${where}: the ${token.tier} tier is not writable in this project`, { tier: token.tier });
-      if (token.duplicate) fail("duplicate-token-declaration", `${where}: ${op.token} is declared more than once`);
-      if (token.shape !== "single-var" || !token.alias || !token.inRoot) fail("unsupported-value-shape", `${where}: ${op.token} is not a single var() alias`);
-      if (to.tier !== targetTier) fail("tier-rule", `${where}: a ${token.tier} token must point to a ${targetTier} token`, { tier: token.tier, targetTier });
-      if (token.alias !== op.fromToken || token.declaredValue !== before) {
-        fail("stale-before", `${where}: ${op.token} is now ${token.declaredValue}`, { actual: token.declaredValue });
+      // Since 1.14.0 a theme names the block whose declaration is checked and rewritten; without one, the scope rule.
+      let declared = token;
+      let selector = config.tokens.scope;
+      if (op.theme !== undefined) {
+        const theme = (config.tokens.themes ?? []).find((t) => t.name === op.theme);
+        if (!theme) fail("locator-mismatch", `${where}: ${op.theme} is not a theme of tokens.themes`);
+        declared = token.themes.find((d) => d.theme === op.theme);
+        if (!declared) fail("locator-mismatch", `${where}: the ${op.theme} theme does not declare ${op.token}`);
+        selector = theme.selector;
+      } else if (token.themeOnly) {
+        fail("locator-mismatch", `${where}: ${op.token} is declared only in theme blocks`);
       }
-      const key = `token:${op.token}`;
+      if (declared.duplicate) fail("duplicate-token-declaration", `${where}: ${op.token} is declared more than once`);
+      if (declared.shape !== "single-var" || !declared.alias || (op.theme === undefined && !token.inRoot)) fail("unsupported-value-shape", `${where}: ${op.token} is not a single var() alias`);
+      if (to.tier !== targetTier) fail("tier-rule", `${where}: a ${token.tier} token must point to a ${targetTier} token`, { tier: token.tier, targetTier });
+      if (declared.alias !== op.fromToken || declared.declaredValue !== before) {
+        fail("stale-before", `${where}: ${op.token} is now ${declared.declaredValue}`, { actual: declared.declaredValue });
+      }
+      const key = `token:${op.token}${op.theme ? `@${op.theme}` : ""}`;
       if (targets.has(key)) fail("duplicate-target", `${where}: ${op.token} is targeted twice`);
       targets.add(key);
       const tier = config.tokens.tiers.find((t) => t.tier === token.tier);
       const entry = sourceFor(tier.source, "token-source");
-      const decls = findTokenDecl(entry.root, op.token);
+      const decls = findTokenDecl(entry.root, op.token, selector);
       if (decls.length !== 1) fail("locator-mismatch", `${where}: ${op.token} is not declared exactly once in the source file`);
       entry.edits.push({ decl: decls[0], refIndex: 0, fromName: op.fromToken, toName: to.name, opId: op.id });
       results.push({
@@ -502,6 +532,7 @@ export function resolveOperations(batch, { config, postcss, index, internal = fa
         tier: token.tier,
         fromToken: op.fromToken,
         toToken: to.name,
+        ...(op.theme ? { theme: op.theme } : {}),
       });
       continue;
     }
@@ -523,15 +554,23 @@ export function resolveOperations(batch, { config, postcss, index, internal = fa
     if (!decl) fail("locator-mismatch", `${where}: ${op.declaration.property} is not declared in ${rule.selector}`);
     if (decl.duplicateInRule) fail("unsupported-value-shape", `${where}: ${op.declaration.property} is declared more than once in its rule`);
     if (decl.important) fail("unsupported-value-shape", `${where}: !important declarations are not supported`);
-    // Only a reference that is a whole component of a single var() or of a var() list can be re-bound.
-    const component = decl.shape === "single-var" || decl.shape === "var-list" ? decl.components.find((c) => c.refIndex === refIndex && c.shape === "single-var") : null;
+    // Only a reference that is a whole component of a single var() or of a var() list can be re-bound,
+    // and since 1.15.0 a value that is one var() with a literal fallback.
+    const component =
+      decl.shape === "single-var" || decl.shape === "var-list"
+        ? decl.components.find((c) => c.refIndex === refIndex && c.shape === "single-var")
+        : decl.shape === "var-with-fallback" && fallback && refIndex === 0
+          ? decl.components.find((c) => c.refIndex === 0)
+          : null;
     const ref = decl.refs.find((r) => r.refIndex === refIndex);
     if (!component || !ref) fail("unsupported-value-shape", `${where}: reference ${refIndex} of ${op.declaration.property} cannot be re-bound (${decl.shape})`, { shape: decl.shape });
     if (component.overridden || decl.overriddenInRule) fail("unsupported-value-shape", `${where}: the declaration is overridden inside its rule`);
     if (decl.value !== before || ref.name !== op.fromToken) {
       fail("stale-before", `${where}: the declaration is now ${decl.value}`, { actual: decl.value });
     }
-    if (to.tier === "comp" && !to.name.startsWith(`--${prefix}-comp-${file.componentId}-`)) {
+    // A custom property declaration (an alias such as --proto-accent) is where a stylesheet maps tokens of
+    // other components or of the system into its own names: the comp-token rule is for the rules that use them.
+    if (to.tier === "comp" && !op.declaration.property.startsWith("--") && !to.name.startsWith(`--${prefix}-comp-${file.componentId}-`)) {
       fail("foreign-comp-token", `${where}: ${to.name} belongs to another component`);
     }
     if (to.tier === "ref") fail("tier-rule", `${where}: component CSS must not reference ref tokens`);
@@ -548,6 +587,15 @@ export function resolveOperations(batch, { config, postcss, index, internal = fa
     const declNode = (ruleNode?.nodes ?? []).filter((n) => n.type === "decl")[decl.index];
     if (!declNode || declNode.prop !== op.declaration.property) fail("locator-mismatch", `${where}: the declaration moved`);
     entry.edits.push({ decl: declNode, refIndex, fromName: op.fromToken, toName: to.name, opId: op.id });
+    if (fallback) {
+      // The fallback is a second span of the same declaration, located in its raw text.
+      const raw = literalFallbackOf(declNode.raws.value?.raw ?? declNode.value, refIndex);
+      if (!raw || !isFallbackLiteral(raw.text) || normalizeValue(raw.text) !== fallback.from) {
+        fail("unsupported-value-shape", `${where}: the fallback of ${op.declaration.property} is not a plain literal`);
+      }
+      fallback.from = raw.text;
+      if (raw.text !== fallback.to) entry.edits.push({ kind: "fallback", decl: declNode, refIndex, fromText: raw.text, toText: fallback.to, opId: op.id });
+    }
     results.push({
       id: op.id,
       type: op.type,
@@ -565,6 +613,7 @@ export function resolveOperations(batch, { config, postcss, index, internal = fa
       component: decl.components.indexOf(component),
       fromToken: op.fromToken,
       toToken: to.name,
+      ...(fallback ? { fallback: { from: fallback.from, to: fallback.to } } : {}),
     });
   }
   return { files, results };

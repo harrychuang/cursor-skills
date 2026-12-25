@@ -29,6 +29,15 @@ export const LAYOUT_SHORTHANDS = {
   "justify-content": ["place-content"],
 };
 
+/** Computed serializations a browser can give for a keyword: Chrome 159 gives flow-start and flow-end for flex-start and flex-end. */
+const SERIALIZED_AS = { "flow-start": "flex-start", "flow-end": "flex-end" };
+
+/** Whether two values are the same layout keyword, whichever of its computed serializations each one is. */
+export function sameKeyword(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  return (SERIALIZED_AS[a] ?? a) === (SERIALIZED_AS[b] ?? b);
+}
+
 /** One CSS identifier, as a keyword component is written. */
 export const KEYWORD_PATTERN = /^-?[A-Za-z_][A-Za-z0-9_-]*$/;
 

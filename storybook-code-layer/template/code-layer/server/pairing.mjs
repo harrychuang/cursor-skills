@@ -8,6 +8,7 @@ export function pairingReport({ config, index, results }) {
     prefix: config.tokens.prefix,
     pairing: config.governance.pairing,
     tokens: index.tokenIndex.tokens,
-    changes: results.filter((r) => r.type === "rebind-token").map((r) => ({ id: r.id, token: r.token, tier: r.tier, fromToken: r.fromToken, toToken: r.toToken })),
+    // Pairing compares the scope rule's roles; a theme block re-bind is not offered a paired change.
+    changes: results.filter((r) => r.type === "rebind-token" && !r.theme).map((r) => ({ id: r.id, token: r.token, tier: r.tier, fromToken: r.fromToken, toToken: r.toToken })),
   });
 }

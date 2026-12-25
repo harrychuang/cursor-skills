@@ -747,6 +747,10 @@
         <div class="a"><p>打開 Code Layer，檢視器展開時最下面一行就是這個頁面正在執行的版本，例如「Code Layer 1.9.0」（1.9.0 起；更早的版本沒有這一行）。收合時看不到，展開就會出現。</p><p>更新 Code Layer 並重新啟動 Storybook 後，頁面通常會自己重新整理，這一行就換成新版本；如果頁面沒有重新整理，這一行會保留原本的版本，檢視器上方也會提示重新整理。要對照最新版，看這份說明上方的版本號。</p></div>
       </details>
       <details>
+        <summary>Storybook 11 可以用嗎？</summary>
+        <div class="a"><p>可以。Storybook 10 和 11 都支援（1.16.0 起）：選取、檢視、3D 物件，以及所有寫入（換 token、主題區塊、別名、寫死的值換成 token、換排列方式、新增排列、手動改過檔之後的反向還原）都在 Storybook 11.0.5 實際跑過套用、驗證、還原。安裝和檢查不會再對 11 提出警告；其他版本（例如 12）會提醒「沒有驗證過」，但照樣可以安裝。</p><p>兩者都要用 Vite 版的 framework（<code>@storybook/react-vite</code> 這類），而且不能用 CSF factories（<code>defineMain</code>／<code>definePreview</code>）。</p></div>
+      </details>
+      <details>
         <summary>3D 的物件可以選嗎？可以改嗎？</summary>
         <div class="a"><p>可以選（1.6.0 起）；顏色可以請 AI 改（1.7.0 起，要先啟用）。story 用 three.js 畫的場景裡，點一下選到整個物件，雙擊進入部件；框線貼著物件在畫面上的範圍，標籤寫出寬 × 高 × 深。檢視器列出位置、旋轉、縮放、網格數，以及每個材質對應的色盤 token 與色值；story 執行時改了顏色，會多一列「畫面上」的顏色。</p><p>檢視器的列不能直接點開修改。專案的物件由 Blender 原始檔匯出、而且啟用了 AI 修改時，選一個物件或部件按 ✦，寫「鼻子改成紫色」這樣的需求：AI 只能改色盤裡既有顏色的色值，或讓某個部件改用另一個既有 token 的材質。之後 Blender 會在專案的複本裡更新受影響的物件、重新匯出模型和預覽圖（每個物件大約多半分鐘），通過檢查才整筆寫進專案；story 會自動重新載入，按「還原」就逐位元組放回去。</p><p>形狀、位置、新增物件不在範圍內，請改模型的原始檔再重新匯出；要整個換成另一個物件，或調整放在場景上的大小，見下面兩題（1.8.0、1.10.0 起）。「複製參照」會寫出物件、尺寸和每個 token 在色盤檔的哪一行，可以直接交給 AI。專案沒有 token 系統、綁定也沒有加 3D 的寫入時，檢視器上方會說明整個工具是唯讀的。</p></div>
       </details>
@@ -761,6 +765,22 @@
       <details>
         <summary>同一個 Storybook 可以同時改 token 和 3D 物件嗎？</summary>
         <div class="a"><p>可以（1.11.0 起）。專案有 token 系統，綁定也加了 <code>scene.write</code>（請 AI 改 3D 物件的顏色）或 <code>scene.swap</code>（換物件、調大小）時，同一則 story 裡選一般元素就是改 token 的檢視器，選 3D 物件就是物件的面板，有「大小」和「換成…」。Storybook 啟動時的訊息會寫成 <code>writes enabled; 3D: AI requests, object swaps</code>，只列出有開的。</p><p>請 AI 修改時看你選的是什麼：選元素，AI 只能改 token 檔、元件資料夾和規格檔；選 3D 物件，AI 只能改色盤和物件的原始檔、模型與預覽圖。一次只能有一筆 AI 請求在進行，兩種都要改就分兩次送。</p><p>所有修改排在同一個還原堆疊：例如先換了一個 token、再調了物件大小，就先還原大小、再還原 token，每一筆都逐位元組放回去。電腦上找不到 Blender 時，改 token、換物件和調大小照常可用，只有請 AI 改物件顏色會被拒絕並說明原因。</p></div>
+      </details>
+      <details>
+        <summary>token 全寫在同一個檔，也可以用嗎？</summary>
+        <div class="a"><p>可以（1.12.0 起）。ref、sys、comp 三層寫在同一個檔唯一的 <code>:root</code> 規則裡時，工具靠名稱的前綴分層：<code>--lw-ref-*</code> 是 ref、<code>--lw-sys-*</code> 是 sys、<code>--lw-comp-*</code> 是 comp。綁定的入口指向這個檔，三層都不寫 <code>source</code>，例如 <code>"tiers": [{ "tier": "ref" }, { "tier": "sys" }, { "tier": "comp", "writable": true }]</code>。安裝時的推導會自己找到這種檔，並列出是哪些模組匯入它。</p><p>可以改的層和以前一樣：comp 可寫、sys 要綁定打開才可寫，ref 永遠不可寫。換 token 只改檔裡那一行，還原逐位元組放回去；請 AI 修改時，結果只要改到不可寫那一層，整筆都不採用。</p><p>這個檔可以由 Storybook 的 preview 載入，也可以由某個頁面或元件匯入；後者只有畫出那個頁面或元件的 story 能改 token，在別的 story 換 token 會顯示「token 樣式表尚未載入」。1.13.0 起，這一條規則也可以是 <code>.sv-theme</code> 這種範圍選擇器（見下一題）；另外寫深色主題區塊的檔，工具目前會列出問題、不寫入任何檔。</p></div>
+      </details>
+      <details>
+        <summary>token 寫在 <code>.sv-theme</code> 這種範圍裡，不是 <code>:root</code>，可以改嗎？</summary>
+        <div class="a"><p>可以（1.13.0 起）。token 檔唯一的頂層規則是 <code>.sv-theme { … }</code> 這種選擇器時，在綁定的 <code>tokens</code> 加上 <code>"scope": ".sv-theme"</code>，重新啟動 Storybook 就能編輯。安裝時的推導看到所有 token 檔都用同一個選擇器，會自己提出這個值，並列出是哪幾個檔。</p><p>範圍裡的元素（祖先有 <code>.sv-theme</code>）會顯示 token 的值、可以換 token，換了就寫回那條規則；在所有 <code>.sv-theme</code> 外面的元素，token 是未定義。沒寫 <code>scope</code> 就是 <code>:root</code>，和以前一樣。</p><p>範圍要是一個複合選擇器：元素名稱、class、id 組成，例如 <code>.sv-theme</code>、<code>main.app-theme</code>；<code>.a .b</code>、<code>:is(…)</code> 或用逗號列出多個都不行。檔裡另外寫深色等主題區塊（例如 <code>.sv-theme.sv-theme--dark</code>）時，見下一題（1.14.0 起）。</p></div>
+      </details>
+      <details>
+        <summary>token 檔裡有深色主題區塊，換 token 會寫到哪裡？</summary>
+        <div class="a"><p>1.14.0 起可以編輯。範圍規則後面的 <code>.sv-theme.sv-theme--dark</code> 這種規則是主題區塊，列在綁定的 <code>tokens.themes</code>（例如 <code>{ "name": "dark", "selector": ".sv-theme.sv-theme--dark" }</code>）。安裝時的推導會照檔裡的順序提出，名稱取多加的那個 class（<code>sv-theme--dark</code> → <code>dark</code>），不清楚可以自己改。</p><p>範圍元素同時有 <code>sv-theme--dark</code> 時，深色就是作用中：元素資訊列會顯示「主題：dark」，token 鏈照實際生效的區塊走。換 token 時，深色區塊有宣告這個 token，就寫進深色區塊、只有深色會變；深色區塊沒有宣告，就寫回基本區塊，範圍選單下方會先提醒「基本、dark 都會變」。Code Layer 不會在主題區塊裡新增宣告，預覽、驗證、還原都用同一個區塊。</p><p>主題區塊要寫在範圍規則後面；範圍規則後面還有別的規則（例如 <code>@media</code>、後代選擇器）時，token 編輯會停用並列出問題。值帶預設值的 <code>var(--x, #fff)</code> 與 <code>--proto-accent</code> 這種別名，見下一題（1.15.0 起）。</p></div>
+      </details>
+      <details>
+        <summary>樣式表用 <code>var(--proto-accent)</code> 這種別名，或 <code>var(--token, #fff)</code> 帶預設值，可以改嗎？</summary>
+        <div class="a"><p>1.15.0 起可以。帶預設值的 <code>var(--md-sys-color-primary, #6750a4)</code> 換 token 時，預設值會一起換成新 token 的值（預設值只在所有範圍元素外面才會用到，那裡沒有主題，所以用基本區塊解析出的值）；範圍選單下方在暫存前就會說明。</p><p>別名是元件樣式表裡的自訂屬性，值是一個 token 的 <code>var()</code>，例如原型樣式表開頭的 <code>--proto-accent: var(--md-sys-color-primary, #6750a4)</code>。選到用 <code>var(--proto-accent)</code> 的元素時，那一列顯示真正的 token，鏈的第一環是別名。預設範圍是「這個別名」：改寫別名那一行（預設值一起換），用到這個別名的每個地方、每個主題都會變，浮層會寫出別名在哪個檔、用到幾處。也可以選「全域 system token」改 token 本身，深色時照上一題寫進深色區塊。改別名的那一列不提供「這條宣告」：那樣會繞過別名。</p><p>別名的值又是另一個別名、別名寫在行內樣式或沒有索引的樣式表、預設值裡還有 <code>var()</code> 時，只供檢視並說明原因。別名所在的樣式表要在綁定的 <code>components.roots</code> 裡。</p></div>
       </details>
       <details>
         <summary>我在檢視器上改了，檔案就改了嗎？</summary>
@@ -859,6 +879,51 @@
       <p>工具有新功能時，這份文件會一起更新。</p>
     </div>
     <div class="log">
+      <article>
+        <div class="v">1.16.0<small>2026-12-22</small></div>
+        <ul>
+          <li>Storybook 11 正式支援：所有寫入都在 Storybook 11.0.5 跑過套用、驗證、還原，安裝和檢查不再對 11 提出警告。</li>
+          <li>同一個頁面裡，一個修改套用或還原之後再改一次同樣的地方，會照常預覽，不用重新整理。</li>
+          <li>Chrome 159 把 <code>flex-start</code>、<code>flex-end</code> 讀成 <code>flow-start</code>、<code>flow-end</code>；驗證時兩種寫法視為相同，不會把正確的寫入判成不一致。</li>
+          <li>升級只要更新並重新啟動；綁定不用改。</li>
+        </ul>
+      </article>
+      <article>
+        <div class="v">1.15.0<small>2026-12-22</small></div>
+        <ul>
+          <li>帶預設值的 <code>var(--token, #fff)</code> 可以換 token：預設值一起換成新 token 的值，換之前就會說明。</li>
+          <li>別名（元件樣式表裡值是一個 token 的自訂屬性，例如 <code>--proto-accent</code>）會追到真正的 token；預設範圍「這個別名」改寫別名那一行，說明用到幾處、每個主題都會變。</li>
+          <li>別名的別名、行內樣式或沒有索引的樣式表裡的別名，只供檢視並說明原因。</li>
+          <li>升級只要更新並重新啟動；綁定不用改。</li>
+        </ul>
+      </article>
+      <article>
+        <div class="v">1.14.0<small>2026-12-22</small></div>
+        <ul>
+          <li>token 檔可以有主題區塊：範圍規則後面的 <code>.sv-theme.sv-theme--dark</code> 這種規則列在綁定的 <code>tokens.themes</code>，就能編輯。</li>
+          <li>元素資訊列顯示作用中的主題；換 token 寫進宣告它的主題區塊，沒有宣告就寫回基本區塊，並先說哪些主題會一起變。</li>
+          <li>預覽、驗證、還原與 AI 結果的檢查都看同一個區塊；安裝時的推導會提出 <code>tokens.themes</code>。</li>
+          <li>升級只要更新並重新啟動；沒寫 <code>tokens.themes</code> 的專案看不到任何改變。</li>
+        </ul>
+      </article>
+      <article>
+        <div class="v">1.13.0<small>2026-12-22</small></div>
+        <ul>
+          <li>token 可以寫在範圍選擇器裡：綁定加上 <code>tokens.scope</code>（例如 <code>.sv-theme</code>），token 檔的那一條頂層規則就不必是 <code>:root</code>。</li>
+          <li>檢視器在選取元素最近的範圍元素讀 token 的值，換 token 寫回範圍那條規則；範圍外的元素看到 token 未定義。</li>
+          <li>安裝時的推導看到所有 token 檔都用同一個選擇器，會提出 <code>tokens.scope</code> 並附上證據。</li>
+          <li>升級只要更新並重新啟動；沒寫 <code>tokens.scope</code> 的專案看不到任何改變。主題區塊（深色）1.14.0 起支援。</li>
+        </ul>
+      </article>
+      <article>
+        <div class="v">1.12.0<small>2026-12-22</small></div>
+        <ul>
+          <li>token 可以三層寫在同一個檔：ref、sys、comp 都在一條 <code>:root</code> 規則裡時，工具靠名稱的前綴分層，綁定的三層不寫 <code>source</code>。ref 仍然不可寫，sys 仍要綁定打開才可寫。</li>
+          <li>這個檔可以由頁面或元件匯入，不一定要 preview 載入；只有載入它的 story 能改 token，其他 story 會說樣式表尚未載入。</li>
+          <li>安裝時的推導會找出這種檔，證據列出匯入它的模組；請 AI 修改的結果改到不可寫那一層時整筆不採用。</li>
+          <li>升級只要更新並重新啟動；每層一個檔的專案看不到任何改變。</li>
+        </ul>
+      </article>
       <article>
         <div class="v">1.11.0<small>2026-12-21</small></div>
         <ul>
@@ -997,8 +1062,8 @@
 <script>
 (() => {
   "use strict";
-  const GUIDE_VERSION = "1.11.0";
-  const GUIDE_UPDATED = "2026-12-21";
+  const GUIDE_VERSION = "1.16.0";
+  const GUIDE_UPDATED = "2026-12-22";
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];

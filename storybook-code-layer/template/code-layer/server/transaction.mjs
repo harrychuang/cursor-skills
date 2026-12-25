@@ -17,7 +17,7 @@ import { decodeCss, diskHash, servedTextHashSync } from "./css-source.mjs";
 import { buildIndex } from "./index-builder.mjs";
 import { Journal, newApplyId } from "./journal.mjs";
 import { restoreComponent } from "../shared/literals.mjs";
-import { replaceComponent, replaceVarName } from "../shared/value-refs.mjs";
+import { literalFallbackOf, normalizeValue, rebindVarValue, replaceComponent, replaceVarName } from "../shared/value-refs.mjs";
 import { resolveOperations, validateBatch } from "./operations.mjs";
 import { patchFile } from "./patcher.mjs";
 import { pairingReport } from "./pairing.mjs";
@@ -51,7 +51,8 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
   // writable tier files, every mirror, component stylesheets, and the
   // component specifications that document re-bound tokens.
   const writableTiers = config.tokens.tiers.filter((t) => t.writable);
-  const mirrors = [config.tokens.entry, ...config.tokens.tiers].map((t) => t.mirror).filter(Boolean);
+  // One file for all tiers (1.12.0) lists the same source and mirror for every tier: each path counts once.
+  const mirrors = [...new Set([config.tokens.entry, ...config.tokens.tiers].map((t) => t.mirror).filter(Boolean))];
   const specFiles = listSpecFiles(config.governance.componentSpecsDir);
   const targets = [
     ...new Set(
@@ -175,7 +176,7 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
   function buildCandidateTree(plans) {
     const dir = path.join(stageRoot, newApplyId("stage"));
     const planned = new Map(plans.filter((p) => p.role === "token-source").map((p) => [p.abs, p.newBytes]));
-    for (const source of [config.tokens.entry.source, ...config.tokens.tiers.map((t) => t.source)]) {
+    for (const source of new Set([config.tokens.entry.source, ...config.tokens.tiers.map((t) => t.source)])) {
       const relative = path.relative(config.workspaceRoot, source);
       if (relative.startsWith("..")) throw new ApiError("checks-unavailable", `${source} is outside the workspace root`);
       const target = path.join(dir, relative);
@@ -251,7 +252,7 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
         const decoded = decodeCss(p.newBytes);
         return { file: relativePosix(config.projectRoot, p.abs), devId: p.abs, servedTextHashAfter: decoded.ok ? servedTextHashSync(decoded.text) : null };
       });
-    const tokens = operationSummaries.filter((o) => o.type === "rebind-token").map((o) => ({ token: o.token, value: o.value }));
+    const tokens = operationSummaries.filter((o) => o.type === "rebind-token").map((o) => ({ token: o.token, value: o.value, ...(o.theme ? { theme: o.theme } : {}) }));
     return { css, tokens };
   }
 
@@ -300,7 +301,8 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
       ? planSpecEdits({
           prefix: config.tokens.prefix,
           specFiles,
-          changes: results.filter((r) => r.type === "rebind-token" && r.tier === "comp").map((r) => ({ opId: r.id, token: r.token, fromToken: r.fromToken, toToken: r.toToken })),
+          // A theme block's value is not what the specification's table documents.
+          changes: results.filter((r) => r.type === "rebind-token" && r.tier === "comp" && !r.theme).map((r) => ({ opId: r.id, token: r.token, fromToken: r.fromToken, toToken: r.toToken })),
         })
       : { files: new Map(), documents: [], skipped: [] };
     for (const [abs, entry] of specPlan.files) {
@@ -323,6 +325,8 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
       type: r.type,
       token: r.token ?? null,
       tier: r.tier ?? null,
+      // The theme block of a token re-bind (since 1.14.0).
+      ...(r.theme ? { theme: r.theme } : {}),
       file: r.cssFile ?? relW(r.file),
       line: r.line,
       before: r.before,
@@ -338,6 +342,8 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
       // Literal operations: which component, and the literal the server read from the file (never the request's).
       ...(r.type === "tokenize-literal" || r.type === "restore-literal" ? { component: r.component, literal: r.literal } : {}),
       ...(r.type === "rebind-declaration" && Number.isInteger(r.component) ? { component: r.component } : {}),
+      // The literal fallback a declaration re-bind replaced, and what it wrote (since 1.15.0).
+      ...(r.fallback ? { fallback: { from: r.fallback.from, to: r.fallback.to } } : {}),
     }));
     const response = {
       ok: true,
@@ -501,10 +507,12 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
         const id = `rev-${i + 1}`;
         if (o.type === "rebind-token") {
           const token = index.tokenIndex.tokens.get(o.token);
-          if (!token || token.alias !== o.toToken) {
-            throw new ApiError("stale-before", `${o.token} no longer holds what this apply wrote; it cannot be reversed`, { token: o.token, expected: `var(${o.toToken})`, actual: token?.declaredValue ?? null });
+          // A theme re-bind is inverted in the same theme block.
+          const declared = o.theme ? token?.themes?.find((d) => d.theme === o.theme) : token;
+          if (!token || !declared || declared.alias !== o.toToken) {
+            throw new ApiError("stale-before", `${o.token} no longer holds what this apply wrote; it cannot be reversed`, { token: o.token, expected: `var(${o.toToken})`, actual: declared?.declaredValue ?? null });
           }
-          return { id, type: o.type, token: o.token, fromToken: o.toToken, toToken: o.fromToken, before: { value: token.declaredValue }, after: { value: replaceVarName(token.declaredValue, 0, o.toToken, o.fromToken) } };
+          return { id, type: o.type, token: o.token, fromToken: o.toToken, toToken: o.fromToken, before: { value: declared.declaredValue }, after: { value: replaceVarName(declared.declaredValue, 0, o.toToken, o.fromToken) }, ...(o.theme ? { theme: o.theme } : {}) };
         }
         const file = index.cssIndex.files.find((f) => f.file === o.file);
         const rule = file?.rules[o.rule.ordinal];
@@ -552,10 +560,23 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
         // Find the reference by its component when the journal has it (1.4.0): a tokenization in the same
         // apply may have added a reference earlier in the value, which moved the reference's number.
         const byComponent = Number.isInteger(o.component) ? decl?.components[o.component] : null;
-        const refIndex = byComponent ? (byComponent.shape === "single-var" ? byComponent.refIndex : -1) : o.refIndex;
+        // A reference with a literal fallback is one "expression" component (since 1.15.0).
+        const usable = byComponent && (byComponent.shape === "single-var" || (o.fallback && byComponent.shape === "expression" && byComponent.refIndex === 0));
+        const refIndex = byComponent ? (usable ? byComponent.refIndex : -1) : o.refIndex;
         const ref = decl?.refs.find((r) => r.refIndex === refIndex);
         if (!decl || !ref || ref.name !== o.toToken) {
           throw new ApiError("stale-before", `${o.property} of ${o.rule.selector} in ${o.file} no longer holds what this apply wrote; it cannot be reversed`, { file: o.file, selector: o.rule.selector, property: o.property, expected: o.toToken, actual: decl?.value ?? null });
+        }
+        // The fallback goes back to the literal the apply replaced; it must still read as what the apply wrote.
+        let after;
+        try {
+          if (o.fallback) {
+            const current = literalFallbackOf(decl.value, refIndex);
+            if (!current || current.text !== normalizeValue(o.fallback.to)) throw new Error("fallback changed");
+          }
+          after = rebindVarValue(decl.value, refIndex, o.toToken, o.fromToken, o.fallback ? o.fallback.from : null);
+        } catch {
+          throw new ApiError("stale-before", `${o.property} of ${o.rule.selector} in ${o.file} no longer holds what this apply wrote; it cannot be reversed`, { file: o.file, selector: o.rule.selector, property: o.property, expected: o.toToken, actual: decl.value });
         }
         return {
           id,
@@ -567,7 +588,7 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
           fromToken: o.toToken,
           toToken: o.fromToken,
           before: { value: decl.value },
-          after: { value: replaceVarName(decl.value, refIndex, o.toToken, o.fromToken) },
+          after: { value: after },
         };
       });
       const batchId = `reverse-${tx.applyId}`.slice(0, 64);
@@ -644,7 +665,7 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
     return serialize(async () => {
       requireWritable();
       if (!dryRun) requireNoAgentRun();
-      const pairs = [config.tokens.entry, ...config.tokens.tiers].filter((t) => t.mirror);
+      const pairs = [config.tokens.entry, ...config.tokens.tiers].filter((t, i, all) => t.mirror && all.findIndex((o) => o.source === t.source) === i);
       const plans = [];
       for (const pair of pairs) {
         const truth = fs.readFileSync(pair.source);

@@ -361,7 +361,7 @@ test("an existing binding is kept even when --config differs; an install directo
   assert.deepEqual(fs.readdirSync(elsewhere), []);
 });
 
-test("the Storybook version is reported, never refused: 10.x silent, 11.x partly verified, others unverified", async () => {
+test("the Storybook version is reported, never refused: 10.x and 11.x silent, others unverified", async () => {
   const { platformIssues } = await import("../scripts/lib/plan.mjs");
   const mainSource = 'export default { framework: "@storybook/react-vite" };\n';
   const versionIssues = (version) => {
@@ -373,7 +373,7 @@ test("the Storybook version is reported, never refused: 10.x silent, 11.x partly
     return platformIssues({ projectRoot: project, mainSource, mainName: "main.ts", previewFiles: [] }).map((issue) => [issue.severity, issue.code]);
   };
   assert.deepEqual(versionIssues("10.1.4"), []);
-  assert.deepEqual(versionIssues("11.0.0"), [["warning", "storybook-version-partly-verified"]]);
+  assert.deepEqual(versionIssues("11.0.5"), []);
   assert.deepEqual(versionIssues("12.0.0"), [["warning", "storybook-version-unverified"]]);
   assert.deepEqual(versionIssues(null), [["warning", "storybook-version-unverified"]]);
 });

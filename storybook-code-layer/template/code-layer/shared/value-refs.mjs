@@ -281,6 +281,77 @@ export function replaceVarName(text, refIndex, fromName, toName) {
 }
 
 /**
+ * The fallback of the refIndex-th var() of a value (since 1.15.0): its trimmed
+ * text and offsets when it holds no var() (a literal), false when it holds one
+ * (or the var() is not closed), null when the reference has no fallback.
+ */
+export function literalFallbackOf(text, refIndex) {
+  const value = String(text);
+  const refs = findVarRefs(value);
+  const ref = refs[refIndex];
+  if (!ref || !ref.hasFallback) return null;
+  if (!ref.closed || refs.some((other, i) => i !== refIndex && other.start > ref.start && other.start < ref.end)) return false;
+  const masked = maskCss(value);
+  let start = masked.indexOf(",", ref.nameEnd) + 1;
+  let end = ref.end - 1;
+  while (start < end && /\s/.test(value[start])) start += 1;
+  while (end > start && /\s/.test(value[end - 1])) end -= 1;
+  return { text: value.slice(start, end), start, end };
+}
+
+/**
+ * replaceVarName, and since 1.15.0 the reference's literal fallback replaced
+ * with `fallback` (the whitespace around it kept) when one is given. A fallback
+ * that holds a var() cannot be replaced: unsupported-value-shape.
+ */
+/**
+ * Text a fallback may be replaced with: a literal value with no var(), no
+ * comment, no declaration or block punctuation, closed strings and balanced
+ * parentheses. It may hold several components ("Inter", sans-serif).
+ */
+export function isFallbackLiteral(text) {
+  if (typeof text !== "string") return false;
+  const value = text.trim();
+  if (!value || value !== text) return false;
+  if (/var\(|[;{}!]|\/\*|\n/i.test(value)) return false;
+  const masked = maskCss(value);
+  let depth = 0;
+  for (let i = 0; i < masked.length; i += 1) {
+    if (masked[i] === "(") depth += 1;
+    else if (masked[i] === ")") {
+      depth -= 1;
+      if (depth < 0) return false;
+    }
+  }
+  if (depth !== 0) return false;
+  // A string that does not close is masked to its end: the last character is then not its quote.
+  for (const quote of ['"', "'"]) {
+    let open = false;
+    for (let i = 0; i < masked.length; i += 1) if (masked[i] === quote) open = !open;
+    if (open) return false;
+  }
+  return true;
+}
+
+export function rebindVarValue(text, refIndex, fromName, toName, fallback = null) {
+  const renamed = replaceVarName(text, refIndex, fromName, toName);
+  if (fallback === null || fallback === undefined) return renamed;
+  const found = literalFallbackOf(renamed, refIndex);
+  if (found === false) {
+    const error = new Error(`the fallback of var() reference ${refIndex} holds a var()`);
+    error.code = "unsupported-value-shape";
+    throw error;
+  }
+  if (found === null) return renamed;
+  if (!isFallbackLiteral(fallback)) {
+    const error = new Error(`${fallback} is not a literal value a fallback can hold`);
+    error.code = "unsupported-value-shape";
+    throw error;
+  }
+  return renamed.slice(0, found.start) + fallback + renamed.slice(found.end);
+}
+
+/**
  * Replace the index-th top-level component of a value (as splitTopLevel lists
  * them) with other text. The component must hold `expected`; comments and
  * whitespace around it are kept.
@@ -356,10 +427,10 @@ function readDeclaration(text, masked, start, end) {
   return { property, value: text.slice(valueStart, valueEnd), important, valueStart, valueEnd };
 }
 
-/** The declared value of `name` inside a `:root` block, or null / "ambiguous". */
-export function findRootDeclaration(text, name) {
+/** The declared value of `name` inside a block on `prelude` (the token scope, `:root` by default), or null / "ambiguous". */
+export function findRootDeclaration(text, name, prelude = ":root") {
   const matches = scanDeclarations(text).filter(
-    (d) => d.prelude === ":root" && d.property === name,
+    (d) => d.prelude === prelude && d.property === name,
   );
   if (matches.length === 0) return null;
   if (matches.length > 1) return "ambiguous";

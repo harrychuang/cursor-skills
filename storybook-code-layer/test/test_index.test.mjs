@@ -248,12 +248,15 @@ test("binding: a proof-phase configuration resolves as before; the v1 keys are o
       stateDir: "/ws/.code-layer",
       tokens: {
         prefix: "t",
+        scope: ":root",
+        themes: [],
         entry: { source: "/ws/tokens/tokens.css", mirror: "/ws/sb/tokens/tokens.css" },
         tiers: [
           { tier: "ref", source: "/ws/tokens/tokens-ref.css", mirror: "/ws/sb/tokens/tokens-ref.css", writable: false },
           { tier: "sys", source: "/ws/tokens/tokens-sys.css", mirror: "/ws/sb/tokens/tokens-sys.css", writable: false },
           { tier: "comp", source: "/ws/tokens/tokens-comp.css", mirror: "/ws/sb/tokens/tokens-comp.css", writable: true },
         ],
+        layout: "tier-files",
         readonlySources: ["/ws/sb/src/styles/chrome.css"],
       },
       components: { roots: ["/ws/sb/src/components"], classPrefixes: ["t-"] },

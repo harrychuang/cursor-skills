@@ -80,9 +80,10 @@ test("every message key the code uses exists, including the families built from 
   for (const code of Object.keys(ERROR_CODES)) assert.ok(`error.${code}` in zhHant, `error.${code}`);
   // Every reason the tracer can give, every scope and every status has words.
   for (const key of [
-    ...["no-declaration", "inherited-default", "inherited-other-component", "inherited-outside", "inline-style", "presentation-attribute", "animated", "unknown-source", "identity-mismatch", "uncertain-condition", "important", "structural", "unsupported-shorthand", "unsupported-value", "unsupported-writing-mode", "duplicate-declaration", "var-with-fallback", "reference-list", "slash-value", "expression", "reset-by-shorthand", "keyword", "raw-value", "scoped-override"].map((r) => `readonly.${r}`),
-    ...["declaration", "component-token", "system-token"].map((s) => `scope.${s}`),
-    ...["file-not-writable", "token-editing-disabled", "tier-not-writable", "duplicate-token", "not-single-alias", "token-shadowed"].map((r) => `scope.reason.${r}`),
+    ...["no-declaration", "inherited-default", "inherited-other-component", "inherited-outside", "inline-style", "presentation-attribute", "animated", "unknown-source", "identity-mismatch", "uncertain-condition", "important", "structural", "unsupported-shorthand", "unsupported-value", "unsupported-writing-mode", "duplicate-declaration", "var-with-fallback", "reference-list", "slash-value", "expression", "reset-by-shorthand", "keyword", "raw-value", "scoped-override", "alias-of-alias", "alias-not-indexed"].map((r) => `readonly.${r}`),
+    ...["declaration", "alias", "component-token", "system-token"].map((s) => `scope.${s}`),
+    ...["declaration", "alias", "component-token", "system-token"].map((s) => `reach.${s}`),
+    ...["file-not-writable", "token-editing-disabled", "tier-not-writable", "duplicate-token", "not-single-alias", "token-shadowed", "duplicate-declaration", "important"].map((r) => `scope.reason.${r}`),
     ...["previewing", "no-visible-effect", "in-source", "conflict", "pending-load", "paused"].map((s) => `draft.status.${s}`),
     ...["verified", "written-not-observable", "mismatch", "timeout"].flatMap((s) => [`report.apply.${s}`, `report.undo.${s}`, `verify.item.${s}`]),
     ...["docs", "figma-export", "prototype-mode", "story-error", "index-unavailable", "read-only-server", "manager-framed", "unsupported-browser"].map((r) => `suspend.${r}`),

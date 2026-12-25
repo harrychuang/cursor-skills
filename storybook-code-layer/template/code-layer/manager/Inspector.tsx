@@ -497,6 +497,11 @@ function Navigation({ trace, dev }: { trace: ElementTrace; dev: boolean }) {
         {trace.componentId ? trace.componentId : t("header.noComponent")}
         {trace.variant ? ` · ${trace.variant}` : ""} ·{" "}
         {trace.scene ? formatDimensions(trace.scene.dimensions, trace.scene.units) || trace.scene.type : `${trace.size.width} × ${trace.size.height}`}
+        {trace.theme ? (
+          <span data-code-layer-theme={trace.theme.active.join(" ") || "base"}>
+            {` · ${t("header.theme", { theme: trace.theme.active.length > 0 ? trace.theme.active.join(t("list.separator")) : t("header.themeBase") })}`}
+          </span>
+        ) : null}
       </Meta>
       {breadcrumb.length > 1 ? (
         <Crumbs data-code-layer-breadcrumb aria-label={t("header.breadcrumb")}>

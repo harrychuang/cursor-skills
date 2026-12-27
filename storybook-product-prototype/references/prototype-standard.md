@@ -34,6 +34,14 @@ src/pages/prototypes/prototypeFlowLayout.ts
 
 Adapt the root path if the project uses `src/screens`, `app`, `packages/ui`, or a different Storybook story convention.
 
+## Prototypes That Already Exist
+
+UI Flow reads `parameters.prototype`, so a prototype works from any folder and any Storybook menu. When the person points at something that is already in Storybook:
+
+- **Find it from what they give.** A Storybook address carries the story id (`?path=/story/pages-checkout--default`), and a menu name is the story title (`Pages / Checkout`). Match either against the `title` in the `*.stories.*` files; Storybook does not have to be running. Do not ask for a file path.
+- **A clickable prototype outside the prototypes root** (`src/pages/checkout`, title `Pages/Checkout`): leave the folder, the file names, and the story title as they are, because the product or other stories may import them. Add the missing files beside it, and import the shared helper by its relative path (`../prototypes/prototypeFlowLayout`). `validate_prototype.py` follows that import, and accepts a story file with its own name once it carries `parameters.prototype`. A wrapper added around the page must paint nothing (no background, padding, or width), so the story looks exactly as it did, the area beside the page included.
+- **Separate pages that are not connected yet** (one story each under `Pages`): leave every page file and story unchanged. Create one new prototype folder that renders those page components as its routes, in the order the person gave, and connects their existing controls. A control the pages do not have is an open decision, not something to add to them.
+
 ## Document Responsibilities
 
 - `PRD.md`: product problem, users, goals, non-goals, journeys, requirements, AI implementation scope, dependencies.

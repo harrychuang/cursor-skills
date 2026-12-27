@@ -10,6 +10,7 @@ A prototype in Storybook is looked at in two ways: the story, where a person cli
 | --- | --- |
 | Asks for a prototype in Storybook (「做成 Storybook 原型」「先做一個可以點的 prototype」), or for two or more connected screens to be shown there (「在 Storybook 上做結帳流程」) | Routed work ([skill-routing.md](skill-routing.md) › Using A Routed Skill): follow `storybook-product-prototype`, with the direction documents handed over |
 | Makes, changes, or removes a screen of a prototype the project already has: its folder holds a `*PrototypeFlow.ts`, or its story sets `parameters.prototype` | The mode the request resolves to (`build`, `fix`, `feature-change`), plus this file |
+| Asks for the UI Flow or the documents of something already in Storybook, by its address (`?path=/story/<id>`) or its menu name, in whatever menu it is | Routed work, as in the first row. `storybook-product-prototype` › `references/prototype-standard.md` › Prototypes That Already Exist: it stays where it is, and separate pages are connected by a new prototype without changing them |
 
 It is not due for a component's own story, or for a screen of the product itself in a project that happens to have Storybook. There the prototype stays an offer (skill-routing.md › Offering The Next Station).
 

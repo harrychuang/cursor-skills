@@ -1200,6 +1200,7 @@ def main() -> int:
 
         failures.extend(check_flow_journeys(base_dir))
         failures.extend(check_interactive_preview(base_dir, react_exit))
+        failures.extend(check_prototype_outside_root(base_dir))
 
     failures.extend(check_flow_parsing())
     failures.extend(check_handoff_contracts())
@@ -1220,6 +1221,7 @@ def main() -> int:
     print("vue: scaffold + validate passed (output equivalent to react baseline)")
     for summary in round_summaries:
         print(summary)
+    print("prototype outside the prototypes root: validates in place, a broken helper import is reported")
     print("flow parsing: nested objects and both id layers resolve")
     print("flow journeys: spec example table, comments inside the array, empty scaffold export")
     print(
@@ -2101,6 +2103,53 @@ INTERACTIVE_PREVIEW_WARNING = (
     "prototype does not support prototypeFlowInteractive; "
     "UI Flow interact mode will stay on the pinned route"
 )
+
+
+def check_prototype_outside_root(base_dir: Path) -> list[str]:
+    """A prototype kept in its own folder (src/pages/<name>) validates like one
+    in the prototypes root: the flow layout helper is the file its Static Flow
+    export imports. An import that leads nowhere is still reported."""
+    failures: list[str] = []
+    missing = "missing flow layout helper file"
+
+    def validate(folder: Path) -> tuple[int, str]:
+        result = subprocess.run(
+            [sys.executable, str(SCRIPTS_DIR / "validate_prototype.py"), str(folder)],
+            capture_output=True,
+            text=True,
+        )
+        return result.returncode, result.stdout + result.stderr
+
+    for framework, suffix in (("react", ".tsx"), ("vue", ".vue")):
+        source = base_dir / framework / "src" / "pages" / "prototypes" / PROTOTYPE_DIR_NAME
+        if not source.is_dir():
+            failures.append(f"outside root: no {framework} prototype to move")
+            continue
+        with tempfile.TemporaryDirectory(prefix="outside-root-") as temp_dir:
+            project = Path(temp_dir) / framework
+            subprocess.run(["cp", "-R", str(base_dir / framework), str(project)], check=True)
+            pages = project / "src" / "pages"
+            expected = validate(pages / "prototypes" / PROTOTYPE_DIR_NAME)
+            moved = pages / PROTOTYPE_DIR_NAME
+            (pages / "prototypes" / PROTOTYPE_DIR_NAME).rename(moved)
+            export = next(moved.glob(f"*PrototypeFlowExport{suffix}"))
+            text = export.read_text()
+            if missing not in validate(moved)[1]:
+                failures.append(f"outside root: {framework} import that leads nowhere is not reported")
+            export.write_text(
+                text.replace("../prototypeFlowLayout", "../prototypes/prototypeFlowLayout")
+            )
+            if validate(moved) != expected:
+                failures.append(f"outside root: {framework} result differs from the prototypes root")
+            story_suffix = ".stories.tsx" if framework == "react" else ".stories.ts"
+            story = next(moved.glob(f"*Prototype{story_suffix}"))
+            kept = story.rename(moved / f"CheckoutPage{story_suffix}")
+            if validate(moved) != expected:
+                failures.append(f"outside root: {framework} story that keeps its own file name is rejected")
+            kept.write_text(kept.read_text().replace("prototype:", "other:"))
+            if "missing story file" not in validate(moved)[1]:
+                failures.append(f"outside root: {framework} story without parameters.prototype is accepted")
+    return failures
 
 
 def check_interactive_preview(base_dir: Path, react_exit: int) -> list[str]:

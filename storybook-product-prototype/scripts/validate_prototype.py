@@ -1775,6 +1775,36 @@ def find_with_convention_fallback(
     return path
 
 
+# A prototype may live outside the prototypes root (src/pages/checkout), so the
+# shared helper is the one its Static Flow export imports, not always a sibling.
+FLOW_LAYOUT_IMPORT_PATTERN = re.compile(
+    r"""["'](\.\./(?:[^"'\n]*/)?prototypeFlowLayout)(?:\.ts)?["']"""
+)
+
+
+def find_flow_layout_helper(folder: Path, static_flow_export: Path | None) -> Path:
+    sibling = folder.parent / "prototypeFlowLayout.ts"
+    if static_flow_export is None or not static_flow_export.is_file():
+        return sibling
+    match = FLOW_LAYOUT_IMPORT_PATTERN.search(read(static_flow_export))
+    if match is None:
+        return sibling
+    return (static_flow_export.parent / f"{match.group(1)}.ts").resolve()
+
+
+def find_story(folder: Path, pattern: str) -> Path | None:
+    """The prototype's story. A prototype that existed before its UI Flow keeps
+    its own file name (CheckoutPage.stories.tsx), so fall back to the story
+    file that carries parameters.prototype."""
+    path = find_one(folder, pattern)
+    if path is not None:
+        return path
+    for candidate in sorted(folder.glob(pattern.replace("*Prototype", "*"))):
+        if "FlowExport" not in candidate.name and "prototype:" in read(candidate):
+            return candidate
+    return None
+
+
 def validate_files(
     folder: Path,
     errors: list[str],
@@ -1785,7 +1815,7 @@ def validate_files(
     patterns = FRAMEWORK_FILE_PATTERNS[framework]
     files = {
         "component": find_one(folder, patterns["component"]),
-        "story": find_one(folder, patterns["story"]),
+        "story": find_story(folder, patterns["story"]),
         "static flow export": find_one(folder, patterns["static flow export"]),
         "static flow story": find_one(folder, patterns["static flow story"]),
         "flow": find_with_convention_fallback(
@@ -1798,9 +1828,9 @@ def validate_files(
             folder, "meta", "*PrototypeMeta.ts", "*Meta.ts", warnings
         ),
         "css": find_one(folder, "*-prototype.css"),
-        "flow layout helper": folder.parent / "prototypeFlowLayout.ts",
         "index": folder / "index.ts",
     }
+    files["flow layout helper"] = find_flow_layout_helper(folder, files["static flow export"])
 
     for label, path in files.items():
         check(path is not None and path.is_file(), f"missing {label} file", errors)
@@ -1835,7 +1865,7 @@ def validate_static_flow_export(path: Path | None, errors: list[str]) -> None:
     if path is None or not path.is_file():
         return
     text = read(path)
-    check("../prototypeFlowLayout" in text, "static flow export should import shared prototypeFlowLayout helper", errors)
+    check(FLOW_LAYOUT_IMPORT_PATTERN.search(text) is not None, "static flow export should import shared prototypeFlowLayout helper", errors)
     check("readPrototypeFlowLayoutPositions" in text, "static flow export should read saved inspector layout positions", errors)
     check("getPrototypeFlowLayoutStorageKey" in text, "static flow export should use the shared layout storage key", errors)
     check("isFlowPreview" in text, "static flow export should render route previews in flow preview mode", errors)

@@ -4,8 +4,6 @@
 # Company skills checkout. Kept on disk, not part of this repo.
 cm/
 
-# OpenSpec vector search index (local)
-openspec/.vector-search.db*
 
 # Dependencies (if added under this repo)
 node_modules/

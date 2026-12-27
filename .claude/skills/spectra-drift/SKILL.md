@@ -1,9 +1,10 @@
 ---
 name: spectra-drift
-description: "Detect drift between a Spectra change and the current codebase state"
+description: "Detect drift between an identified Spectra change and the current codebase. Use when an identified Spectra change has sat idle or its design references may have moved"
+argument-hint: "[change-name]"
 context: fork
 agent: Explore
-disallowedTools: [Edit, Write]
+disallowed-tools: [Edit, Write]
 license: MIT
 compatibility: Requires spectra CLI.
 metadata:
@@ -14,23 +15,42 @@ metadata:
 
 ## Claude fork context
 
-This generated Claude Code skill runs with `context: fork`. The rules in this section take precedence over the shared `drift` body below.
+This generated Claude Code skill runs with `context: fork` as a report-only workflow.
 
-When no change name is provided, run `spectra list --json`. Auto-select only when there is exactly one active change. If there are zero active changes or more than one active change, return the candidate list or empty-state message and ask the main thread to rerun `/spectra-drift <change-name>`. Do NOT ask an interactive selection question inside the fork.
+Run only the report core below. Return one consolidated report, then stop. Do not ask or wait for user input. Do not edit files, run rewriting formatters, stage, commit, or invoke a follow-up workflow. Missing decisions override any interactive report-core instruction: return the concrete context and missing input to the main thread, then stop. Recommendations may appear in the report, but the main thread decides what happens next.
+
+## When To Use Which Check
+
+- `analyze` checks artifact-to-artifact consistency before implementation: proposal, design, tasks, specs, ambiguity, gaps, and locale alignment.
+- `verify` checks finished implementation against artifacts: task completion, requirement implementation, scenario coverage, example traceability, and design adherence.
+- `review` checks code quality in the implementation diff: correctness, efficiency, simplification and reuse, and convention adherence.
+- `audit` checks security sharp edges: dangerous defaults, type confusion, unsafe API surfaces, and silent failures.
+- `drift` checks artifact-to-codebase staleness after time has passed: broken anchors, task collisions, and whether the plan should be refreshed.
+
+**Prerequisites**: the `spectra` CLI. When `spectra` is not found, check its install location: `%LOCALAPPDATA%\Spectra\spectra.exe` on Windows, `~/.local/bin/spectra` on macOS. When that file runs, use its full path in place of `spectra` for every remaining command, and tell the user once that `spectra` is not on this agent's PATH: fully quitting and reopening the agent (closing its window can leave it running) makes it read the current PATH. When neither runs, report the error and STOP.
 
 ---
 
-Detect drift between a Spectra change and the current codebase state. Reports time dormancy, broken design anchors, task collisions with external commits, and a single recommended next command.
+## Write for the reader
 
-**Input**: Optionally specify a change name (e.g., `/spectra-drift add-auth`). If omitted, infer from conversation context or auto-select if only one active change exists.
+The reader is using Spectra for the first time: they know their own project and have not learned this workflow's vocabulary. Every user-visible message is written so that reader can act on it.
 
-**Prerequisites**: This skill requires the `spectra` CLI. If any `spectra` command fails with "command not found" or similar, report the error and STOP.
+### Conversation language
 
-**Steps**
+Use the active conversation language for user-visible analysis, questions, labels, and conclusion. Resolve it in this order: an explicit language instruction for subsequent user-visible output; the primary natural language of the current user request; the most recently established conversation language when the request is mixed or contains only technical identifiers. Keep established Traditional Chinese or English. User context selects it independently of the internal template and repository artifact locale; artifacts use the locale returned by `spectra instructions`.
 
-1. **Determine change name**
+### Plain wording
 
-   If not provided, infer from context or run `spectra list --json` to auto-select. If multiple active changes exist and no name is given, list candidates and ask the user to rerun with an explicit name.
+- Lead with what happened and what the reader does next; evidence and detail follow.
+- Keep a term only when the reader can see it on screen, type it in a command, or open it as a file (change, spec, proposal, tasks, archive, CLI output such as Critical). Explain it in one clause the first time it appears.
+- Every other term belongs to this workflow, so say what it means for the reader: "scenario coverage" becomes "which spec scenarios have a test"; RED becomes "the new test failed before the change, as intended".
+- Write headings, table columns, and labels as plain descriptions in the conversation language; section names in this template stay internal.
+- Commands, paths, identifiers, and required handoff lines stay verbatim.
+- Emphasis, grouping, and pointing are carried by the words and the structure alone: a heading, a list, a table cell, bold text, or the sentence itself.
+
+1. **Select the change**
+
+   An explicit change-name argument wins. Otherwise use a unique confirmed context target. If neither is available, run `spectra list --changes --parked --read-only --json`. Auto-select only when there is exactly one active change in `changes`. If there are zero or multiple active changes, return the candidate list, label entries in `parked` as parked, and ask the main thread to rerun `/spectra-drift <change-name>`. Use an empty-state message when both lists are empty. If needed, the main thread restores a parked choice before rerunning. Do NOT ask an interactive selection question inside the fork.
 
 2. **Run programmatic drift analysis**
 
@@ -39,13 +59,16 @@ Detect drift between a Spectra change and the current codebase state. Reports ti
    ```
 
    The JSON contains:
+   - `dormancy`: core-owned `{ status, reason, age_days, idle_days }`; status is `triggered`, `fresh`, or `unknown`
    - `severity`: `"light"` / `"medium"` / `"heavy"`
    - `total_score`: aggregate over Time / Structure / Tasks (Environment is display-only)
    - `dimensions`: array of `{ kind, status, score, contributes_to_total }`
    - `broken_anchors`: design.md references (file paths / symbols / functions / CLI flags) that no longer resolve
    - `tasks_blocked_external`: pending tasks whose referenced files were modified by commits outside the change dir
    - `tasks_maybe_resolved`: pending tasks whose verb+target keywords match commit subjects since `created`
-   - `primary_recommendation`: a single copy-pasteable command line
+   - `recommended_action`: structured `{ action_kind, change_name, flags }` data used to render the next step
+   - `primary_recommendation`: legacy field retained for compatibility only; do not parse `primary_recommendation` or use it to drive follow-up behavior
+
 
 3. **Present the report**
 
@@ -69,55 +92,23 @@ Detect drift between a Spectra change and the current codebase state. Reports ti
 
    ### Details
 
-   | Item              | Result                                                 |
-   | ----------------- | ------------------------------------------------------ |
-   | Time              | <status>                                               |
-   | Design references | <broken anchor count or "No broken references">        |
-   | Pending tasks     | <blocked/maybe-resolved count or "No task collisions"> |
-   | Overall           | <light/medium/heavy, total score N>                    |
+   | Item | Result |
+   | --- | --- |
+   | Time | <status> |
+   | Design references | <broken anchor count or "No broken references"> |
+   | Pending tasks | <blocked/maybe-resolved count or "No task collisions"> |
+   | Overall | <light/medium/heavy, total score N> |
 
    ### Recommendation
 
-   Run `<primary_recommendation>`.
+   Present `<rendered recommended_action>` without executing it.
    ```
 
+   Read only `recommended_action`. Validate that `action_kind` is `apply`, `ingest`, or `archive`; `change_name` is non-empty; and every `flags` entry is a string flag. If validation fails, report the malformed structured action and STOP. Do not fall back to or parse `primary_recommendation`.
+
+   Render the action from this canonical mapping, appending `flags` in order:
+   - `apply` → `/spectra-apply <change_name> <flags>`
+   - `ingest` → `/spectra-ingest <change_name> <flags>`
+   - `archive` → `/spectra-archive <change_name> <flags>`
+
    Keep technical details below the plain-language conclusion. List broken anchors, blocked tasks, and maybe-resolved tasks only when non-empty. Omit empty technical detail sections entirely. Keep the report short enough to skim; the goal is to help the user decide, not to explain the scoring model.
-
-4. **Apply the recommendation interactively**
-
-   Use the **AskUserQuestion tool** to offer one decision based on `severity`. Use plain-language option labels while preserving the exact command in each option description. Do NOT auto-invoke `/spectra-apply`, `/spectra-ingest`, or `spectra archive`; always wait for the user's choice.
-   - **Light** (score 0-3, drift is minor):
-     - Recommended label: "Directly start work"
-       - Description: run `/spectra-apply <name>`
-     - Alternate label: "Pause for now"
-       - Description: do nothing until the user reviews manually
-   - **Medium** (score 4-8, refresh worth doing):
-     - Recommended label: "Refresh the plan"
-       - Description: run `/spectra-ingest <name>` with the broken references and task collisions as context
-     - Alternate label: "Directly start work"
-       - Description: run `/spectra-apply <name>` only if the user knows the reported changes are harmless
-     - Alternate label: "Pause for now"
-       - Description: do nothing until the user reviews manually
-   - **Heavy** (score >8 or anchor decay >30%, design diverges from code):
-     - Recommended label: "Archive and restart"
-       - Description: run `<primary_recommendation>`
-     - Alternate label: "Refresh the plan"
-       - Description: try `/spectra-ingest <name>` before restarting
-     - Alternate label: "Pause for now"
-       - Description: do nothing until the user reviews manually
-
-   If the **AskUserQuestion tool** is not available, present the same plain-language choices as text and wait for the user's response.
-
-**Passive Trigger**
-
-When `/spectra-apply` is invoked on a change whose `.openspec.yaml created` date is more than 5 days ago AND no commits have touched the change directory in the past 3 days, the apply skill SHOULD run drift analysis first and surface findings before tasks begin. The trigger is guidance only and MUST NOT block apply from proceeding.
-
-(Threshold reasoning: AI-assisted commits are daily-cadence, not weekly. A change sitting ≥5 days with ≥3 days of no commits is almost always genuine stagnation rather than normal pacing.)
-
-**Guardrails**
-
-- Read-only: NEVER modify files, artifacts, or git state based on drift findings
-- The CLI caps anchor checks at 50 via `ANCHOR_CAP` in `spectra_core::drift` to bound run-time
-- If `spectra drift` returns a non-zero exit code (e.g., older binary without the drift subcommand), report the error and stop
-- Do NOT auto-invoke any follow-up command — recommendations are user-confirmed
-- If **AskUserQuestion tool** is not available, ask the same questions as plain text and wait for the user's response

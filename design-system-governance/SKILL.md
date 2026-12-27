@@ -12,10 +12,60 @@ own gates and conventions apply **on top of** these rules, never instead of them
 
 | Skill | Relationship |
 |---|---|
+| `uiux-director` | Owns the design direction and the reply to the user. See **Working Under uiux-director**. |
 | `design-system-extractor` | Upstream. Produces the `design-system/` package + `tokens/tokens-{ref,sys,comp}.css`. When Phase 0 finds no token system, **propose running it** as the establishment path. |
 | `design-system-to-storybook` | Downstream. When its artifacts are present (`STORYBOOK_IMPLEMENTATION_MAP.md`, storybook component plan/queue files), **its Story Coverage, co-location, and export conventions take precedence** over this skill's minimum story list. |
 | `figma-m3-variables` | Figma-side complement. In a Figma-first workspace, **check Figma Variable collections before declaring a token missing** at the Token Gate, and name approved CSS tokens to match the Figma WEB code syntax `var(--{prefix}-{layer}-{name})`. |
-| `storybook-product-prototype`, `prototype-storybook-flow`, `ui-visual-parity` | Downstream consumers. All their UI output remains subject to this skill's gates and constraints. |
+| `frontend-product-implementation`, `storybook-product-prototype`, `prototype-storybook-flow`, `ui-visual-parity` | Downstream consumers. All their UI output remains subject to this skill's gates and constraints. |
+
+### Working Under uiux-director
+
+When `uiux-director` runs the task, or the project has a `product-design/` folder:
+
+- **Direction.** `product-design/DESIGN_DIRECTION.md` and `DESIGN_CONVENTIONS.md` are the
+  project design principles. The default house style is never offered.
+- **Convention Report.** Do not show it and do not ask for its confirmation. Use the
+  Existing Token Mapping and Token Plan in `DESIGN_DIRECTION.md` and the components in
+  `COMPONENT_GUIDE.md`, and read the code only for what they do not cover.
+- **Gates still stop the work.** The gate question is the reply's one question, in the
+  form `uiux-director` gives it. An approval already recorded in the Token Plan or the
+  decision log for the same scope is not asked again.
+- **Reporting.** The reply follows `uiux-director` (`build-rules.md` › The Reply). What
+  the Output Contract asks for goes into the documents: new tokens into the Token Plan,
+  the rest into the screen's entry. Only a failed check or a waiver reaches the reply.
+
+---
+
+## Small Edits (Short Path)
+
+A small edit changes, on **one screen**, only wording, one size, one spacing, or one
+color to **another existing token**. It needs no new token, no other value for a token,
+no new component, no change to a shared component, and no new or changed motion. When it
+is unclear whether a request is one, it is not.
+
+For a small edit:
+
+1. Read the file to change, the token file the value comes from, and, for wording, the
+   i18n source. Skip the rest of Phase 0 and the Convention Report.
+2. Make the change with an existing token. Wording follows the i18n Rules, all locale
+   files included.
+3. Check only the changed lines against the Non-Negotiable Constraints; a changed color
+   also gets the contrast check in every theme.
+4. Report in one sentence: what changed and which token it uses. Add a sentence only for
+   a failed check. No new stories, no Self-Audit table, no Output Contract.
+
+The gates are not relaxed. When no existing token fits, or the change turns out to reach
+a shared component or a second screen, leave the short path before editing and follow the
+full workflow.
+
+---
+
+## Review Only
+
+When asked to review or audit without fixing: run Phase 0 without asking for
+confirmation, run the Self-Audit on the files in scope, and report each finding with its
+file, line, and the rule it breaks. Edit nothing and open no gate; a missing token or
+component is a finding.
 
 ---
 
@@ -26,7 +76,7 @@ Before any implementation, scan the project to establish:
 | Convention | Where to look | What to find |
 |---|---|---|
 | **Extracted design-system package** | `design-system/`, `tokens/tokens-{ref,sys,comp}.css`, `docs/design-system/` | If present, **treat its docs as the discovered conventions** (`TOKEN_ARCHITECTURE.md`, `COMPONENT_INVENTORY.md`, `PAGE_COMPOSITION_RULES.md`, `INTERACTION_STATES.md`, `SESSION_STATE.md`) — do not re-derive from raw CSS, and do not recreate tokens/components those docs mark as rejected or blocked. |
-| **Project design principles** | `design-system/DESIGN_PRINCIPLES.md`, `ANTI_AI_STYLE_RULES.md`, brand/style docs | The project's own design language. If found, it **overrides** the default house style entirely. |
+| **Project design principles** | `product-design/DESIGN_DIRECTION.md`, `design-system/DESIGN_PRINCIPLES.md`, `ANTI_AI_STYLE_RULES.md`, brand/style docs | The project's own design language. If found, it **overrides** the default house style entirely. |
 | **Token naming** | `src/styles/`, `*.css`, `*.scss`, `tokens/`, `tailwind.config.*` / `@theme` blocks, `theme.ts` / ThemeProvider objects, `*.css.ts` (vanilla-extract), `*.tokens.json` / Style Dictionary config | Prefix for ref / sys / comp layers (e.g. `md-ref-`, `sd-sys-`); verify names follow **Token Layer Rules**. |
 | **Token layer structure** | Token files | 3 layers (ref → sys → comp) or 2 (primitive → semantic)? |
 | **Theming** | `[data-theme]` attributes, `prefers-color-scheme` blocks, per-theme files | Which themes exist and how each redefines sys tokens. |
@@ -114,6 +164,9 @@ approval.
 - **Blanket pre-approval**: if the task prompt already explicitly authorizes creating
   whatever tokens/components are needed, the gates are satisfied — but the Output
   Contract report is still mandatory.
+- **Declined**: if the user says no to a new token or component, use the closest
+  existing one and name it, or leave that part out when nothing is close. Never fall back
+  to a literal silently. Record the declined item so that it is not proposed again.
 - **User overrides**: if the user explicitly waives a gate or orders hardcoding,
   comply for that instance only, mark each spot with a `TODO` naming the missing
   token/component, and list every waiver as recorded debt in the Output Contract.
@@ -359,7 +412,9 @@ summary; the Output Contract may only follow a passing (or explicitly excepted) 
 
 ## Output Contract
 
-At the end of **every task** under this skill — whether or not a gate fired — report:
+At the end of **every task** under this skill — whether or not a gate fired — report the
+items below (exceptions: Small Edits, Review Only, and Working Under uiux-director).
+Leave out an item that has nothing to report:
 
 - Which existing components were reused.
 - Which tokens were reused or newly created, and why new ones were necessary.

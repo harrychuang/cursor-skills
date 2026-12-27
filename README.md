@@ -10,8 +10,11 @@ Enforces token-first, composition-first governance for any design system project
 
 **What it does:**
 - Auto-detects the project's token naming conventions, grid system, animation keyframes, and shared component library before applying rules
-- Enforces a strict token gate and composition gate (stops and asks before creating new tokens or components)
-- Applies 10 universal design principles (character-first, saturated accents, rounded geometry, etc.)
+- Stops and asks before creating tokens or components, in one combined list, and before changing a token or shared component that other places use
+- Follows the project's own design principles; a default house style applies only when the project has none and you agree
+- Checks its own changes for hardcoded values, missing themes and low contrast before reporting
+- Takes a short path for small edits (one wording, size, spacing, or existing color on one screen)
+- Works under `uiux-director`: the direction and the reply follow that skill, the gates stay
 - Governs animation (stagger, phase offset, motion tokens), i18n (no hardcoded display text), and page composition
 - Requires Storybook stories for every visual state (default, hover, focus-visible, disabled)
 

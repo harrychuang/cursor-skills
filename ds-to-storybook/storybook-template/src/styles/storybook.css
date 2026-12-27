@@ -136,8 +136,11 @@
   --sbt-sys-color-outline-contrast: var(--sbt-ref-color-neutral-75);
   --sbt-sys-color-outline-strong: var(--sbt-ref-color-neutral-56);
   --sbt-sys-color-success: var(--sbt-ref-color-green-40);
+  --sbt-sys-color-success-container: var(--sbt-ref-color-green-95);
   --sbt-sys-color-warning: var(--sbt-ref-color-amber-40);
+  --sbt-sys-color-warning-container: var(--sbt-ref-color-amber-95);
   --sbt-sys-color-error: var(--sbt-ref-color-red-40);
+  --sbt-sys-color-error-container: var(--sbt-ref-color-red-95);
   --sbt-sys-color-info: var(--sbt-ref-color-blue-40);
   --sbt-sys-color-disabled: var(--sbt-ref-color-neutral-85);
   --sbt-sys-color-disabled-container: var(--sbt-ref-color-neutral-92);

@@ -4,7 +4,7 @@
 Integrated files SHALL use this repository's skill names and SHALL NOT contain the upstream repository name, company names or investment examples.
 
 #### Scenario: Scan
-- **WHEN** the integrated skill folders are searched for `cm-skills`
+- **WHEN** the integrated skill folders are searched for the upstream repository's name
 - **THEN** there are zero matches
 
 ### Requirement: Neutral Storybook template

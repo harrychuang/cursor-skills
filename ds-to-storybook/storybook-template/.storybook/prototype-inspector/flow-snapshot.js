@@ -252,6 +252,10 @@ function getDefaultStyle(sandbox, namespace, tagName) {
 
 function getStyleText(context, computed, parentComputed, defaults) {
   const declarations = [];
+  // The defaults were read in the normal color scheme. The user agent's colors
+  // differ in another scheme, so an equal color cannot be left out there.
+  const sameScheme =
+    computed.getPropertyValue("color-scheme") === defaults.values.get("color-scheme");
 
   for (const name of context.names) {
     const value = computed.getPropertyValue(name);
@@ -260,12 +264,15 @@ function getStyleText(context, computed, parentComputed, defaults) {
       continue;
     }
 
-    const compareWith =
-      inheritedProperties.has(name) && parentComputed && !defaults.setByAgent.has(name)
-        ? parentComputed.getPropertyValue(name)
-        : defaults.values.get(name);
+    const comparesWithParent =
+      inheritedProperties.has(name) && parentComputed && !defaults.setByAgent.has(name);
+    const compareWith = comparesWithParent
+      ? parentComputed.getPropertyValue(name)
+      : defaults.values.get(name);
+    const isAgentColor =
+      !sameScheme && !comparesWithParent && name.endsWith("color") && value !== "rgba(0, 0, 0, 0)";
 
-    if (value !== compareWith) {
+    if (value !== compareWith || isAgentColor) {
       declarations.push(`${name}:${value}`);
     }
   }

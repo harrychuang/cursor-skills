@@ -33,7 +33,7 @@ const MAX_RATIO = 0.05;
 // 15.9% without ::before; title 3.0-5.9% / 28.1%
 // without the web font; logo 0.3% / 82.4% without the image; actions 7.1% /
 // 10.8% without user agent inherited properties; sheet 0.3%.
-const REGION_LIMITS = { actions: 0.09, heading: 0.04, logo: 0.05, sheet: 0.02, title: 0.08 };
+const REGION_LIMITS = { actions: 0.09, darkActions: 0.05, heading: 0.04, logo: 0.05, sheet: 0.02, title: 0.08 };
 
 const routePage = (extraHead = "", extraBody = "") => `<!doctype html>
 <html><head><meta charset="utf-8"><style>
@@ -99,6 +99,12 @@ const PAGES = {
   "svg-and-buttons": routePage(
     `<style>.icon path { fill: rgb(220 40 90); } .icon circle { stroke: rgb(20 160 120); stroke-width: 3px; fill: none; } .actions { display: flex; gap: 8px; padding: 0 16px; text-align: left; } .actions button { width: 150px; height: 44px; border: 1px solid rgb(32 96 224); border-radius: 10px; background: white; color: rgb(32 96 224); font: inherit; }</style>`,
     `<div class="actions" data-fidelity-roi="actions"><svg class="icon" width="40" height="40" viewBox="0 0 40 40"><path d="M4 20 L20 4 L36 20 L20 36 Z"/><circle cx="20" cy="20" r="8"/></svg><button type="button">Request approval</button><button type="button">Edit</button></div>`,
+  ),
+  // Black and light grey set by the author in a dark color scheme, where the
+  // user agent's own button and page colors are the opposite ones.
+  "dark-scheme": routePage(
+    `<style>:root { color-scheme: dark; } html, body, .card, footer { background: rgb(30 30 30); color: white; } .dark-actions { display: flex; gap: 8px; padding: 0 16px; } .dark-actions button { width: 150px; height: 44px; border: 0; background: white; color: black; font: 700 20px/1 Arial; } .dark-actions button + button { background: rgb(239 239 239); }</style>`,
+    `<div class="dark-actions" data-fidelity-roi="darkActions"><button type="button">Approve</button><button type="button">Edit</button></div>`,
   ),
   // Generated content and a same-origin image.
   "pseudo-and-image": routePage(

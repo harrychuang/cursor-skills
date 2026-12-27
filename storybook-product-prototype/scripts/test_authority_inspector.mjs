@@ -27,7 +27,7 @@ const flowCode = fs.readFileSync(`${root}/storybook-product-prototype/assets/pro
   .replace(/^import[\s\S]*?;\n/gm, '')
   .replace(/^export (function|const) /gm, '$1 ');
 const flowContext = vm.createContext({ ...React, ...geometry, ...helper, ...snapshotModules, console, URL, Date, JSON, Set, Map, UPDATE_GLOBALS: 'UPDATE_GLOBALS', addons: { getChannel: () => ({ emit() {} }) } });
-vm.runInContext(`${flowCode}\nglobalThis.flowApi = { createStorybookGlobals, getPrototypeViewport, getRoutePreviewSource, openPrototypeExternalUrl, PrototypeFlow };`, flowContext);
+vm.runInContext(`${flowCode}\nglobalThis.flowApi = { createStorybookGlobals, getPrototypeViewport, getRoutePreviewSource, openPrototypeExternalUrl, PrototypeFlow, setRoutePreviewGlobals };`, flowContext);
 const original = fs.readFileSync(`${root}/storybook-product-prototype/assets/prototype-inspector/preview.js`, 'utf8');
 const code = original.replace(/^import[\s\S]*?;\n/gm, '').replace(/^export const /gm, 'const ');
 const context = vm.createContext({ ...React, ...geometry, ...flowContext.flowApi, computeFingerprint, console, URL, Date, JSON, Set, Map, UPDATE_GLOBALS: 'UPDATE_GLOBALS', addons: {} });

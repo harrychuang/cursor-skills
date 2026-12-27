@@ -69,8 +69,10 @@ configureFigmaExportReview(
 );
 
 const preview: Preview = {
-  decorators: [
-    (Story, context) => {
+  // A loader, not a decorator: the Prototype Inspector's UI Flow, Docs,
+  // Components and Data modes replace the story, so its decorators never run.
+  loaders: [
+    (context) => {
       const selectedBackground = context.globals.backgrounds;
       const selectedTheme =
         typeof selectedBackground === "string"
@@ -85,7 +87,7 @@ const preview: Preview = {
         storybookTemplateProjectConfig.storybook.themeDataAttribute
       ] = storybookTheme;
 
-      return Story();
+      return {};
     },
   ],
   globalTypes: {

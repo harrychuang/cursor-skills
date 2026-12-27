@@ -166,6 +166,14 @@ const sharedCssImport = original.indexOf('\nimport "./prototype-inspector.css";\
 assert.ok(sharedCssImport > 0, "flow-canvas.js imports the shared stylesheet");
 assert.ok(original.indexOf('\nimport "./flow-canvas.css";\n') > sharedCssImport, "flow-canvas.js imports flow-canvas.css after the shared stylesheet");
 // Reset confirm text uses on-primary over primary; both fallback themes reach 4.5:1.
+// The UI Flow module set can be updated without the project's token layer, so
+// a color that layer may lack keeps a built-in value of its own.
+for (const [file, source] of [["flow-canvas.css", css], ["flow-canvas.js", original]]) {
+  const uses = source.match(/var\(--pi-sys-color-annotation-tertiary[^)]*\)/g) ?? [];
+
+  assert.ok(uses.length > 0, `${file} draws the third edge color`);
+  assert.deepEqual(uses.filter((use) => !/, #[0-9a-f]{6}\)$/.test(use)), [], `${file} falls back to a built-in third edge color`);
+}
 assert.match(css, /\.prototype-inspector__flow-reset-dialog-confirm \{\n  color: var\(--pi-sys-color-on-primary\);/, "Reset confirm text uses --pi-sys-color-on-primary");
 const fallbacks = (name) => [...tokenCss.matchAll(new RegExp(`${name}: var\\(--sbt-sys-color-[a-z-]+, (#[0-9a-f]{6})\\)`, "g"))].map((match) => match[1]);
 const luminance = (hex) => {
@@ -190,7 +198,20 @@ const browserContext = vm.createContext({
   ...React, ...geometry, ...helper, ...snapshotModules, console, URL, URLSearchParams, Date, JSON, Set, Map, UPDATE_GLOBALS: "UPDATE_GLOBALS", addons,
   window: { location: new URL("http://localhost:6006/iframe.html?id=pages-prototypes-ssr-flow--default&viewMode=story") },
 });
-vm.runInContext(`${code}\nglobalThis.testApi = { PrototypeFlow, pickLoadingFrame };`, browserContext);
+vm.runInContext(`${code}\nglobalThis.testApi = { PrototypeFlow, getRoutePreviewSource, pickLoadingFrame, setRoutePreviewGlobals };`, browserContext);
+// Route previews repeat the page's background and theme, and nothing else.
+{
+  const { getRoutePreviewSource, setRoutePreviewGlobals } = browserContext.testApi;
+  const previewGlobals = (globals) => {
+    setRoutePreviewGlobals(globals);
+    return new URL(getRoutePreviewSource("intake"), "http://localhost:6006").searchParams.get("globals");
+  };
+
+  assert.equal(previewGlobals({ backgrounds: { grid: false, value: "light" }, figmaExport: "on", prototypeMode: "flow" }), "prototypeMode:story;backgrounds.value:light", "an object background is passed on");
+  assert.equal(previewGlobals({ backgrounds: "light", theme: "brand-b" }), "prototypeMode:story;backgrounds.value:light;theme:brand-b", "a string background and a theme are passed on");
+  assert.equal(previewGlobals({ backgrounds: { value: "a;b:c" }, theme: 3 }), "prototypeMode:story", "values that would not survive the URL are left out");
+  assert.equal(previewGlobals(undefined), "prototypeMode:story", "no globals keep the defaults");
+}
 const browserRoot = flowRoot(renderToStaticMarkup(React.createElement(browserContext.testApi.PrototypeFlow, { prototype })));
 assert.match(browserRoot, attr("data-sbfx-view", "ui-flow"), "the UI Flow root declares the ui-flow comment view");
 assert.match(browserRoot, attr("data-sbfx-export", "unavailable"), "the UI Flow root declines Figma export");

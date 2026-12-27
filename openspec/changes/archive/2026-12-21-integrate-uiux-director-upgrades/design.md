@@ -1,6 +1,6 @@
 ## Context
 
-上游 harrychuang-cm/skills 5cb8ae0 使用不同安裝機制和影片格式。本機已有專項技能與影片指令。
+上游 repo 5cb8ae0 使用不同安裝機制和影片格式。本機已有專項技能與影片指令。
 
 ## Goals / Non-Goals
 

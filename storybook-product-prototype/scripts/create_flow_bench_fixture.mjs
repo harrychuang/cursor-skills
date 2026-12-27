@@ -51,10 +51,9 @@ const topLevelExclusions = new Set([
 const anyLevelExclusions = new Set(["node_modules", ".DS_Store"]);
 // Caches inside the template's node_modules that must not be shared.
 const nodeModulesExclusions = new Set([".cache", ".vite", ".vite-temp", ".DS_Store"]);
-const benchStoriesGlob =
-  "../src/pages/prototypes/bench-*/*.stories.@(js|jsx|mjs|ts|tsx)";
-const exampleStoriesGlob =
-  '"../src/pages/prototypes/example-prototype/*.stories.@(js|jsx|mjs|ts|tsx)"';
+// Covers the bench-* folders too, so the copy needs no change to its config.
+const prototypeStoriesGlob =
+  '"../src/pages/prototypes/**/*.stories.@(js|jsx|mjs|ts|tsx)"';
 
 function usage() {
   return [
@@ -1315,21 +1314,15 @@ async function writePrototypes(fixtureRoot) {
   return written;
 }
 
-async function patchStoriesGlob(fixtureRoot) {
+async function checkStoriesGlob(fixtureRoot) {
   const configPath = path.join(fixtureRoot, ".storybook", "project.config.ts");
   const source = await readFile(configPath, "utf8");
 
-  if (source.includes(benchStoriesGlob)) return;
-  if (!source.includes(exampleStoriesGlob)) {
+  if (!source.includes(prototypeStoriesGlob)) {
     throw new Error(
-      `Cannot find ${exampleStoriesGlob} in ${configPath}; add ${benchStoriesGlob} to storybook.stories by hand.`,
+      `Cannot find ${prototypeStoriesGlob} in ${configPath}; add it to storybook.stories, or the bench prototypes will not appear.`,
     );
   }
-
-  await writeFile(
-    configPath,
-    source.replace(exampleStoriesGlob, `${exampleStoriesGlob},\n      ${JSON.stringify(benchStoriesGlob)}`),
-  );
 }
 
 async function copyTemplate(templateRoot, fixtureRoot) {
@@ -1453,7 +1446,7 @@ async function main() {
 
   await mkdir(outDir, { recursive: true });
   await copyTemplate(templateRoot, outDir);
-  await patchStoriesGlob(outDir);
+  await checkStoriesGlob(outDir);
   const prototypes = await writePrototypes(outDir);
   const modules = await linkNodeModules(templateRoot, outDir);
   const buildTag = readBuildTag(outDir);

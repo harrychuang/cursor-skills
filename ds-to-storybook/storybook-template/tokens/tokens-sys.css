@@ -39,8 +39,11 @@
 
   /* Status */
   --sbt-sys-color-success: var(--sbt-ref-color-green-70);
+  --sbt-sys-color-success-container: var(--sbt-ref-color-green-20);
   --sbt-sys-color-warning: var(--sbt-ref-color-amber-75);
+  --sbt-sys-color-warning-container: var(--sbt-ref-color-amber-20);
   --sbt-sys-color-error: var(--sbt-ref-color-red-70);
+  --sbt-sys-color-error-container: var(--sbt-ref-color-red-20);
   --sbt-sys-color-info: var(--sbt-ref-color-blue-70);
   --sbt-sys-color-disabled: var(--sbt-ref-color-neutral-36);
   --sbt-sys-color-disabled-container: var(--sbt-ref-color-neutral-24);

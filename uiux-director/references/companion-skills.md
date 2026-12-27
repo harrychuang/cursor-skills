@@ -49,7 +49,7 @@ When all three are present, say nothing about the check. One that the `project s
 
    Do not copy a companion that `product-design/SKILLS.md` replaces or disables.
 
-5. **Use them in this session.** A skill added during a session is often not in the session's skill list yet. Read `<skills folder>/<name>/SKILL.md` directly and follow it, for the ones this request uses: `anti-ai-style` and `design-system-governance` in `build`, `review`, and `fix`; `storybook-product-prototype` only when a Storybook prototype or its handoff documents are asked for. Later requests in the same session do the same when they need one this request did not.
+5. **Use them in this session.** A skill added during a session is often not in the session's skill list yet. Read `<skills folder>/<name>/SKILL.md` directly and follow it, for the ones this request uses: `anti-ai-style` and `design-system-governance` in `build`, `review`, and `fix`; `storybook-product-prototype` only when a Storybook prototype or its handoff documents are asked for, or a screen of an existing prototype changes ([storybook-prototype.md](storybook-prototype.md)). Later requests in the same session do the same when they need one this request did not.
 
 ## When It Cannot Be Added
 

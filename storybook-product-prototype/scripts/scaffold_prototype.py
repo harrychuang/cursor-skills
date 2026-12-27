@@ -288,7 +288,7 @@ def main() -> None:
     parser.add_argument("--pascal", help="Override component PascalCase name.")
     parser.add_argument("--camel", help="Override module camelCase base name.")
     parser.add_argument("--css-class", help="Override prototype root CSS class.")
-    parser.add_argument("--css-prefix", default="cm", help="CSS class prefix.")
+    parser.add_argument("--css-prefix", default="hcds", help="CSS class prefix.")
     parser.add_argument(
         "--framework",
         choices=("auto", "react", "vue"),

@@ -45,7 +45,7 @@ const defaultEntry = {
   figmaReviewStatus: "not-started",
 } satisfies Pick<FigmaReviewEntry, "figmaReviewStatus">;
 
-const defaultApiPath = "/__cm_figma_review_status";
+const defaultApiPath = "/__sbt_figma_review_status";
 
 function normalizeEntry(entry: Partial<FigmaReviewEntry> | null | undefined): FigmaReviewEntry {
   const notes = entry?.notes ?? "";

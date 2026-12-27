@@ -81,7 +81,7 @@ export const storybookTemplateProjectConfig =
       "../src/stories/governance/*.stories.@(js|jsx|mjs|ts|tsx)",
       "../src/stories/foundations/*.stories.@(js|jsx|mjs|ts|tsx)",
       "../src/components/**/*.stories.@(js|jsx|mjs|ts|tsx)",
-      "../src/pages/prototypes/example-prototype/*.stories.@(js|jsx|mjs|ts|tsx)"
+      "../src/pages/prototypes/**/*.stories.@(js|jsx|mjs|ts|tsx)"
     ],
     "staticDirs": [
       "../tokens",

@@ -16,7 +16,7 @@ When the target was created or upgraded by `design-system-to-storybook/storybook
 3. If the user is still exploring the product idea, run a discussion first and ask one focused product question at a time. Do not create files until route, data, platform, and acceptance scope are clear.
 4. If the user asks to scaffold immediately, use `scripts/scaffold_prototype.py` and then fill the generated docs from the product brief.
 5. If the target project already has a prototype inspector, `prototypeFlowLayout.ts`, Static Flow story, or `parameters.prototype` convention, adapt to it instead of creating a second contract.
-6. If the target project has no prototype inspector and the user asks for UI Flow runtime review, install the bundled Prototype Inspector with `scripts/install_prototype_inspector.mjs`; the installer also adds the shared flow layout helper expected by Static Flow exports and the fingerprint module `scripts/prototype-review/fingerprint.mjs` that the runtime imports (see step 9).
+6. If the target project has no prototype inspector and the user asks for UI Flow runtime review, or `uiux-director` hands over the prototype (its UI Flow comes with the screens), install the bundled Prototype Inspector with `scripts/install_prototype_inspector.mjs`; the installer also adds the shared flow layout helper expected by Static Flow exports and the fingerprint module `scripts/prototype-review/fingerprint.mjs` that the runtime imports (see step 9).
 7. If the user only wants metadata or scaffolding, still generate `parameters.prototype` and document that visual UI Flow review requires the runtime viewer.
 
 ## Reference Loading
@@ -184,7 +184,7 @@ Skip promotion when the team has not confirmed the direction yet, when a gap com
 
 ### 9. Install The Runtime Viewer When Requested
 
-If the project needs the Storybook toolbar and Docs/UI Flow/Components/Data runtime, run:
+If the project needs the Storybook toolbar and Docs/UI Flow/Components/Data runtime, or `uiux-director` hands over the prototype, run:
 
 ```sh
 node <skill-root>/scripts/install_prototype_inspector.mjs --project-root <repo-root>
@@ -247,9 +247,9 @@ python3 <skill-root>/scripts/scaffold_prototype.py "Price Alerts" \
   --viewport desktop --target-surface web
 ```
 
-The scaffold creates a folder based on the feature name, adds `prototypeFlowLayout.ts` to the prototypes root when needed, and fills template tokens. It detects the target framework from the nearest `package.json` above the target root and prints the result; pass `--framework react` or `--framework vue` to override. Vue mode produces `.vue` components with `.stories.ts` stories from the bundled Vue overlay template set instead of the React `.tsx` files. `--viewport {phone|tablet|desktop|<W>x<H>}` (default phone) declares the primary review viewport in `flow.viewport` and `--target-surface {web,app,hybrid,package}` (default web) records the platform decision in `meta.surface`; presets map to 375x812 / 768x1024 / 1280x800. After scaffolding, replace the generated bracketed guidance with concrete product content before implementation.
+The scaffold creates a folder based on the feature name, adds `prototypeFlowLayout.ts` to the prototypes root when needed, and fills template tokens. It detects the target framework from the nearest `package.json` above the target root and prints the result; pass `--framework react` or `--framework vue` to override. Vue mode produces `.vue` components with `.stories.ts` stories from the bundled Vue overlay template set instead of the React `.tsx` files. `--viewport {phone|tablet|desktop|<W>x<H>}` (default phone) declares the primary review viewport in `flow.viewport` and `--target-surface {web,app,hybrid,package}` (default web) records the platform decision in `meta.surface`; presets map to 375x812 / 768x1024 / 1280x800. CSS classes start with `hcds-`; pass `--css-prefix <prefix>` to use the project's own. After scaffolding, replace the generated bracketed guidance with concrete product content before implementation, and check that the `stories` patterns of the Storybook configuration cover the new folder: a prototype they leave out does not appear in Storybook, and nothing reports it.
 
-Warning: `--force` re-scaffolds regenerate the flow file, so repeat `--viewport`/`--target-surface` on every `--force` run — a plain `--force` reverts the prototype to the phone/web defaults, which no validator can distinguish from an intentional phone scaffold (the visible tell is the Inspector's layout-signature notice when saved layouts stop applying).
+Warning: `--force` re-scaffolds regenerate the flow file, so repeat `--viewport`/`--target-surface`/`--css-prefix` on every `--force` run — a plain `--force` reverts the prototype to the phone/web defaults, which no validator can distinguish from an intentional phone scaffold (the visible tell is the Inspector's layout-signature notice when saved layouts stop applying).
 
 In the skill source checkout, run `node storybook-product-prototype/scripts/test_authority_inspector.mjs` after changing the Inspector authority view; it uses the existing Storybook template React dependencies to render valid and unverified cases. This is render/semantic verification, separate from browser visual review.
 

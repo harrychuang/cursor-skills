@@ -15,6 +15,7 @@ import {
   getRoutePreviewSource,
   openPrototypeExternalUrl,
   PrototypeFlow,
+  setRoutePreviewGlobals,
 } from "./flow-canvas.js";
 import {
   defaultPrototypeModeGlobalName,
@@ -1759,7 +1760,7 @@ const prototypeReviewApiBasePath = "/prototype-review-api";
 const prototypeReviewStaticBasePath = "/prototype-reviews";
 const prototypeReviewDecisionVerbs = ["keep", "swap", "flag"];
 // 批次間五副本分歧窗口的定位標記：每輪 inspector 變更遞增。
-const prototypeInspectorBuildTag = "neutral-tokens-2026-12-23";
+const prototypeInspectorBuildTag = "preview-theme-2026-12-23";
 const prototypeTokenWhitelistPath = "/derived-token-whitelist.json";
 const previewTokenOverridesAttribute = "data-pi-token-overrides";
 
@@ -5435,6 +5436,8 @@ function createPrototypeInspectorDecorator(options = {}) {
   return (Story, context) => {
     const prototypeMode = getPrototypeMode(context.globals?.[globalName]);
     const prototype = getPrototypeParameter(context, parameterName);
+
+    setRoutePreviewGlobals(context.globals);
 
     if (prototypeMode === "story" || !prototype) {
       return Story();

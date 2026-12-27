@@ -1,0 +1,60 @@
+# Prototypes In Storybook
+
+A prototype in Storybook is looked at in two ways: the story, where a person clicks through the screens, and the UI Flow, which shows every screen on one canvas with a line for each action that leads from one to the next. The UI Flow is drawn from the prototype's flow file, not from the screens. A screen built without its entry there is missing from the canvas, and nothing says so. So the two are one piece of work: **a request that makes or changes a prototype's screens is finished when its UI Flow shows them.**
+
+`storybook-product-prototype` owns the formats (the flow file, the metadata, the viewer, the checks). This file says when the UI Flow is due, what each change to a screen changes in it, and what the reply says.
+
+## When The UI Flow Is Due
+
+| The request | How it runs |
+| --- | --- |
+| Asks for a prototype in Storybook (「做成 Storybook 原型」「先做一個可以點的 prototype」), or for two or more connected screens to be shown there (「在 Storybook 上做結帳流程」) | Routed work ([skill-routing.md](skill-routing.md) › Using A Routed Skill): follow `storybook-product-prototype`, with the direction documents handed over |
+| Makes, changes, or removes a screen of a prototype the project already has: its folder holds a `*PrototypeFlow.ts`, or its story sets `parameters.prototype` | The mode the request resolves to (`build`, `fix`, `feature-change`), plus this file |
+
+It is not due for a component's own story, or for a screen of the product itself in a project that happens to have Storybook. There the prototype stays an offer (skill-routing.md › Offering The Next Station).
+
+The person does not have to ask for the UI Flow, and it is not offered as a next step. When they say they do not want it (「先不用 flow」), leave the viewer out, keep the flow file correct, and say in one sentence that it can be shown later.
+
+## Screens And Flow Together
+
+Write the flow file before the screens of a new prototype, and in the same change as the screen afterwards. The names below are the ones `storybook-product-prototype` scaffolds; a project with its own contract keeps its own (that skill's First Actions).
+
+| What changes on the screens | What changes in the flow, in the same request |
+| --- | --- |
+| A new screen | An id in `<feature>PrototypeRouteIds`, an entry in `<feature>PrototypeRoutes` with its title, group, and position, its content for `prototypeRoute=<id>`, and its components in `meta.components.routes` |
+| A control that leads to another screen, or back | A transition with `from`, `to`, a stable `trigger`, a `label` in the product's words, and `kind`; `presentation` going in, `backBehavior` coming back; `motion` from the motion plan (`custom` names its `motionRef`). `flowLine: "key"` on the lines the main path needs |
+| A branch or a result that is not a screen (approved or declined, a check that fails) | A flow node, and a transition into it and out of it |
+| An empty, loading, or error state of a screen | Its fixture. A route of its own only when people should see it beside the others on the canvas |
+| A core task the prototype covers | A journey in `<feature>PrototypeJourneys` whose steps are the counted path in `EXPERIENCE_MAP.md`. When the two differ, one of them is wrong: settle it, do not keep both |
+| A screen or a control is removed | Its route, transitions, and journey steps are removed too, so that no line leads to a missing screen |
+| Only how a screen looks (color, spacing, wording, motion inside it) | Nothing. The canvas shows the screen itself. A changed button label also changes the transition's `label` |
+
+- **Every screen except the first has a line leading to it.** A screen nothing leads to is either missing a transition or cannot be reached; find out which.
+- **Switching between the prototype's screens is design work here.** Its route state, its click wiring, and its flow file show how the product is used and hold no product logic, so `build` and `fix` may change them inside the prototype's folder. Everything outside that folder keeps the logic lock.
+- **The other handoff documents can wait.** `FLOW_SPEC.md` is kept with the flow file. The rest of `docs/` is filled when the team asks for a handoff or confirms the prototype, and the reply does not call the prototype ready to hand over before then.
+
+## The Viewer
+
+The UI Flow needs the Prototype Inspector in the project's Storybook. Look for `.storybook/prototype-inspector/` once per session, the first time the UI Flow is due.
+
+| The project | Do |
+| --- | --- |
+| Has no viewer, and its Storybook renders React | Install it with that skill's `scripts/install_prototype_inspector.mjs --project-root <root>`, adding `--token-prefix <prefix>` when the project's tokens do not start with `--sbt-`. It adds a folder and one line in `.storybook/main.*`; asking for a prototype covers this, so say it in one sentence and do not ask. A running Storybook has to be restarted |
+| Has the viewer | Run the installer with `--ui-flow-only --dry-run`, which writes nothing and prints the project's version and the skill's. When the project's is older, offer the update in one sentence after the result. After a yes, run it without `--dry-run`. When the dry run stops, say what it printed and leave the viewer alone. Never use `--force` here: it overwrites the project's own changes |
+| Has its own viewer for `parameters.prototype` | Keep it and use it |
+| Renders Vue or another framework | The viewer cannot run there. Keep the flow file, and show the flow through the prototype's `StaticFlow` story |
+
+## Check The UI Flow
+
+1. Run that skill's `scripts/validate_prototype.py <prototype folder>`. Errors are fixed before the reply. Warnings about documents not yet filled wait for the handoff; a warning about a journey or a transition does not.
+2. Open the prototype's story in the UI Flow: the toolbar's **Prototype** menu › **UI Flow**, or `globals=prototypeMode:flow` in the story's address. When the story is not in Storybook's list, its `stories` patterns leave the new folder out (some projects name each prototype): add the folder and restart Storybook.
+3. Look for four things: every screen this request made is there and shows its real content, every new action has its line, the journey list names the core task and its steps are in order, and frames do not cover each other (Auto Layout sorts them).
+4. Click the same path through in the story. Each step lands on the screen the line points to.
+
+When Storybook cannot be opened, say that the UI Flow was checked by the validator only and not seen.
+
+## In The Reply
+
+The result names both: what was made, and the UI Flow with the way to open it. 「結帳原型做好了，三個畫面都能點；UI Flow 也畫好了，在 Storybook 上方選單切到 UI Flow 就看得到整條流程。」 A later change says what changed in the flow only when something did. This stays inside the result's three sentences ([build-rules.md](build-rules.md) › The Reply), and the one sentence about what was checked covers the UI Flow too.
+
+`EXPERIENCE_MAP.md` stays the product's map and is updated as in any other mode; a screen that exists only in the prototype is marked as such in its row. The flow file holds only what this prototype shows.

@@ -178,6 +178,7 @@ Only a `preview.js` that still embeds the UI Flow needs this; afterwards every u
      getRoutePreviewSource,
      openPrototypeExternalUrl,
      PrototypeFlow,
+     setRoutePreviewGlobals,
    } from "./flow-canvas.js";
    import {
      defaultPrototypeModeGlobalName,
@@ -188,7 +189,7 @@ Only a `preview.js` that still embeds the UI Flow needs this; afterwards every u
    } from "./flow-canvas-geometry.js";
    ```
 
-3. Replace the project's copies of shared helpers with the module exports: `getMeasuredFramePreviewSize` and `routePreviewMeasurementSelector` from `./flow-canvas.js` for a mode that measures a route preview, and the route, viewport and globals helpers above. A copy that deliberately behaves differently can stay under a name the modules do not export.
+3. Replace the project's copies of shared helpers with the module exports: `getMeasuredFramePreviewSize` and `routePreviewMeasurementSelector` from `./flow-canvas.js` for a mode that measures a route preview, and the route, viewport and globals helpers above. A copy that deliberately behaves differently can stay under a name the modules do not export. Call `setRoutePreviewGlobals(context.globals)` in the mode decorator before it returns a mode, so route previews and snapshots follow the toolbar's `backgrounds` and `theme` values; without the call they keep the Storybook defaults.
 4. Keep `import "./prototype-inspector.css";` in `preview.js`. Leave the old UI Flow rules in `prototype-inspector.css` for step 3 to remove with `--strip-flow-css`; do not keep them, because `flow-canvas.js` loads `prototype-inspector.css` before `flow-canvas.css`, so they still apply wherever they are more specific than the new rules or the new rules leave a property unset. A mixed rule (one selector list holding UI Flow and other selectors, or a UI Flow class only inside `:not()`, `:is()` or an attribute value) is listed but never removed: the UI Flow is styled only by `flow-canvas.css`, so drop a UI Flow selector from such a list by hand, and keep a UI Flow class that is only there to exclude the canvas.
 
 Rerun the dry run until it prints `Would update UI Flow module set`.

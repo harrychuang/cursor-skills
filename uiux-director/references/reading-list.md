@@ -40,6 +40,7 @@ Limit: 23,000 characters
 | The host cannot run Node, so the status script prints nothing | project-memory.md › The Status Check Without Node |
 | A Team row is to be written, or someone joins or leaves | roles.md › The Team Section |
 | A companion skill is missing | companion-skills.md › Adding What Is Missing; companion-skills.md › When It Cannot Be Added |
+| The request makes or changes a prototype in Storybook: one is asked for, or the screen belongs to a folder with a `*PrototypeFlow.ts` or a story with `parameters.prototype` | storybook-prototype.md |
 | The Token Plan is to become Figma Variables | md3-token-method.md › Figma; list: route |
 | The request asks for what another skill in the repository does, or a next step is to be named | list: route |
 | The status check's `project skills` line names an entry | skill-registry.md › Slots; skill-registry.md › Using Registered Skills; skill-registry.md › Replacing And Disabling |
@@ -374,7 +375,9 @@ Limit: 34,000 characters
 - project-memory.md › The Status Check
 - roles.md › Speaking By Area
 
-No cases of its own.
+| When | Read |
+| --- | --- |
+| The request asks for a prototype in Storybook | storybook-prototype.md |
 
 ## first-touch
 

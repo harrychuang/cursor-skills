@@ -139,7 +139,9 @@ export const __FEATURE_CAMEL__Flow = {
   viewport: __FEATURE_CAMEL__Viewport,
 };
 
-export function get__FEATURE_PASCAL__Route(routeId: __FEATURE_PASCAL__RouteId) {
+export function get__FEATURE_PASCAL__Route(
+  routeId: __FEATURE_PASCAL__RouteId,
+): __FEATURE_PASCAL__Route {
   return (
     __FEATURE_CAMEL__Routes.find((route) => route.id === routeId) ??
     __FEATURE_CAMEL__Routes[0]

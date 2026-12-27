@@ -107,8 +107,6 @@ Add a required `Primary viewport` line mirroring `flow.viewport` — formFactor 
 
 If the target is unknown, write the safest known assumptions and list the decision under `### 🚧 擋開工` in `Open Product Decisions`: no implementation can start against an unknown target.
 
-Known follow-up for desktop prototypes composing storybook-template components: several `tokens-comp.css` component tokens still alias `--sbt-sys-size-viewport-compact-width`, so wide components (tables, calendars, order books) stay capped at 375px until that token pass lands — note affected regions in `Open Product Decisions` when it matters.
-
 ## Scope Classification
 
 Keep the legend table from the template: it defines `A`/`B`/`C`/`U` for the receiver, and `validate_prototype.py` expects the heading. The verdicts themselves live in the `Scope` column of `Prototype To Frontend Map`; together with `Existing Surfaces` and `New Surfaces` in `PRD.md` they are the 既有／新建畫面 classification the receiving PRD copies.

@@ -105,7 +105,7 @@ import "./flow-canvas.css";
 // flow-snapshot.js, flow-snapshot-cache.js, flow-canvas.css): the root's
 // data-flow-canvas-version shows it, and install_prototype_inspector.mjs
 // --ui-flow-only reports it before and after an update.
-export const flowCanvasVersion = "flow-canvas-2026-12-23";
+export const flowCanvasVersion = "flow-canvas-2026-12-27";
 
 // Exported with getMeasuredFramePreviewSize for the other inspector modes
 // (and project modes) that measure a route preview the same way.
@@ -271,6 +271,23 @@ function createDisplayRoutePositionMap(routePositionMap, canvasMetrics) {
   return map;
 }
 
+// Toolbar globals that change how a route looks. A route preview is a window of
+// its own, so its URL repeats the values of the page that shows it. preview.js
+// passes them on every render; without that call previews keep the defaults.
+let routePreviewGlobals = "";
+
+export function setRoutePreviewGlobals(globals) {
+  const { backgrounds, theme } = globals ?? {};
+
+  routePreviewGlobals = [
+    ["backgrounds.value", isRecord(backgrounds) ? backgrounds.value : backgrounds],
+    ["theme", theme],
+  ]
+    .filter(([, value]) => typeof value === "string" && /^[\w-]+$/.test(value))
+    .map(([name, value]) => `;${name}:${value}`)
+    .join("");
+}
+
 export function getRoutePreviewSource(routeId, compositionId, propOverrides) {
   if (typeof window === "undefined") {
     return "";
@@ -282,7 +299,7 @@ export function getRoutePreviewSource(routeId, compositionId, propOverrides) {
   }
 
   const params = new URLSearchParams({
-    globals: `${defaultPrototypeModeGlobalName}:story`,
+    globals: `${defaultPrototypeModeGlobalName}:story${routePreviewGlobals}`,
     id: storyId,
     prototypeFlowPreview: "true",
     prototypeRoute: routeId,
@@ -2305,8 +2322,10 @@ export function PrototypeFlow({ initialSelection = null, initialTiers = null, in
   const exitReloadIdsRef = useRef(new Set());
   const frameSourceFor = (key, routeId) =>
     interaction?.key === key ? getInteractiveRoutePreviewSource(routeId) : getRoutePreviewSource(routeId);
+  // Snapshots of another background or theme are other pictures of the story.
+  const snapshotStoryId = `${currentStoryId}${routePreviewGlobals}`;
   // Key prefix of this prototype's snapshot records (see getSnapshotKey).
-  const snapshotPrefix = [SNAPSHOT_FORMAT_VERSION, currentStoryId, prototype.id, ""].join("|");
+  const snapshotPrefix = [SNAPSHOT_FORMAT_VERSION, snapshotStoryId, prototype.id, ""].join("|");
   const [snapshotUrls, setSnapshotUrls] = useState(() => new Map());
   // Until the cached snapshots are read (at most snapshotPreloadWaitMs) the
   // canvas layers stay hidden, so frames first appear at their cached sizes.
@@ -2725,7 +2744,7 @@ export function PrototypeFlow({ initialSelection = null, initialTiers = null, in
       formatVersion: SNAPSHOT_FORMAT_VERSION,
       prototypeId: prototype.id,
       routeId,
-      storyId: currentStoryId,
+      storyId: snapshotStoryId,
       viewportSignature: getPrototypeFlowLayoutViewportSignature(
         getPrototypeViewport(prototype, routes.find((entry) => entry.id === routeId) ?? null),
       ),

@@ -24,12 +24,18 @@
   --sbt-ref-color-neutral-100: #ffffff;
 
   /* Status and annotation hues */
+  --sbt-ref-color-red-20: #4a1713;
   --sbt-ref-color-red-40: #ba1a1a;
   --sbt-ref-color-red-70: #ff897d;
+  --sbt-ref-color-red-95: #fdecea;
+  --sbt-ref-color-amber-20: #402c06;
   --sbt-ref-color-amber-40: #8a5300;
   --sbt-ref-color-amber-75: #f5b82e;
+  --sbt-ref-color-amber-95: #fdf3df;
+  --sbt-ref-color-green-20: #12371e;
   --sbt-ref-color-green-40: #146c2e;
   --sbt-ref-color-green-70: #5bb974;
+  --sbt-ref-color-green-95: #e8f5ec;
   --sbt-ref-color-teal-40: #0f766e;
   --sbt-ref-color-teal-70: #46c7b1;
   --sbt-ref-color-blue-40: #0b57d0;

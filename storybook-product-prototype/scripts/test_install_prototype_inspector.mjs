@@ -431,6 +431,10 @@ function createInstallerCopyWithProbe(project, copyName, probeSource) {
     path.join(scriptDir, "flow_css_rules.mjs"),
     path.join(skillCopy, "scripts", "flow_css_rules.mjs"),
   );
+  fs.copyFileSync(
+    path.join(scriptDir, "shipped_inspector_files.mjs"),
+    path.join(skillCopy, "scripts", "shipped_inspector_files.mjs"),
+  );
   fs.writeFileSync(
     path.join(skillCopy, "assets", "prototype-inspector", "zz-helper-probe.js"),
     probeSource,

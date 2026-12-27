@@ -8,11 +8,13 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { findFlowRules, findMixedRules, listSelectors, stripFlowRules } from "./flow_css_rules.mjs";
+import { hashShipped, shippedInspectorHashes, unboundPrefix } from "./shipped_inspector_files.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const skillRoot = resolve(scriptDir, "..");
@@ -43,9 +45,11 @@ function parseArgs(argv) {
     dryRun: false,
     force: false,
     projectRoot: process.cwd(),
+    replaceCustomized: false,
     stripFlowCss: false,
     tokenPrefix: undefined,
     uiFlowOnly: false,
+    upgrade: false,
   };
 
   const valueOf = (flag, index) => {
@@ -80,6 +84,14 @@ function parseArgs(argv) {
       args.dryRun = true;
       continue;
     }
+    if (arg === "--upgrade") {
+      args.upgrade = true;
+      continue;
+    }
+    if (arg === "--replace-customized") {
+      args.replaceCustomized = true;
+      continue;
+    }
     if (arg === "--strip-flow-css") {
       args.stripFlowCss = true;
       continue;
@@ -87,13 +99,19 @@ function parseArgs(argv) {
     throw new Error(`Unknown argument: ${arg}`);
   }
 
+  if (args.upgrade && (args.force || args.uiFlowOnly || args.stripFlowCss)) {
+    throw new Error("--upgrade decides by itself what to replace: use it without --force, --ui-flow-only and --strip-flow-css.");
+  }
+  if (args.replaceCustomized && !args.upgrade) {
+    throw new Error("--replace-customized only applies with --upgrade.");
+  }
   if (args.uiFlowOnly && (args.force || args.tokenPrefix !== undefined)) {
     throw new Error(
       "--ui-flow-only cannot be combined with --force or --token-prefix: it replaces only the UI Flow module set and never rewrites the project's other inspector files or token layer.",
     );
   }
-  if (!args.uiFlowOnly && (args.dryRun || args.stripFlowCss)) {
-    throw new Error("--dry-run and --strip-flow-css only apply with --ui-flow-only.");
+  if (!args.uiFlowOnly && !args.upgrade && (args.dryRun || args.stripFlowCss)) {
+    throw new Error("--dry-run and --strip-flow-css only apply with --ui-flow-only (--dry-run also with --upgrade).");
   }
 
   if (args.tokenPrefix !== undefined && !/^[a-z][a-z0-9-]*$/.test(args.tokenPrefix)) {
@@ -112,16 +130,78 @@ function parseArgs(argv) {
   return args;
 }
 
-function bridgeTokenPrefix(targetAddonDir, tokenPrefix) {
-  const cssPath = resolve(targetAddonDir, "prototype-inspector.css");
-  const source = readFileSync(cssPath, "utf8");
-  // All design-token references live in the --pi-* token layer as
-  // var(--sbt-<name>, <fallback>). Re-pointing the sbt prefix bridges the
-  // inspector onto the project's token system while keeping the fallbacks.
-  const next = source.replace(/var\(--sbt-/g, `var(--${tokenPrefix}-`);
-  if (next !== source) {
-    writeFileSync(cssPath, next);
-  }
+const skippedScanFolders = new Set([
+  ".git",
+  "build",
+  "coverage",
+  "dist",
+  "node_modules",
+  "prototype-inspector",
+  "prototype-inspector-backup",
+  "storybook-static",
+]);
+
+// The names (without the leading "--") of every custom property the project's
+// own stylesheets define. The inspector folder is left out: it only reads them.
+function readProjectTokenNames(projectRoot) {
+  const names = new Set();
+  const visit = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        if (!skippedScanFolders.has(entry.name)) visit(resolve(dir, entry.name));
+      } else if (entry.isFile() && /\.(?:css|scss|sass|less|pcss)$/.test(entry.name)) {
+        const css = readFileSync(resolve(dir, entry.name), "utf8");
+        for (const match of css.matchAll(/--([a-z][\w-]*)\s*:/g)) names.add(match[1]);
+      }
+    }
+  };
+  visit(projectRoot);
+  return names;
+}
+
+const mostFrequent = (values) => {
+  const counts = new Map();
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  return [...counts].sort((left, right) => right[1] - left[1])[0]?.[0];
+};
+
+// The stylesheet with its token layer pointed at the project's prefix. All
+// design-token references live in the --pi-* layer as
+// var(--sbt-<name>, <fallback>), so re-pointing the sbt prefix bridges the
+// inspector onto the project's tokens while keeping the fallbacks.
+//
+// Colors are bound to the project all together or not at all. The fallbacks
+// follow the computer's light or dark setting and a project's tokens usually
+// do not, so a partly bound set puts light text on a light panel in dark mode.
+// Accent colors (annotation lines and labels) may be missing: they are never
+// the text or the background of a panel. An unbound color reads a name no
+// project defines, so its fallback always applies.
+function bridgeInspectorCss(source, tokenPrefix, projectTokenNames) {
+  const isColor = (name) => /-(?:color|shadow)-/.test(name);
+  const isAccent = (name) => /^(?:ref-color-|sys-color-annotation-)/.test(name);
+  const colors = [
+    ...new Set([...source.matchAll(/var\(--sbt-([\w-]+)/g)].map((match) => match[1])),
+  ].filter((name) => isColor(name) && !isAccent(name));
+  const definedColors = colors.filter((name) => projectTokenNames.has(`${tokenPrefix}-${name}`)).length;
+  const bridgesColors = definedColors === colors.length;
+  // The default prefix with no project colors at all already falls back whole.
+  const keepsDefault = tokenPrefix === "sbt" && definedColors === 0;
+  return {
+    bridgesColors: bridgesColors || keepsDefault,
+    colorTotal: colors.length,
+    css: source.replace(/var\(--sbt-([\w-]+)/g, (match, name) =>
+      isColor(name) && !bridgesColors && !keepsDefault
+        ? `var(--${unboundPrefix}-${name}`
+        : `var(--${tokenPrefix}-${name}`,
+    ),
+    definedColors,
+  };
+}
+
+function describeBridge(tokenPrefix, { bridgesColors, colorTotal, definedColors }) {
+  return bridgesColors
+    ? `Bridged inspector design tokens onto the --${tokenPrefix}-* prefix (built-in fallbacks kept).`
+    : `Bridged inspector design tokens onto the --${tokenPrefix}-* prefix, except the colors: the project defines ${definedColors} of the ${colorTotal} base colors the inspector reads, and a partly bridged set is unreadable in dark mode, so the built-in light and dark palette stays.`;
 }
 
 function findStorybookMain(storybookDir) {
@@ -792,6 +872,14 @@ function printRules(rules, limit = rules.length) {
   }
 }
 
+function importsUiFlowModule(declarations) {
+  return declarations.some(
+    ([clause, specifier]) =>
+      /^\.\/flow-canvas(?:\.js)?$/.test(specifier) &&
+      readImportedNames(clause).includes("PrototypeFlow"),
+  );
+}
+
 // --ui-flow-only: replaces the UI Flow module set of an existing install and
 // leaves every project-owned inspector file alone (inspector-runtime-
 // distribution, "UI Flow-only installer update"). Every check runs before the
@@ -811,12 +899,7 @@ function updateUiFlowOnly({ dryRun, projectRoot, stripFlowCss, targetAddonDir })
     stopUiFlowOnly(unbalancedReason("preview.js", previewScan.unbalancedLine));
   }
   const previewImports = previewScan.declarations;
-  const importsPrototypeFlow = previewImports.some(
-    ([clause, specifier]) =>
-      /^\.\/flow-canvas(?:\.js)?$/.test(specifier) &&
-      readImportedNames(clause).includes("PrototypeFlow"),
-  );
-  if (!importsPrototypeFlow) {
+  if (!importsUiFlowModule(previewImports)) {
     stopUiFlowOnly(
       `${previewPath} does not import PrototypeFlow from ./flow-canvas.js, so it still embeds an older UI Flow. Do the one-time extraction in ${extractionGuide} first. Do not rerun with --force: it replaces preview.js, prototype-inspector.css and every other customized inspector file.`,
     );
@@ -965,6 +1048,141 @@ function updateUiFlowOnly({ dryRun, projectRoot, stripFlowCss, targetAddonDir })
   );
 }
 
+// Whether git holds the current content of every file, so replacing them can
+// be undone without a backup.
+function isCommitted(projectRoot, files) {
+  const git = (...args) => spawnSync("git", ["-C", projectRoot, ...args], { encoding: "utf8" });
+  if (git("ls-files", "--error-unmatch", "--", ...files).status !== 0) return false;
+  const status = git("status", "--porcelain", "--", ...files);
+  return status.status === 0 && status.stdout.trim() === "";
+}
+
+function backUp(projectRoot, storybookDir, files) {
+  let dir = resolve(storybookDir, "prototype-inspector-backup");
+  for (let count = 2; existsSync(dir); count += 1) {
+    dir = resolve(storybookDir, `prototype-inspector-backup-${count}`);
+  }
+  for (const file of files) {
+    const target = resolve(dir, relative(projectRoot, file));
+    mkdirSync(dirname(target), { recursive: true });
+    cpSync(file, target);
+  }
+  return dir;
+}
+
+// --upgrade: brings the Inspector to the bundled version in one command.
+// Nothing installed: installs it. Every file as the skill shipped it: replaces
+// them. Files with project changes: updates only the UI Flow module set when
+// the project's preview.js takes it from there, and otherwise writes nothing
+// and exits with 3 until the person agrees (--replace-customized). The first
+// output line is always "UI Flow viewer: <state>".
+function upgradeInspector({ dryRun, mainPath, mainSource, projectRoot, replaceCustomized, storybookDir, targetAddonDir, tokenPrefix }) {
+  const installed = existsSync(targetAddonDir);
+  const projectTokenNames = readProjectTokenNames(projectRoot);
+  const installedCssPath = resolve(targetAddonDir, "prototype-inspector.css");
+  const installedCss = existsSync(installedCssPath) ? readFileSync(installedCssPath, "utf8") : "";
+  const prefix =
+    tokenPrefix ??
+    mostFrequent(
+      [...uncommentCss(installedCss).matchAll(/var\(\s*--(?!pi-)([a-z][a-z0-9-]*?)-(?:ref|sys)-/g)].map((match) => match[1]),
+    ) ??
+    (installed || [...projectTokenNames].some((name) => name.startsWith("sbt-sys-"))
+      ? undefined
+      : mostFrequent(
+          [...projectTokenNames].flatMap((name) => /^([a-z][a-z0-9-]*?)-sys-color-/.exec(name)?.[1] ?? []),
+        )) ??
+    "sbt";
+  const bridge =
+    bridgeInspectorCss(readBundled("prototype-inspector.css"), prefix, projectTokenNames);
+  const expected = (name) => (name === "prototype-inspector.css" ? bridge.css : readBundled(name));
+
+  const bundledFiles = readdirSync(addonAssetDir).sort();
+  const stateOf = (name) => {
+    const file = resolve(targetAddonDir, name);
+    if (!existsSync(file)) return "missing";
+    const text = readFileSync(file, "utf8");
+    if (text === expected(name)) return "current";
+    const hash = hashShipped(text);
+    return hash === hashShipped(readBundled(name)) || shippedInspectorHashes[name]?.includes(hash)
+      ? "shipped"
+      : "edited";
+  };
+  const states = new Map(bundledFiles.map((name) => [name, stateOf(name)]));
+  const edited = bundledFiles.filter((name) => states.get(name) === "edited").map((name) => resolve(targetAddonDir, name));
+
+  const helperPath = getFlowLayoutHelperPath(projectRoot);
+  const fingerprintPath = resolve(projectRoot, "scripts/prototype-review/fingerprint.mjs");
+  let replacesHelper = !existsSync(helperPath);
+  if (!replacesHelper) {
+    const schema = readHelperSchemaVersion(helperPath);
+    const isOlder =
+      !(schema >= readHelperSchemaVersion(flowLayoutAssetPath)) ||
+      findMissingHelperExports(helperPath, targetAddonDir).length > 0;
+    if (isOlder) {
+      replacesHelper = true;
+      const hash = hashHelper(helperPath);
+      if (hash !== hashHelper(flowLayoutAssetPath) && !shippedFlowLayoutHelperHashes.has(hash)) edited.push(helperPath);
+    }
+  }
+
+  const before = installed ? readFlowCanvasVersion(resolve(targetAddonDir, "flow-canvas.js")) : "not installed";
+  const after = readFlowCanvasVersion(resolve(addonAssetDir, "flow-canvas.js"));
+  const versions =
+    before === after ? `${after}, files refreshed` : `${before === "none" ? "older than 2026-12-23" : before} -> ${after}`;
+  const nextMain = insertAddonEntry(mainSource, getAddonEntry(mainPath));
+  const isCurrent = (name) => states.get(name) === "current";
+  const supportFilesReady = !replacesHelper && existsSync(fingerprintPath);
+
+  if (bundledFiles.every(isCurrent) && supportFilesReady && nextMain.source === mainSource) {
+    console.log(`UI Flow viewer: current (${after})`);
+    return;
+  }
+
+  if (installed && edited.length > 0 && !replaceCustomized) {
+    const previewPath = resolve(targetAddonDir, "preview.js");
+    const usesModules =
+      existsSync(previewPath) &&
+      importsUiFlowModule(readImportDeclarations(readFileSync(previewPath, "utf8")).declarations);
+    const editsStayUntouched = edited.every(
+      (file) => file !== helperPath && !uiFlowModuleFiles.includes(relative(targetAddonDir, file)),
+    );
+    if (usesModules && editsStayUntouched) {
+      if (uiFlowModuleFiles.every(isCurrent) && supportFilesReady) {
+        console.log(`UI Flow viewer: current (${after}); the project's own changes to the other Inspector files stay`);
+        return;
+      }
+      console.log(`UI Flow viewer: ${dryRun ? "would update" : "updated"} the UI Flow only (${versions}); the project's own changes to the other Inspector files stay`);
+      updateUiFlowOnly({ dryRun, projectRoot, stripFlowCss: false, targetAddonDir });
+      return;
+    }
+    console.log(`UI Flow viewer: needs approval (${versions})`);
+    console.log("The project's viewer is older and these files hold project changes, which the update replaces:");
+    for (const file of edited) console.log(`  ${relative(projectRoot, file)}`);
+    console.log("Nothing was written. After the person agrees, rerun with --upgrade --replace-customized.");
+    process.exitCode = 3;
+    return;
+  }
+
+  const verb = installed ? (dryRun ? "would update" : "updated") : dryRun ? "would install" : "installed";
+  let previous = "";
+  if (!dryRun) {
+    if (edited.length > 0) {
+      previous = isCommitted(projectRoot, edited)
+        ? "The replaced project changes are in the project's git history."
+        : `The replaced project changes are kept in ${relative(projectRoot, backUp(projectRoot, storybookDir, edited))}.`;
+    }
+    mkdirSync(targetAddonDir, { recursive: true });
+    for (const name of bundledFiles) writeFileSync(resolve(targetAddonDir, name), expected(name));
+    if (nextMain.source !== mainSource) writeFileSync(mainPath, nextMain.source);
+    installFlowLayoutHelper(projectRoot, replacesHelper);
+    installFingerprint(projectRoot, false);
+  }
+  console.log(`UI Flow viewer: ${verb} (${versions})`);
+  if (previous) console.log(previous);
+  if (prefix !== "sbt" || !bridge.bridgesColors) console.log(dryRun ? describeBridge(prefix, bridge).replace(/^Bridged/, "Would bridge") : describeBridge(prefix, bridge));
+  console.log("Restart a running Storybook to see it.");
+}
+
 function main() {
   const args = parseArgs(process.argv.slice(2));
   const projectRoot = resolve(args.projectRoot);
@@ -994,6 +1212,19 @@ function main() {
   }
 
   const targetAddonDir = resolve(storybookDir, "prototype-inspector");
+  if (args.upgrade) {
+    upgradeInspector({
+      dryRun: args.dryRun,
+      mainPath,
+      mainSource: source,
+      projectRoot,
+      replaceCustomized: args.replaceCustomized,
+      storybookDir,
+      targetAddonDir,
+      tokenPrefix: args.tokenPrefix,
+    });
+    return;
+  }
   if (args.uiFlowOnly) {
     updateUiFlowOnly({
       dryRun: args.dryRun,
@@ -1027,8 +1258,14 @@ function main() {
   mkdirSync(storybookDir, { recursive: true });
   cpSync(addonAssetDir, targetAddonDir, { force: args.force, recursive: true });
 
+  let bridge = null;
   if (args.tokenPrefix && args.tokenPrefix !== "sbt") {
-    bridgeTokenPrefix(targetAddonDir, args.tokenPrefix);
+    bridge = bridgeInspectorCss(
+      readBundled("prototype-inspector.css"),
+      args.tokenPrefix,
+      readProjectTokenNames(projectRoot),
+    );
+    writeFileSync(resolve(targetAddonDir, "prototype-inspector.css"), bridge.css);
   }
 
   const addonEntry = insertAddonEntry(source, getAddonEntry(mainPath));
@@ -1045,11 +1282,7 @@ function main() {
       `Reordered Storybook addons: the Prototype Inspector preset now follows ${figmaExportAddonName}, so figma-export review runs in every Inspector mode.`,
     );
   }
-  if (args.tokenPrefix && args.tokenPrefix !== "sbt") {
-    console.log(
-      `Bridged inspector design tokens onto the --${args.tokenPrefix}-* prefix (built-in fallbacks kept).`,
-    );
-  }
+  if (bridge) console.log(describeBridge(args.tokenPrefix, bridge));
   console.log(
     `${flowLayout.action === "installed" ? "Installed" : "Reused"} flow layout helper: ${flowLayout.targetPath}`,
   );

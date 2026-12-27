@@ -103,7 +103,7 @@ Preferred implementation:
 
 - Reuse an existing `.storybook/prototype-inspector/` if the project has one.
 - If the target repo was scaffolded from `ds-to-storybook`, use its existing prototype inspector.
-- If the target repo lacks a viewer, install the bundled inspector with `node <storybook-product-prototype>/scripts/install_prototype_inspector.mjs --project-root <repo> [--token-prefix <p>]`. Reuse an existing `.storybook/prototype-inspector/` when present instead of running the installer over it.
+- If the target repo lacks a viewer, install the bundled inspector with `node <storybook-product-prototype>/scripts/install_prototype_inspector.mjs --project-root <repo> --upgrade [--token-prefix <p>]`. The same command updates an older viewer that the project did not change, and stops for approval (exit code 3, nothing written) when it did.
 - If the project already uses an equivalent viewer, adapt to its parameter names only after confirming it supports route UI previews, animated dashed arrows, draggable nodes, zoom/fit, and a transition index.
 - Do not silently fall back to metadata-only flow docs when the user asked for visual UI Flow. Mark the viewer setup blocked or implement the viewer before declaring the prototype complete.
 

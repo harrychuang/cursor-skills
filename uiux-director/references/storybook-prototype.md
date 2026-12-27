@@ -53,14 +53,21 @@ A new prototype comes with every document its scaffold writes to `docs/`, filled
 
 ## The Viewer
 
-The UI Flow needs the Prototype Inspector in the project's Storybook. Look for `.storybook/prototype-inspector/` once per session, the first time the UI Flow is due.
+The UI Flow needs the Prototype Inspector in the project's Storybook, in the version this skill set ships. Every request that makes or changes a prototype runs this once per session, before the first edit of the prototype:
 
-| The project | Do |
+`node <storybook-product-prototype>/scripts/install_prototype_inspector.mjs --project-root <root> --upgrade`
+
+Its first line decides. Asking for a prototype covers what it writes, so do not ask first.
+
+| First line | Do |
 | --- | --- |
-| Has no viewer, and its Storybook renders React | Install it with that skill's `scripts/install_prototype_inspector.mjs --project-root <root>`, adding `--token-prefix <prefix>` when the project's tokens do not start with `--sbt-`. It adds a folder and one line in `.storybook/main.*`; asking for a prototype covers this, so say it in one sentence and do not ask. A running Storybook has to be restarted |
-| Has the viewer | Run the installer with `--ui-flow-only --dry-run`, which writes nothing and prints the project's version and the skill's. When the project's is older, offer the update in one sentence after the result. After a yes, run it without `--dry-run`. When the dry run stops, say what it printed and leave the viewer alone. Never use `--force` here: it overwrites the project's own changes |
-| Has its own viewer for `parameters.prototype` | Keep it and use it |
-| Renders Vue or another framework | The viewer cannot run there. Keep the flow file, and show the flow through the prototype's `StaticFlow` story |
+| `UI Flow viewer: current` | Nothing, and nothing to say |
+| `UI Flow viewer: installed` or `updated` | Say it in one sentence: 「已經把 Storybook 的 UI Flow 更新到最新版。」 A running Storybook has to be restarted |
+| `UI Flow viewer: needs approval` | The viewer is older and the project changed it. Build the prototype with the older viewer, and make the update the reply's one question: say that the UI Flow shown is an older version, what the project changed in it (compare the listed files, in plain words: 「預設畫面尺寸和配色有調過」), and that the update replaces those changes with a copy kept. After a yes, rerun with `--upgrade --replace-customized`. A no is recorded in `DECISION_LOG.md` and not asked again |
+| It stops with another message | Say what it printed and leave the viewer alone |
+| Storybook renders Vue or another framework (the installer says so) | The viewer cannot run there. Keep the flow file, and show the flow through the prototype's `StaticFlow` story |
+
+A project with its own viewer for `parameters.prototype` (no `.storybook/prototype-inspector/`) keeps and uses that one; skip the command. Never use `--force` here: it overwrites the project's own changes without a copy.
 
 ## Check The UI Flow
 

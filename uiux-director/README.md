@@ -730,7 +730,7 @@ node uiux-director/scripts/color-check.mjs check src/styles/tokens.css
 
 - **怎麼看**：打開原型的 story，在 Storybook 上方的「Prototype」選單切到「UI Flow」。
 - **專案還沒有檢視器**：它會直接裝上並告訴你（多一個 `.storybook/prototype-inspector/` 資料夾，`.storybook/main` 多一行設定），Storybook 要重開一次。
-- **檢視器比較舊**：它會問你要不要更新，你說好才動。更新只換 UI Flow 的檔案，不會蓋掉你改過的部分。
+- **UI Flow 一律用最新版**：每次做或改原型，它會先檢查 UI Flow 的版本。沒裝就裝，舊版而且你沒改過就直接更新，並告訴你一聲。你改過的才先問你；你說好之後會換成新版，舊的改動另外留一份。
 - **之後再改**：加畫面或改流程時，相關的文件會跟著更新；只調顏色或間距不會動到文件。
 - **交接狀態**：文件寫好不等於確認，狀態會停在「待確認」，等團隊看過原型才改。
 - **不想要 UI Flow 或文件**：說「先不用 flow」「先不用文件」就好。

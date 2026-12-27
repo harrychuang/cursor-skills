@@ -273,6 +273,21 @@ def scaffold(args: argparse.Namespace) -> Path:
     return prototype_dir
 
 
+def print_viewer_step(prototype_dir: Path) -> None:
+    """Name the command that installs or updates the UI Flow viewer (React only)."""
+    storybook = next(
+        (parent / ".storybook" for parent in prototype_dir.parents if (parent / ".storybook").is_dir()),
+        None,
+    )
+    if storybook is None or not list(prototype_dir.glob("*.tsx")):
+        return
+    installer = Path(__file__).resolve().parent / "install_prototype_inspector.mjs"
+    print(
+        "next: bring the UI Flow viewer up to date before editing the Static Flow export: "
+        f'node "{installer}" --project-root "{storybook.parent}" --upgrade'
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("feature_name", help="Human feature name, e.g. 'Price Alerts'")
@@ -327,6 +342,7 @@ def main() -> None:
         parser.error("--form-factor only applies to a custom <W>x<H> --viewport value")
 
     prototype_dir = scaffold(args)
+    print_viewer_step(prototype_dir)
     print(prototype_dir)
 
 

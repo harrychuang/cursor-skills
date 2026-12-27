@@ -182,13 +182,26 @@ The Storybook project is the durable prototype and component hub; production tar
 
 Skip promotion when the team has not confirmed the direction yet, when a gap component is a one-off, or when the user declines; unpromoted candidates remain valid handoff input as local markup.
 
-### 9. Install The Runtime Viewer When Requested
+### 9. Install Or Update The Runtime Viewer
 
-If the project needs the Storybook toolbar and Docs/UI Flow/Components/Data runtime, or `uiux-director` hands over the prototype, run:
+If the project needs the Storybook toolbar and Docs/UI Flow/Components/Data runtime, already has it, or `uiux-director` hands over the prototype, run this once per session, before the prototype's Static Flow export is written:
 
 ```sh
-node <skill-root>/scripts/install_prototype_inspector.mjs --project-root <repo-root>
+node <skill-root>/scripts/install_prototype_inspector.mjs --project-root <repo-root> --upgrade
 ```
+
+It brings the viewer to the bundled version and its first line says what happened (`--dry-run` only reports):
+
+| First line | Meaning |
+| --- | --- |
+| `UI Flow viewer: current …` | Nothing to do |
+| `UI Flow viewer: installed …` or `updated …` | Done. It replaces only files that are as the skill shipped them; restart a running Storybook |
+| `UI Flow viewer: updated the UI Flow only …` | The project changed other Inspector files; those stay |
+| `UI Flow viewer: needs approval …` (exit code 3) | The viewer is older and the project changed the listed files. Nothing was written. Tell the user which files, and that the update replaces those changes; after a yes, rerun with `--upgrade --replace-customized`, which keeps the replaced files in git history or in `.storybook/prototype-inspector-backup/`. To keep the project's changes instead, do the one-time extraction in `references/storybook-integration.md` |
+
+It finds the token prefix by itself; `--token-prefix <prefix>` overrides it. Colors are bound to the project's tokens only when the project defines every base color the Inspector reads (text, panels, outlines, states; accents may be missing): the built-in palette follows the computer's light or dark setting, and a mix of the two is unreadable.
+
+Without `--upgrade`, the installer writes a first install or, with `--force`, replaces everything:
 
 The installer adds the addon preset to `.storybook/main.*` and writes three groups of files:
 
@@ -198,9 +211,9 @@ The installer adds the addon preset to `.storybook/main.*` and writes three grou
 
 `preview.js` imports the helper and the fingerprint module by relative path and loads as a global preview annotation, so if either file is missing, no story loads. Without `--force`, an existing helper or fingerprint module is reused, and an existing `.storybook/prototype-inspector` folder stops the install. An existing helper that lacks any export the Inspector imports (for example an older helper without `getPrototypeFlowLayoutViewportSignature`) is refused before anything is written: the installer prints `Existing flow layout helper <path> is missing exports required by the Prototype Inspector: <names>. Rerun with --force to replace it with the bundled helper.`, exits non-zero, and leaves every project file unchanged, including `.storybook/main.*`. Review the helper for project edits before rerunning with `--force`, which replaces it with the bundled helper.
 
-The inspector styles itself through a `--pi-*` token layer that reads `--sbt-*` tokens when the project defines them and falls back to built-in neutral light/dark values otherwise. When the project uses a different token prefix (recorded in the Token Binding discovery), pass `--token-prefix <prefix>` (for example `--token-prefix md`) so the inspector binds to the project's tokens while keeping the fallbacks.
+The inspector styles itself through a `--pi-*` token layer that reads `--sbt-*` tokens when the project defines them and falls back to built-in neutral light/dark values otherwise. When the project uses a different token prefix (recorded in the Token Binding discovery), pass `--token-prefix <prefix>` (for example `--token-prefix md`) so the inspector binds to the project's tokens while keeping the fallbacks (colors all together or not at all, as above).
 
-Use `--force` only when intentionally replacing installed files; re-running with `--force` is also how existing installs pick up bundled addon updates. Repeat the project's token prefix on every upgrade, because `--force` re-copies the bundled stylesheet and drops the earlier bridge (omit `--token-prefix` when the project uses the default `--sbt-*` tokens):
+Use `--force` only when intentionally replacing installed files; existing installs pick up bundled updates with `--upgrade`. Repeat the project's token prefix on every upgrade, because `--force` re-copies the bundled stylesheet and drops the earlier bridge (omit `--token-prefix` when the project uses the default `--sbt-*` tokens):
 
 ```sh
 node <skill-root>/scripts/install_prototype_inspector.mjs --project-root <repo-root> --force --token-prefix <prefix>
@@ -255,7 +268,7 @@ In the skill source checkout, run `node storybook-product-prototype/scripts/test
 
 Run `python3 <skill-root>/scripts/test_scaffold_validate.py` after changing the templates or scripts; it scaffolds and validates one prototype per framework and fails when the two rounds diverge.
 
-When `assets/prototype-flow-layout/prototypeFlowLayout.ts` changes, add the SHA-256 of the version it replaces (normalised as `hashHelper` does: LF line endings, no byte order mark, one final newline) to `shippedFlowLayoutHelperHashes` in `install_prototype_inspector.mjs`, so `--ui-flow-only` still recognises unedited copies of it as safe to replace.
+When `assets/prototype-flow-layout/prototypeFlowLayout.ts` changes, add the SHA-256 of the version it replaces (normalised as `hashHelper` does: LF line endings, no byte order mark, one final newline) to `shippedFlowLayoutHelperHashes` in `install_prototype_inspector.mjs`, so `--ui-flow-only` and `--upgrade` still recognise unedited copies of it as safe to replace. When any file in `assets/prototype-inspector/` changes, add its new hash (`hashShipped`) to `scripts/shipped_inspector_files.mjs`, keep the older ones, and run `node --test <skill-root>/scripts/test_upgrade_prototype_inspector.test.mjs`, which fails until it is listed.
 
 Run `node <skill-root>/scripts/test_install_prototype_inspector.mjs` after changing `install_prototype_inspector.mjs` or the bundled Inspector assets; it installs into temporary React Storybook projects and checks the installed files, the fingerprint reuse rule, the refusal of an incompatible flow layout helper and `--ui-flow-only` (customized files untouched, the stops, the token and stale-rule report, `--strip-flow-css`, `--dry-run` and the flag combinations).
 

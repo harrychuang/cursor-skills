@@ -395,3 +395,45 @@ test("as a process: run through a symbolic link (macOS /tmp), it still prints, a
     fs.rmSync(folder, { recursive: true, force: true });
   }
 });
+
+// ---------- Other skills a list names ----------
+
+const WITH_SKILL = LISTS.replace("Limit: 300 characters\nIncludes: Every Mode\n\n- rules.md › The Reply", "Limit: 300 characters\nIncludes: Every Mode\nSkill: `token-rules` — Read it when a token is missing.\n\n- rules.md › The Reply");
+
+test("skill line: parsed with its condition, and a line without one is a problem", () => {
+  assert.deepEqual(parseReadingList(WITH_SKILL)[1].skills, [{ name: "token-rules", when: "Read it when a token is missing." }]);
+  assert.deepEqual(parseReadingList(LISTS)[1].skills, []);
+  const [bad] = parseReadingList("## x\n\nLimit: 10 characters\nSkill: token-rules\n");
+  assert.deepEqual(bad.skills, []);
+  assert.deepEqual(bad.problems, ["not a skill and when it is read: token-rules"]);
+});
+
+test("skill line: printed before the cases, with the file when the skill is beside this one", () => {
+  const skill = { ...skillOf(WITH_SKILL), locate: (name) => `/skills/${name}/SKILL.md` };
+  const text = run(["build"], skill);
+  assert.match(text, /^- token-rules: Read it when a token is missing\. File: "\/skills\/token-rules\/SKILL\.md"$/m);
+  assert.ok(text.indexOf("OTHER SKILLS") < text.indexOf("Read more only when"));
+  assert.match(run(["build"], { ...skill, locate: () => null }), /token-rules: .*not beside this skill/);
+  assert.ok(!run(["fix"], skill).includes("OTHER SKILLS"));
+});
+
+test("skill line: the shipped lists call for governance and for the prototype skill where UI is made", () => {
+  const shipped = loadSkill();
+  const called = Object.fromEntries(shipped.lists.map((list) => [list.name, list.skills.map((other) => other.name).sort()]));
+  const both = ["design-system-governance", "storybook-product-prototype"];
+  assert.deepEqual(called.build, both);
+  assert.deepEqual(called.fix, both);
+  assert.deepEqual(called.review, ["design-system-governance"]);
+  assert.deepEqual(called["feature-change"], ["storybook-product-prototype"]);
+  assert.deepEqual(called.route, both);
+  assert.deepEqual(called["build-small"], [], "a small visible edit reads neither");
+  const build = shipped.lists.find((list) => list.name === "build").skills;
+  assert.match(build.find((other) => other.name === "storybook-product-prototype").when, /in Storybook[\s\S]*UI Flow, the PRD, and the other documents[\s\S]*in the same request/);
+  for (const list of shipped.lists) {
+    for (const other of list.skills.filter((item) => item.name === "design-system-governance")) {
+      const condition = list.name === "route" ? /^When the work goes to `design-system-extractor`, with or without Storybook/ : /^Only when the UI is developed in Storybook/;
+      assert.match(other.when, condition, `${list.name} has its condition for governance`);
+    }
+  }
+  for (const list of shipped.lists) for (const other of list.skills) assert.ok(shipped.locate(other.name), `${other.name} is beside this skill`);
+});

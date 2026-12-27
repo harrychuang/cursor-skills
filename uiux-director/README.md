@@ -714,12 +714,12 @@ node uiux-director/scripts/color-check.mjs check src/styles/tokens.css
 下面三個和 `uiux-director` 放在同一個 repo，建議一起裝。每次對話第一次使用時，它會自己檢查這三個在不在：目前開的資料夾就是這個 repo 時，直接把缺的複製到 skills 資料夾，並用一句話告訴你；不是的話，就給你一行指令，然後先用內建的精簡規則繼續。兩種情況都不會停下來問你，也不會覆蓋已經裝好的 skill。
 
 - `anti-ai-style`：負責判斷畫面像不像 AI 做的。做畫面前預防、健檢時審查。沒安裝時用本 skill 的精簡底線，並會說明。
-- `design-system-governance`：負責 token 與共用元件的決定與核准。
-- `storybook-product-prototype`：要做 Storybook 原型與交接文件時，把 `product-design/` 的文件交給它。
+- `design-system-governance`：負責 token 與共用元件的決定與核准。**專案用 Storybook 開發時會自動使用**，你不用點名：做或改元件、story、token、畫面時都會照它的流程走。只改一句文案或一個間距，或只是搬動、刪掉現有的東西時不用。用 `design-system-extractor` 整理設計系統時也會自動使用，不管有沒有 Storybook。其他沒有 Storybook 的專案，用本 skill 自己的 token 規則，新增 token 或共用元件前一樣會先問你；想用它就直接點名。
+- `storybook-product-prototype`：要做 Storybook 原型與交接文件時，把 `product-design/` 的文件交給它。只要是在 Storybook 做或改原型，它就會自己用上，並把 UI Flow、PRD 和其他規格文件一起完成。
 
 ### 在 Storybook 上做原型
 
-你說「把結帳做成 Storybook 原型」，它會一次交出兩樣東西：可以點的原型，和同一份原型的 UI Flow。
+你說「把結帳做成 Storybook 原型」，它會一次交出三樣東西：可以點的原型、同一份原型的 UI Flow，和寫好的文件（PRD、流程、畫面規格、資料、驗收、實作指南、交接）。文件從 `product-design/`、你的要求和原型本身寫成，不會另外訪談；沒有人說過的部分會標成假設，要工程或產品決定的會列成待決定，不會用猜的。
 
 | 你說 | UI Flow 會跟著 |
 | --- | --- |
@@ -731,8 +731,9 @@ node uiux-director/scripts/color-check.mjs check src/styles/tokens.css
 - **怎麼看**：打開原型的 story，在 Storybook 上方的「Prototype」選單切到「UI Flow」。
 - **專案還沒有檢視器**：它會直接裝上並告訴你（多一個 `.storybook/prototype-inspector/` 資料夾，`.storybook/main` 多一行設定），Storybook 要重開一次。
 - **檢視器比較舊**：它會問你要不要更新，你說好才動。更新只換 UI Flow 的檔案，不會蓋掉你改過的部分。
-- **交接文件**：等你要交接、或確認原型之後才補齊，不會拖慢前面的來回修改。
-- **不想要 UI Flow**：說「先不用 flow」就好。
+- **之後再改**：加畫面或改流程時，相關的文件會跟著更新；只調顏色或間距不會動到文件。
+- **交接狀態**：文件寫好不等於確認，狀態會停在「待確認」，等團隊看過原型才改。
+- **不想要 UI Flow 或文件**：說「先不用 flow」「先不用文件」就好。
 
 只有原型會這樣做。產品本身的畫面、單一元件的 story 不會多出 UI Flow。完整規則在 [references/storybook-prototype.md](references/storybook-prototype.md)。
 

@@ -44,7 +44,7 @@ When a component queue already exists, do step 1, then continue with the Long-Ru
 10. Record an implementation map before code changes, following `references/implementation-map.md`: `design-system/STORYBOOK_IMPLEMENTATION_MAP.md` when the package lives in the product repo, otherwise `docs/design-system/storybook-implementation.md`.
 11. If Storybook 10 or 11 is present, read `references/figma-tooling.md`, run the bundled Figma export installer, and confirm the import plugin only when a compatible exporter payload is available.
 12. Read `references/figma-export-readiness.md` before implementing components when the Figma export addon is installed or planned.
-13. If the product has explicit design-system governance instructions, follow them. Otherwise apply the gates in this skill.
+13. If the product has explicit design-system governance instructions, follow them. When `uiux-director` gave this work, also read the `design-system-governance` skill before the first component. Otherwise apply the gates in this skill.
 
 ## Long-Running Implementation Protocol
 

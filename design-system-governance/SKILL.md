@@ -13,7 +13,7 @@ own gates and conventions apply **on top of** these rules, never instead of them
 | Skill | Relationship |
 |---|---|
 | `uiux-director` | Owns the design direction and the reply to the user. See **Working Under uiux-director**. |
-| `design-system-extractor` | Upstream. Produces the `design-system/` package + `tokens/tokens-{ref,sys,comp}.css`. When Phase 0 finds no token system, **propose running it** as the establishment path. |
+| `design-system-extractor` | Upstream. Produces the `design-system/` package + `tokens/tokens-{ref,sys,comp}.css`. When Phase 0 finds no token system, **propose running it** as the establishment path. While it runs, see **Working With design-system-extractor**. |
 | `design-system-to-storybook` | Downstream. When its artifacts are present (`STORYBOOK_IMPLEMENTATION_MAP.md`, storybook component plan/queue files), **its Story Coverage, co-location, and export conventions take precedence** over this skill's minimum story list. |
 | `figma-m3-variables` | Figma-side complement. In a Figma-first workspace, **check Figma Variable collections before declaring a token missing** at the Token Gate, and name approved CSS tokens to match the Figma WEB code syntax `var(--{prefix}-{layer}-{name})`. |
 | `frontend-product-implementation`, `storybook-product-prototype`, `prototype-storybook-flow`, `ui-visual-parity` | Downstream consumers. All their UI output remains subject to this skill's gates and constraints. |
@@ -33,6 +33,24 @@ When `uiux-director` runs the task, or the project has a `product-design/` folde
 - **Reporting.** The reply follows `uiux-director` (`build-rules.md` › The Reply). What
   the Output Contract asks for goes into the documents: new tokens into the Token Plan,
   the rest into the screen's entry. Only a failed check or a waiver reaches the reply.
+
+### Working With design-system-extractor
+
+The extractor writes down what already exists, so its request covers the tokens and
+component specs its evidence supports.
+
+- **No gate for what has evidence.** Do not run the Token Gate, the Composition Gate, or
+  the Convention Report for them. The extractor's own steps, naming order, confidence
+  levels, and checkpoint decide.
+- **No evidence, no token.** A role, step, theme value, or component the evidence does not
+  show is not written as a token. List it as a proposal at the extractor's checkpoint, in
+  one numbered list, each with a suggested value and what would use it.
+- **Rules that still apply.** The Token Layer Rules; one token for one role, without a
+  second set beside an existing one; every theme the source has gets its values; text
+  contrast is checked, and a source value that fails is recorded as it is and reported,
+  never corrected silently.
+- **After the checkpoint** the gates work as usual, with the extracted package as the
+  project's conventions.
 
 ---
 

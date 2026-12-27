@@ -9,7 +9,10 @@
 //   node reading-list.mjs --sizes [--json]             characters per list, against each limit
 //   node reading-list.mjs --check                      what is wrong with the list file, if anything
 //
-// It reads only the skill's own folder and writes nothing. Exit code 1: unknown list, a section
+// A list can name another skill with a line "Skill: <name> — <when>": the output then says, before
+// anything else, when that skill is read too and where its SKILL.md is.
+//
+// It reads only the skill's own folder, looks whether a named skill sits beside it, and writes nothing. Exit code 1: unknown list, a section
 // that does not exist, or no argument.
 import fs from "node:fs";
 import path from "node:path";
@@ -91,12 +94,18 @@ export function parseReadingList(text) {
   const tops = found.filter((heading) => heading.level === 2);
   tops.forEach((heading, i) => {
     const end = tops[i + 1] ? tops[i + 1].index : lines.length;
-    const list = { name: plain(heading.name), limit: null, includes: [], entries: [], cases: [], problems: [] };
+    const list = { name: plain(heading.name), limit: null, includes: [], skills: [], entries: [], cases: [], problems: [] };
     for (const line of lines.slice(heading.index + 1, end)) {
       const limit = line.match(/^Limit:\s*([\d,]+)\s+characters/i);
       if (limit) list.limit = Number(limit[1].replace(/,/g, ""));
       const includes = line.match(/^Includes:\s*(.+)$/i);
       if (includes) list.includes = includes[1].split(",").map(plain).filter(Boolean);
+      const skill = line.match(/^Skill:\s*(.*)$/i);
+      if (skill) {
+        const parts = skill[1].match(/^`?([a-z0-9][a-z0-9-]*)`?\s+—\s+(\S.*)$/);
+        if (parts) list.skills.push({ name: parts[1], when: parts[2].trim() });
+        else list.problems.push(`not a skill and when it is read: ${skill[1]}`);
+      }
       const bullet = line.match(/^- (.+)$/);
       if (bullet) {
         const entry = parseEntry(bullet[1]);
@@ -135,7 +144,12 @@ export function loadSkill(dir = SKILL_DIR) {
   const text = read(LIST_FILE);
   if (text === null) throw new UsageError(`No references/${LIST_FILE} in ${dir}`);
   const files = fs.readdirSync(references).filter((name) => name.endsWith(".md")).sort();
-  return { lists: parseReadingList(text), read, files };
+  // Where another skill's SKILL.md is when it sits beside this one, or null.
+  const locate = (name) => {
+    const file = path.join(path.resolve(dir), "..", name, "SKILL.md");
+    return fs.existsSync(file) ? file : null;
+  };
+  return { lists: parseReadingList(text), read, files, locate };
 }
 
 function findList(skill, name) {
@@ -163,6 +177,14 @@ function entriesOf(skill, name, seen = new Set()) {
   if (seen.has(list.name)) return [];
   seen.add(list.name);
   return [...list.includes.flatMap((included) => entriesOf(skill, included, seen)), ...list.entries];
+}
+
+// The other skills a list names, with those of the lists it starts with.
+function skillsOf(skill, name, seen = new Set()) {
+  const list = findList(skill, name);
+  if (seen.has(list.name)) return [];
+  seen.add(list.name);
+  return [...list.includes.flatMap((included) => skillsOf(skill, included, seen)), ...list.skills];
 }
 
 // Adds a section unless lines already taken hold all of it. Returns the sections already taken
@@ -306,6 +328,14 @@ export function format(skill, name, after, script) {
   if (result.skipped.length > 0) out.push(`Already printed for ${after.join(", ")} and not repeated: ${result.skipped.join("; ")}.`);
   const ran = [...after, result.list.name].join(",");
   out.push(`A later request in this session that resolves another mode: run its list with --after ${ran}, so that nothing here is printed twice.`);
+  const others = skillsOf(skill, name);
+  if (others.length > 0) {
+    out.push("", "OTHER SKILLS, decide now and again when the request grows. When one applies, read its SKILL.md whole and follow it, unless this session has read it or the project's SKILLS.md replaces or disables it. Do not ask the person whether to use it, and do not announce it.");
+    for (const other of others) {
+      const file = skill.locate ? skill.locate(other.name) : null;
+      out.push(`- ${other.name}: ${other.when} ${file ? `File: ${quote(file)}` : "It is not beside this skill: load it when this session has it; otherwise companion-skills.md › Is A Companion Present applies."}`);
+    }
+  }
   if (result.cases.length > 0) {
     out.push("", `Read more only when one of these happens. Each line ends with the arguments for: node ${quote(script)}`);
     for (const item of result.cases) {

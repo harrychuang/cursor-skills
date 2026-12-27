@@ -22,6 +22,7 @@ Long runs lose the later part of this file: some hosts keep only its beginning a
 3. If the package has no structure yet, copy `<skill-root>/assets/design-system-template/` into the target root.
 4. Read existing `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `.cursor/rules/*`, prior `design-system/SESSION_STATE.md` — including its `Report Language:` record — and prior `design-system/INTEGRATION_REVIEW.md` when present.
 5. Inspect references before writing tokens. If a source project has screenshots and code, inspect both.
+6. When `uiux-director` gave this work, read the sibling `design-system-governance/SKILL.md` before writing a token, and follow its `Working With design-system-extractor`.
 
 ## Report Language Resolution
 
@@ -37,7 +38,7 @@ Resolve the report language after First Actions and before Input Discovery:
 
    When no user is available to answer (a non-interactive run), use English and record it.
 4. Do not guess or silently reuse an unrecognizable record. Record the confirmed answer in `design-system/SESSION_STATE.md` as `Report Language: <language-tag> (<human-readable name>)` before Input Discovery begins.
-5. All post-checkpoint passes (Component Expansion, Late-Arriving Authoritative Source, Collaboration Review And Integration) reuse the recorded report language without asking again.
+5. All post-checkpoint passes reuse the recorded report language without asking again.
 6. When the user explicitly asks to switch the report language, update the `Report Language:` record, log the switch in the `Key Design Decisions` table in `SESSION_STATE.md`, and write subsequently updated sections in the new language. Do not rewrite existing sections unless the user explicitly requests a full rewrite.
 
 ## Report Output Language Rules

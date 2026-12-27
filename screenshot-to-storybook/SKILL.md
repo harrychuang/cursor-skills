@@ -37,7 +37,7 @@ Before planning implementation:
 2. Find reusable components: common directories include `src/components/`, `components/`, `src/ui/`, `src/design-system/`, `packages/ui/`, `ui/`, and `lib/components/`.
 3. Find tokens and themes: CSS variables, Tailwind config, theme files, design token JSON, Sass variables, CSS modules, styled-system theme objects, or component library theme providers.
 4. Identify local conventions for naming, variants, slots, props, accessibility, responsive behavior, and test coverage.
-5. If the project has explicit design-system governance, follow it. If not, use the rules in this skill as the minimum governance contract.
+5. If the project has explicit design-system governance, follow it. When `uiux-director` gave this work, also read the `design-system-governance` skill before the first component. If not, use the rules in this skill as the minimum governance contract.
 
 ## Phase 1: Visual Parsing
 

@@ -15,7 +15,7 @@ node <this skill's folder>/scripts/reading-list.mjs <list>
 - **A step of `SKILL.md` that names a section the output does not hold:** print that one section with `--section "<file> › <Heading>"`.
 - **When the host cannot run the script,** read the sections this file names for Every Mode and for the list, in that order. Where reading by section is not possible, read the files they are in.
 
-How this file is written: one `##` heading per list. `Limit:` is the most characters the list may print, the included list counted; the consistency test checks it, and checks that every section of every reference file is named somewhere in this file, so a new section has to be given a place. `Includes:` names a list that is printed first. A bullet is a section the list always needs: a file and a heading, or a file name alone for the whole file. A table row is a case and what it needs: sections separated by semicolons, or `list:` and a list's name.
+How this file is written: one `##` heading per list. `Limit:` is the most characters the list may print, the included list counted; the consistency test checks it, and checks that every section of every reference file is named somewhere in this file, so a new section has to be given a place. `Includes:` names a list that is printed first. `Skill:` names another skill and when its `SKILL.md` is read as well; the output puts it first, with the path. `build-small` has none on purpose: a small visible edit does not need it. A bullet is a section the list always needs: a file and a heading, or a file name alone for the whole file. A table row is a case and what it needs: sections separated by semicolons, or `list:` and a list's name.
 
 ## Every Mode
 
@@ -154,6 +154,8 @@ No cases of its own.
 
 Limit: 90,000 characters
 Includes: Every Mode
+Skill: design-system-governance — Only when the UI is developed in Storybook: the project has a `.storybook/` folder (also in a workspace package) or the request sets one up, and the request makes or changes a component, a story, a token, or a screen. Read it before proposing a token or a component and before the first UI edit. Leave it out without Storybook, where md3-token-method.md decides and a new token or shared component still waits for a yes, and when the request only moves, removes, or rewords what is there.
+Skill: storybook-product-prototype — When the request makes or changes a prototype in Storybook: one is asked for, two or more connected screens are to be shown there, or the screen belongs to a folder with a `*PrototypeFlow.ts` or a story with `parameters.prototype`. Read it, and print storybook-prototype.md, before the first edit. The screens, the UI Flow, the PRD, and the other documents of the prototype are finished in the same request, without being asked.
 
 - build-rules.md › The Reply
 - build-rules.md › Director Advice
@@ -220,6 +222,7 @@ Includes: Every Mode
 
 Limit: 75,500 characters
 Includes: Every Mode
+Skill: design-system-governance — Only when the UI is developed in Storybook: the project has a `.storybook/` folder (also in a workspace package) or the request sets one up, and the request reviews UI code. Read it before the token checks and use its Review Only part. Without Storybook, the token checks of this list are enough.
 
 - discovery-interview.md › Review Variant
 - persona-walkthrough.md › When To Offer
@@ -253,6 +256,8 @@ Includes: Every Mode
 
 Limit: 68,000 characters
 Includes: Every Mode
+Skill: design-system-governance — Only when the UI is developed in Storybook: the project has a `.storybook/` folder (also in a workspace package) or the request sets one up, and the request fixes a token, a shared component, or styles. Read it before the first edit. Leave it out without Storybook, and when the findings only change wording, order, or links.
+Skill: storybook-product-prototype — When the request makes or changes a prototype in Storybook: one is asked for, two or more connected screens are to be shown there, or the screen belongs to a folder with a `*PrototypeFlow.ts` or a story with `parameters.prototype`. Read it, and print storybook-prototype.md, before the first edit. The screens, the UI Flow, the PRD, and the other documents of the prototype are finished in the same request, without being asked.
 
 - review-report-template.md › Change Scope
 - review-report-template.md › Writing The Fix Log
@@ -286,6 +291,7 @@ Includes: Every Mode
 
 Limit: 33,500 characters
 Includes: Every Mode
+Skill: storybook-product-prototype — When the request makes or changes a prototype in Storybook: one is asked for, two or more connected screens are to be shown there, or the screen belongs to a folder with a `*PrototypeFlow.ts` or a story with `parameters.prototype`. Read it, and print storybook-prototype.md, before the first edit. The screens, the UI Flow, the PRD, and the other documents of the prototype are finished in the same request, without being asked.
 
 - feature-change.md
 - experience-review.md › Step Counting
@@ -366,6 +372,8 @@ Limit: 6,000 characters
 The request asks for what another skill in the repository does. No mode is resolved.
 
 Limit: 34,000 characters
+Skill: design-system-governance — When the work goes to `design-system-extractor`, with or without Storybook, or to `design-system-to-storybook` or `screenshot-to-storybook`. Read it before the first token or component is written; for the extractor, follow its Working With design-system-extractor part.
+Skill: storybook-product-prototype — When the request makes or changes a prototype in Storybook: one is asked for, two or more connected screens are to be shown there, or the screen belongs to a folder with a `*PrototypeFlow.ts` or a story with `parameters.prototype`. Read it, and print storybook-prototype.md, before the first edit. The screens, the UI Flow, the PRD, and the other documents of the prototype are finished in the same request, without being asked.
 
 - skill-routing.md
 - companion-skills.md › When To Check

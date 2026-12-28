@@ -17,7 +17,7 @@
 - AC-S-002: `parameters.prototype.docs` exposes PRD, UI Spec, Flow Spec, Data Spec, Frontend Handoff, Implementation Guide, and Acceptance.
 - AC-S-003: `parameters.prototype.flow.routes` contains every interactive route.
 - AC-S-004: `parameters.prototype.flow.nodes` contains every flow-only branch node.
-- AC-S-005: `parameters.prototype.flow.transitions` contains every user-triggered transition.
+- AC-S-005: `parameters.prototype.flow.transitions` contains every user-triggered transition. Each key edge identifies the actual source CTA and its location when ambiguous. Activate it and verify the target. Verify the tag centre matches the CTA’s top-right corner within 1 CSS pixel. Check for overlapping frames and obscured labels.
 - AC-S-006: `parameters.prototype.components.routes` records each route's composing components with `origin` (`shared`, `local`, or `promoted`) and `storyId` links where resolvable.
 - AC-S-007: UI Flow iframe previews can render a specific route through `prototypeRoute`.
 - AC-S-008: The prototype route shell exposes `data-prototype-route-preview` for template-compatible preview measurement.

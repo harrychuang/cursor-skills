@@ -1502,3 +1502,49 @@ html[data-sbfx-capture-mode="true"] .prototype-inspector--flow .prototype-inspec
   font-size: var(--pi-sys-typescale-metadata-xs-size);
   line-height: var(--pi-sys-typescale-metadata-xs-line-height);
 }
+
+/* Anchored to the preview, excluding the frame's title band. */
+.prototype-inspector__flow-cta-tag {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(clamp(0.75, 1 / var(--prototype-flow-stroke-zoom, 1), 1.6));
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: max-content;
+  min-inline-size: 32px;
+  aspect-ratio: 1;
+  padding: 0 0.3em;
+  border-radius: 50%;
+  background: var(--pi-sys-color-primary);
+  color: white;
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 800;
+  box-shadow:
+    0 2px 4px rgb(10 25 60 / 8%),
+    0 8px 12px -3px rgb(10 25 60 / 12%),
+    0 14px 20px -6px rgb(10 25 60 / 8%);
+}
+
+.prototype-inspector__flow-cta-number {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-inline-size: 1.75em;
+  inline-size: max-content;
+  aspect-ratio: 1;
+  padding-inline: 0.2em;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: var(--pi-sys-color-primary);
+  color: white;
+  line-height: 1;
+  font-weight: 800;
+}
+
+.prototype-inspector__flow-edge-label:has(.prototype-inspector__flow-cta-number) {
+  --prototype-flow-edge-label-background: white;
+  --prototype-flow-edge-label-color: #1e293b;
+}

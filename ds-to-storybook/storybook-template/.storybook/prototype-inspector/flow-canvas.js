@@ -47,6 +47,8 @@ import {
   getAdjacentStepIndex,
   getAutoLayoutFrameSize,
   getEdgeLabelPrefix,
+  withCtaTags,
+  flowSpacing,
   getFallbackGridPitch,
   getJourneyBounds,
   getJourneyEdges,
@@ -105,13 +107,13 @@ import "./flow-canvas.css";
 // flow-snapshot.js, flow-snapshot-cache.js, flow-canvas.css): the root's
 // data-flow-canvas-version shows it, and install_prototype_inspector.mjs
 // --ui-flow-only reports it before and after an update.
-export const flowCanvasVersion = "flow-canvas-2026-12-27";
+export const flowCanvasVersion = "flow-canvas-2026-12-28";
 
 // Exported with getMeasuredFramePreviewSize for the other inspector modes
 // (and project modes) that measure a route preview the same way.
 export const routePreviewMeasurementSelector = '[data-prototype-route-preview="true"]';
 
-const canvasPadding = 96;
+const canvasPadding = flowSpacing.padding;
 
 
 
@@ -639,6 +641,7 @@ const frameRenderedFallbackMs = 6_000;
 // the route title and id) lies above it. No route iframe takes focus or
 // pointer input.
 const PrototypeRouteCard = memo(function PrototypeRouteCard({
+  ctaTags,
   height,
   instanceKey,
   isAnchor = true,
@@ -834,6 +837,15 @@ const PrototypeRouteCard = memo(function PrototypeRouteCard({
         : createElement(FlowEmpty, {
             message: "無法取得 route 預覽。",
           }),
+      previewSource && !isInteracting && ctaTags?.map(({ ctaAnchor, ctaTag, label, to }) =>
+        createElement("span", {
+          className: "prototype-inspector__flow-cta-tag",
+          key: ctaTag,
+          "data-cta-target": to,
+          "aria-label": label + " → " + to,
+          style: { left: ctaAnchor.x * 100 + "%", top: ctaAnchor.y * 100 + "%" },
+        }, ctaTag),
+      ),
     ),
   );
 });
@@ -1844,6 +1856,20 @@ const edgeLabelMinFrameScreenWidth = 150;
 // Below this zoom the dashed-line animation pauses.
 const dashAnimationMinZoom = 0.4;
 
+function highlightCtaNumbers(text, taggedLabels) {
+  // Only decorate generated tags. Ordinary copy may also start with digits.
+  return text.split(" / ").flatMap((part, index) => {
+    const prefix = part.match(/^(?:↓ )?(?:點擊|條件|結果) /)?.[0] ?? "";
+    const label = part.slice(prefix.length);
+    const tag = taggedLabels.get(label);
+    const separator = index ? " / " : "";
+    if (!tag) return [separator + part];
+    return [separator + prefix, createElement("b", {
+      className: "prototype-inspector__flow-cta-number", key: index,
+    }, tag), label.slice(tag.length)];
+  });
+}
+
 function getEdgeLabelText(edge) {
   return `${getEdgeLabelPrefix(edge)} ${edge.labels.join(" / ")}`;
 }
@@ -1919,7 +1945,7 @@ const sectionFillStyle = { fill: "var(--pi-sys-color-surface-raised)" };
 // The journey list (flow-journey-focus): a column beside the canvas viewport
 // with "全部", the declared journeys and the derived journeys grouped by
 // branch node. Visible copy is Traditional Chinese, accessible names English.
-function PrototypeJourneyList({ derivedTruncatedCount, detail, entries, isCollapsed, onSelect, onToggle, selectedKey }) {
+function PrototypeJourneyList({ taggedLabels, derivedTruncatedCount, detail, entries, isCollapsed, onSelect, onToggle, selectedKey }) {
   const declared = entries.filter((entry) => entry.kind === "declared");
   const groups = [];
 
@@ -1965,7 +1991,7 @@ function PrototypeJourneyList({ derivedTruncatedCount, detail, entries, isCollap
                 { key: step.key },
                 createElement("span", null, step.title),
                 step.edgeText
-                  ? createElement("span", { className: "prototype-inspector__flow-journey-step-edge" }, `↓ ${step.edgeText}`)
+                  ? createElement("span", { className: "prototype-inspector__flow-journey-step-edge" }, highlightCtaNumbers(`↓ ${step.edgeText}`, taggedLabels))
                   : null,
                 index === detail.steps.length - 1 && detail.loopText
                   ? createElement("span", { className: "prototype-inspector__flow-journey-step-loop" }, detail.loopText)
@@ -2092,7 +2118,10 @@ export function PrototypeFlow({ initialSelection = null, initialTiers = null, in
   const flow = prototype.flow;
   const routes = useMemo(() => normalizeRoutes(flow), [flow]);
   const flowNodes = useMemo(() => normalizeFlowNodes(flow), [flow]);
-  const transitions = useMemo(() => normalizeTransitions(flow), [flow]);
+  const transitions = useMemo(() => withCtaTags(normalizeTransitions(flow)), [flow]);
+  const taggedLabels = useMemo(() => new Map(
+    transitions.filter(t => t.ctaTag).map(t => [t.label, t.ctaTag]),
+  ), [transitions]);
   // Feature journeys (flow-journey-focus): "全部", the declared journeys, then
   // one derived journey per branch edge that no declaration covers. Selecting
   // one shows a read-only, single-line view of its steps.
@@ -2394,10 +2423,22 @@ export function PrototypeFlow({ initialSelection = null, initialTiers = null, in
   const prototypeViewport = getPrototypeViewport(prototype, null);
   const defaultPreviewHeight = prototypeViewport.height;
   const defaultPreviewWidth = prototypeViewport.width;
-  const fallbackGridPitch = getFallbackGridPitch({
-    height: defaultPreviewHeight + nodeHeaderHeight + nodeFrameSize,
-    width: defaultPreviewWidth + nodeFrameSize,
-  });
+  const fallbackGridPitch = useMemo(() => {
+    let width = defaultPreviewWidth + nodeFrameSize;
+    let height = defaultPreviewHeight + nodeHeaderHeight + nodeFrameSize;
+    for (const route of routes) {
+      const viewport = getPrototypeViewport(prototype, route);
+      const preview = routePreviewSizes[route.id];
+      width = Math.max(width, (preview?.width ?? viewport.width) + nodeFrameSize);
+      height = Math.max(height, (preview?.height ?? viewport.height) + nodeHeaderHeight + nodeFrameSize);
+    }
+    for (const node of flowNodes) {
+      const size = getFlowMetadataNodeSize(node);
+      width = Math.max(width, size.width);
+      height = Math.max(height, size.height);
+    }
+    return getFallbackGridPitch({ width, height });
+  }, [defaultPreviewHeight, defaultPreviewWidth, flowNodes, prototype, routePreviewSizes, routes]);
   const setPanModifierActive = useCallback((isActive) => {
     isPanModifierActiveRef.current = isActive;
     setIsPanModifierActive(isActive);
@@ -2513,7 +2554,7 @@ export function PrototypeFlow({ initialSelection = null, initialTiers = null, in
   const aggregatedEdges = useMemo(
     () =>
       addFlowEdgeColorVariants(
-        aggregateTransitions(transitions, canvasNodeIds).filter(isVisibleFlowEdge),
+        aggregateTransitions(transitions.filter(t => t.flowLine === "key"), canvasNodeIds).filter(isVisibleFlowEdge),
       ),
     [canvasNodeIds, transitions],
   );
@@ -2560,7 +2601,7 @@ export function PrototypeFlow({ initialSelection = null, initialTiers = null, in
         width: box.width,
       };
     };
-    const layout = computeJourneyLayout(activeJourney.steps, sizeOf);
+    const layout = computeJourneyLayout(activeJourney.steps, sizeOf, transitions);
     const { edges, loopMarker } = getJourneyEdges(layout, transitions, {
       loopTarget: activeJourney.loopTarget,
       titleOf: (id) => frameTitles.get(id) ?? id,
@@ -2578,6 +2619,22 @@ export function PrototypeFlow({ initialSelection = null, initialTiers = null, in
 
     return { anchorKeys, bounds: getJourneyBounds(layout, { loopMarker }), edges, layout, loopMarker };
   }, [activeJourney, defaultPreviewWidth, frameTitles, routePositionMap, transitions]);
+  const tagsByFrame = useMemo(() => {
+    const tags = new Map();
+    const add = (key, transition) => {
+      if (!tags.has(key)) tags.set(key, []);
+      tags.get(key).push(transition);
+    };
+    for (const t of transitions) {
+      if (!t.ctaTag || !canvasNodeIds.has(t.to)) continue;
+      if (journeyLayout) {
+        for (const edge of journeyLayout.edges) {
+          if (edge.from === t.from && edge.to === t.to) add(edge.fromKey, t);
+        }
+      } else if (t.flowLine === "key") add(t.from, t);
+    }
+    return tags;
+  }, [canvasNodeIds, journeyLayout, transitions]);
   // What fitting frames: the journey in a journey view, else the whole flow.
   const displayedBounds = journeyLayout?.bounds ?? flowBounds;
   // Feature names whose anchor frame is in the flow, on the complete flow only.
@@ -5569,6 +5626,7 @@ export function PrototypeFlow({ initialSelection = null, initialTiers = null, in
     },
     hasJourneyList
       ? createElement(PrototypeJourneyList, {
+          taggedLabels,
           derivedTruncatedCount: derivedJourneys.truncatedCount,
           detail: journeyDetail,
           entries: journeyEntries,
@@ -5775,6 +5833,7 @@ export function PrototypeFlow({ initialSelection = null, initialTiers = null, in
           const snapshotUrl = snapshotUrls.get(route.id) ?? null;
 
           return createElement(PrototypeRouteCard, {
+            ctaTags: tagsByFrame.get(key),
             height: position.height ?? defaultNodeHeight,
             instanceKey: key,
             isAnchor,
@@ -5860,7 +5919,7 @@ export function PrototypeFlow({ initialSelection = null, initialTiers = null, in
                           "--prototype-flow-label-wy": `${edge.labelY}px`,
                         },
                       },
-                      edge.label,
+                      highlightCtaNumbers(edge.label, taggedLabels),
                     )
                   : null,
               ),
@@ -5907,7 +5966,7 @@ export function PrototypeFlow({ initialSelection = null, initialTiers = null, in
             createElement(
               "strong",
               { "data-figma-text-auto-width": "true" },
-              edge.labels.join(" / "),
+              highlightCtaNumbers(edge.labels.join(" / "), taggedLabels),
             ),
           ),
         ),

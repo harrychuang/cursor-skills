@@ -65,8 +65,11 @@ export type __FEATURE_PASCAL__Transition = {
   from: __FEATURE_PASCAL__FlowTargetId;
   to: __FEATURE_PASCAL__FlowTargetId;
   trigger: string;
+  /** Exact source CTA with context, e.g. 底部「確認送出」. Omit 點擊. For automatic edges name the condition or result. */
   label: string;
   flowLine?: "key" | "reference" | "hidden";
+  /** Tag centre = CTA border-box top-right, relative to the source preview without the frame header. */
+  ctaAnchor?: { x: number; y: number };
   sourceAnchor?: {
     x: number;
     y: number;

@@ -39,7 +39,7 @@ Each flow-only node must define:
 
 ## Transitions
 
-- `__ENTRY_ROUTE_ID__` -> `[target-route]`: [Trigger and behavior.]
+- `__ENTRY_ROUTE_ID__` -> `[target-route]`: [Source region + exact quoted CTA → resulting state, or automatic condition.]
 
 ## Transition Metadata Contract
 
@@ -48,13 +48,14 @@ Each transition must define:
 - `from`
 - `to`
 - `trigger`
-- `label`
+- `label` quotes the source CTA, e.g. `底部「下一步」`. Include position for icons and ambiguous copy. The viewer supplies 點擊. Describe automatic conditions and outcomes separately.
 - `kind`
 - `presentation` for every non-return transition entering a visible route; app targets require it on every non-return transition (`push`, `modal`, `sheet`, `fullscreen`, or `replace`)
 - `backBehavior` for every return transition entering a visible route (`pop`, `popToRoot`, `dismiss`, or `none`); never infer a default pop
 - `motion` for every transition entering a visible route (`none`, `platform-default`, or `custom`)
 - `motionRef` for custom motion, using `FLOW_SPEC.md#explicit-anchor`
 - `flowLine`
+- `ctaAnchor` for visible CTAs, measured at the clickable border box’s right edge and top edge as preview-relative ratios excluding the header. Centre the circle there without an inset. Verify matching tag numbers on the CTA and edge.
 - `sourceAnchor` only when Static Flow export needs a stable edge origin for Figma layout.
 
 ## Journeys

@@ -71,13 +71,14 @@ const prototype = {
     ],
     nodes: [{ id: "decision", title: "Approve?", shape: "decision", flowPosition: { x: 960, y: 329 } }],
     transitions: [
-      { from: "intake", to: "review", label: "Submit", flowLine: "key" },
+      { from: "intake", to: "review", label: "底部「確認送出」", trigger: "submitForm", flowLine: "key" },
       { from: "review", to: "decision", label: "Request approval", flowLine: "key" },
     ],
   },
 };
 
 const html = render(prototype);
+assert.ok(html.includes('data-label-text="點擊 底部「確認送出」"'));
 assert.equal(count(html, /class="prototype-inspector__flow-frame"/g), 2, "one frame per route");
 assert.equal(count(html, /class="prototype-inspector__flow-node"/g), 1, "one flow-only node");
 for (const name of [
@@ -212,6 +213,17 @@ vm.runInContext(`${code}\nglobalThis.testApi = { PrototypeFlow, getRoutePreviewS
   assert.equal(previewGlobals({ backgrounds: { value: "a;b:c" }, theme: 3 }), "prototypeMode:story", "values that would not survive the URL are left out");
   assert.equal(previewGlobals(undefined), "prototypeMode:story", "no globals keep the defaults");
 }
+const tagged = { ...prototype, flow: { ...prototype.flow, transitions: [
+  { ...prototype.flow.transitions[0], ctaAnchor: { x: 0.8, y: 0.75 } },
+  { ...prototype.flow.transitions[0], flowLine: "reference", ctaAnchor: { x: 0.5, y: 0.5 } },
+] } };
+const renderTagged = (props) => renderToStaticMarkup(React.createElement(browserContext.testApi.PrototypeFlow, { prototype: tagged, ...props }));
+const taggedHtml = renderTagged({});
+assert.match(taggedHtml, /data-label-text="點擊 01 底部「確認送出」"/);
+assert.ok(taggedHtml.includes('<b class="prototype-inspector__flow-cta-number">01</b> 底部「確認送出」'));
+assert.match(taggedHtml, /data-cta-target="review"[^>]*style="left:80%;top:75%">01<\/span>/);
+assert.equal(count(taggedHtml, /data-cta-target=/g), 1);
+assert.doesNotMatch(renderTagged({ interactingFrameId: "intake" }), /data-cta-target=/);
 const browserRoot = flowRoot(renderToStaticMarkup(React.createElement(browserContext.testApi.PrototypeFlow, { prototype })));
 assert.match(browserRoot, attr("data-sbfx-view", "ui-flow"), "the UI Flow root declares the ui-flow comment view");
 assert.match(browserRoot, attr("data-sbfx-export", "unavailable"), "the UI Flow root declines Figma export");

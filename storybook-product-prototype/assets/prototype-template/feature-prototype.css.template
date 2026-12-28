@@ -538,6 +538,7 @@
 }
 
 .__FEATURE_CSS_CLASS__-flow-export__route-preview {
+  position: relative;
   inline-size: var(--prototype-flow-route-preview-width);
   block-size: var(--prototype-flow-route-preview-height);
   overflow: hidden;
@@ -621,4 +622,44 @@
 
 .__FEATURE_CSS_CLASS__-flow-export__item[data-shape="decision"] p {
   display: none;
+}
+
+.__FEATURE_CSS_CLASS__-flow-export__item .__FEATURE_CSS_CLASS__-flow-export__cta-tag {
+  position: absolute;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: max-content;
+  min-inline-size: 32px;
+  aspect-ratio: 1;
+  padding: 0 0.3em;
+  border-radius: 50%;
+  background: var(--proto-accent);
+  color: white;
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 800;
+  box-shadow:
+    0 2px 4px rgb(10 25 60 / 8%),
+    0 8px 12px -3px rgb(10 25 60 / 12%),
+    0 14px 20px -6px rgb(10 25 60 / 8%);
+  pointer-events: none;
+}
+
+.__FEATURE_CSS_CLASS__-flow-export__cta-number {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-inline-size: 1.75em;
+  inline-size: max-content;
+  aspect-ratio: 1;
+  padding-inline: 0.2em;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: var(--proto-accent);
+  color: white;
+  line-height: 1;
+  font-weight: 800;
 }

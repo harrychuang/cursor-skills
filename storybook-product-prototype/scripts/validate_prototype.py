@@ -2038,6 +2038,57 @@ def validate_components_meta(
                 )
 
 
+def validate_flow_readability(text: str, warnings: list[str]) -> None:
+    """Check literal authored positions and labels without inferring UI copy."""
+    viewport = extract_flow_viewport(text) or {}
+    frames = []
+    for suffix in ("Routes", "FlowNodes"):
+        for obj in split_top_level_objects(extract_array_body(text, suffix)):
+            match = re.search(r"\bflowPosition\s*:\s*\{([^{}]*)\}", obj)
+            if not match:
+                continue
+            pos = dict(re.findall(r"\b([xy])\s*:\s*(-?\d+(?:\.\d+)?)\s*(?=,|$)", match[1]))
+            if not {"x", "y"} <= pos.keys():
+                continue
+            name = extract_string_property(obj, "id") or "?"
+            x, y = float(pos["x"]), float(pos["y"])
+            if suffix == "Routes":
+                size = extract_route_viewport(obj) or {}
+                width = (size.get("width") or viewport.get("width") or 375) + 2
+                height = (size.get("height") or viewport.get("height") or 812) + 66
+            else:
+                width, height = (220, 220) if extract_string_property(obj, "shape") == "decision" else (308, 124)
+            for other, left, top, right, bottom in frames:
+                dx = max(x - right, left - x - width)
+                dy = max(y - bottom, top - y - height)
+                if dx < 0 and dy < 0:
+                    warnings.append(f"flow frames {other} and {name} overlap")
+                elif dy < 0 and dx < 280:
+                    warnings.append(f"flow frames {other} and {name} need 280px horizontal clearance (got {dx:g})")
+                elif dx < 0 and dy < 240:
+                    warnings.append(f"flow frames {other} and {name} need 240px vertical clearance (got {dy:g})")
+            frames.append((name, x, y, x + width, y + height))
+
+    routes = set(extract_object_array_ids(text, "Routes"))
+    for edge in extract_transition_objects(text):
+        if extract_string_property(edge, "kind") in ("condition", "outcome"):
+            continue
+        label = (extract_string_property(edge, "label") or "").strip()
+        trigger = extract_string_property(edge, "trigger")
+        anchor = re.search(r"\bctaAnchor\s*:\s*\{([^{}]*)\}", edge)
+        if anchor:
+            coords = dict(re.findall(r"\b([xy])\s*:\s*(-?(?:\d*\.)?\d+)\s*(?=,|$)", anchor[1]))
+            if len(coords) != 2 or not all(0 <= float(n) <= 1 for n in coords.values()):
+                warnings.append(f"transition {trigger} needs ctaAnchor x/y ratios in [0, 1]")
+        elif extract_string_property(edge, "from") in routes and extract_string_property(edge, "flowLine") == "key":
+            warnings.append(f"transition {trigger} has no ctaAnchor. Measure the top-right corner of the visible CTA in the source preview to centre its tag.")
+        bare = re.sub(r'[「」『』“”\s。.!！]', '', label).lower()
+        if label and (label == trigger or re.fullmatch(
+            r"(?:點擊|點選|按下|click|tap)?(?:下一步|繼續|按鈕|cta|next|continue|button|here)?", bare
+        ) or re.match(r"^(點擊|點選|按下|click\s|tap\s)", label, re.I)):
+            warnings.append(f"transition {trigger} needs an exact source CTA with context, e.g. 底部「下一步」. Omit the automatic 點擊 prefix.")
+
+
 def validate_flow(path: Path | None, errors: list[str]) -> None:
     if path is None or not path.is_file():
         return
@@ -2413,6 +2464,8 @@ def main() -> int:
             validate_interactive_preview(files, warnings)
             validate_meta(files["meta"], errors)
             validate_flow(files["flow"], errors)
+            if files["flow"] and files["flow"].is_file():
+                validate_flow_readability(read(files["flow"]), warnings)
             validate_flow_viewport(files, errors, warnings, args.handoff_ready)
             validate_flow_journeys(files, errors, warnings)
             validate_component_usage(folder, files, warnings, framework)

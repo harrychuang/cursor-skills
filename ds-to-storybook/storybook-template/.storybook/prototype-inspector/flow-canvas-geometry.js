@@ -68,21 +68,17 @@ export function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-// Card size the legacy 360x260 auto-grid pitch was tuned for (phone frame).
-const fallbackGridBaseSize = { height: 878, width: 377 };
-
-const fallbackGridBasePitch = { x: 360, y: 260 };
+// Frame-to-frame whitespace in canvas pixels, independent of viewport size.
+export const flowSpacing = Object.freeze({ column: 280, row: 240, lane: 480, padding: 160 });
 
 export function getFallbackGridPitch(cardSize) {
   return {
-    x: Math.round(
-      (fallbackGridBasePitch.x * cardSize.width) / fallbackGridBaseSize.width,
-    ),
-    y: Math.round(
-      (fallbackGridBasePitch.y * cardSize.height) / fallbackGridBaseSize.height,
-    ),
+    x: cardSize.width + flowSpacing.column,
+    y: cardSize.height + flowSpacing.row,
   };
 }
+
+const fallbackGridBasePitch = getFallbackGridPitch({ width: 377, height: 878 });
 
 export function getRoutePosition(route, index, gridPitch = fallbackGridBasePitch) {
   const explicitPosition =
@@ -133,6 +129,17 @@ export function normalizeTransitions(flow) {
           typeof transition.to === "string",
       )
     : [];
+}
+
+// Number before filtering so the same control keeps its tag across journeys.
+export function withCtaTags(transitions) {
+  return transitions.map((transition, index) => {
+    const anchor = transition.ctaAnchor;
+    if (!anchor || ![anchor.x, anchor.y].every(n => Number.isFinite(n) && n >= 0 && n <= 1)
+      || ["condition", "outcome"].includes(transition.kind)) return transition;
+    const ctaTag = String(index + 1).padStart(2, "0");
+    return { ...transition, ctaTag, label: ctaTag + " " + getTransitionText(transition) };
+  });
 }
 
 function getTransitionText(transition) {
@@ -601,7 +608,8 @@ function getRouteObstacleRects(routePositionMap) {
 }
 
 export function getEdgeLabelPrefix(edge) {
-  return edge.kinds.includes("condition") ? "條件" : "點擊";
+  if (edge.kinds.includes("condition")) return "條件";
+  return edge.kinds.includes("outcome") ? "結果" : "點擊";
 }
 
 function getLabelCanvasSize(edge, labelScale) {
@@ -1248,8 +1256,8 @@ export function acceptMeasuredSize(previous, next, iframeGrowth, viewportHeight)
 // layout of a journey focus view.
 
 const journeyRowSize = 8;
-const journeyColumnGap = 160;
-const journeyRowGap = 240;
+const journeyColumnGap = flowSpacing.column;
+const journeyRowGap = flowSpacing.row;
 // Connectors between rows run this far right of a row's last frame and left
 // of the next row's start; the loop marker counts as this long a segment.
 const journeyTurnOffset = 80;
@@ -1471,7 +1479,8 @@ export function deriveBranchJourneys(flow, { declared, limit = 24, warn = warnOn
 // optionally, visibleLeft and visibleWidth (the frame box and its visible rect
 // relative to the box). Rows hold at most 8 steps; each step's visible rect is
 // centred on its row's centre line.
-export function computeJourneyLayout(steps, sizeOf) {
+export function computeJourneyLayout(steps, sizeOf, transitions = []) {
+  const gaps = getLabelGaps(steps, transitions);
   const items = steps.map((nodeId, stepIndex) => {
     const size = sizeOf(nodeId);
 
@@ -1495,7 +1504,7 @@ export function computeJourneyLayout(steps, sizeOf) {
     const row = items.slice(start, start + journeyRowSize).map((item) => {
       const positioned = { ...item, row: start / journeyRowSize, x };
 
-      x += item.width + journeyColumnGap;
+      x += item.width + (gaps.get(item.nodeId) ?? journeyColumnGap);
       return positioned;
     });
     const { bottom, placed } = placeCenteredRow(row, rowTop);
@@ -1670,11 +1679,21 @@ export function isJourneyLabelHidden(availableWorldWidth, zoom) {
 
 // ---------------------------------------------------------------------------
 // Auto layout (flow-auto-layout): one lane per feature, each read left to
-// right. 160, 120 and 240 are design values, not measurements.
+// right. 280, 240 and 480 are design values, not measurements.
 
-const autoLayoutColumnGap = 160;
-const autoLayoutSubRowGap = 120;
-const autoLayoutLaneGap = 240;
+// Estimate the combined CTA pill at 1×, leaving space for both line ends.
+function getLabelGaps(ids, transitions) {
+  const gaps = new Map();
+  for (const edge of aggregateTransitions(transitions, new Set(ids))) {
+    const width = [...edge.labels.join(" / ")].reduce(
+      (px, char) => px + (char.codePointAt(0) > 255 ? 14 : 8), 96,
+    );
+    gaps.set(edge.from, Math.max(gaps.get(edge.from) ?? flowSpacing.column, width));
+  }
+  return gaps;
+}
+const autoLayoutSubRowGap = flowSpacing.row;
+const autoLayoutLaneGap = flowSpacing.lane;
 
 // The feature lanes of an auto layout, from the first source the flow has:
 // its declared journeys, its flowGroup values, the journeys derived from its
@@ -1790,7 +1809,7 @@ function toLayoutBox(size) {
 // transitions first, then any screen not reached) drops the transitions back
 // to the walk's path, and each screen's column is the longest remaining path
 // to it. Screens sharing a column become sub-rows. Returns rows of { id, x }.
-function getGraphLaneRows(members, transitions, boxes) {
+function getGraphLaneRows(members, transitions, boxes, gaps) {
   const memberSet = new Set(members);
   const declared = new Map(members.map((id, index) => [id, index]));
   const edges = [];
@@ -1924,7 +1943,7 @@ function getGraphLaneRows(members, transitions, boxes) {
       }
     }
 
-    // Columns: as wide as their widest frame, 160 apart; narrower frames are
+    // Columns: as wide as their widest frame, 280 apart; narrower frames are
     // centred. Sub-row k holds the k-th screen of every column.
     const columns = [];
 
@@ -1942,7 +1961,7 @@ function getGraphLaneRows(members, transitions, boxes) {
       ids.forEach((id, subRow) => {
         rows[subRow] = [...(rows[subRow] ?? []), { id, x: columnLeft + (width - boxes.get(id).width) / 2 }];
       });
-      columnLeft += width + autoLayoutColumnGap;
+      columnLeft += width + Math.max(flowSpacing.column, ...ids.map(id => gaps.get(id) ?? 0));
     });
     groupLeft = columnLeft;
   }
@@ -1950,9 +1969,9 @@ function getGraphLaneRows(members, transitions, boxes) {
   return rows;
 }
 
-// Positions of an auto layout: lanes stacked from y 0, 240 apart, each from
-// x 0. A journey ("sequence") lane is one row with 160 between frames; a
-// "graph" lane follows getGraphLaneRows with 120 between sub-rows. Every row
+// Positions of an auto layout: lanes stacked from y 0, 480 apart, each from
+// x 0. A journey ("sequence") lane is one row with 280 between frames; a
+// "graph" lane follows getGraphLaneRows with 240 between sub-rows. Every row
 // centres its visible rects on one line (placeCenteredRow). `sizeOf(id)`
 // returns { width, height, visibleTop, visibleHeight }. Returns { positions:
 // { [id]: { x, y } } (whole pixels, frame top-left), labels: [{ key, title,
@@ -1963,6 +1982,7 @@ export function computeAutoLayout(lanes, transitions, sizeOf) {
   let laneTop = 0;
 
   for (const lane of lanes) {
+    const gaps = getLabelGaps(lane.members, transitions);
     const boxes = new Map(lane.members.map((id) => [id, toLayoutBox(sizeOf(id))]));
     let rows;
 
@@ -1973,12 +1993,12 @@ export function computeAutoLayout(lanes, transitions, sizeOf) {
         lane.members.map((id) => {
           const entry = { id, x };
 
-          x += boxes.get(id).width + autoLayoutColumnGap;
+          x += boxes.get(id).width + (gaps.get(id) ?? flowSpacing.column);
           return entry;
         }),
       ];
     } else {
-      rows = getGraphLaneRows(lane.members, transitions, boxes);
+      rows = getGraphLaneRows(lane.members, transitions, boxes, gaps);
     }
 
     let rowTop = laneTop;

@@ -173,7 +173,7 @@ test("shared constants keep their values", () => {
   }
 });
 
-test("every helper call returns the pre-move result", () => {
+test("helper calls match the geometry contract", () => {
   for (const [index, call] of golden.calls.entries()) {
     assert.equal(typeof geometry[call.fn], "function", `${call.fn} is exported`);
     const actual = encode(geometry[call.fn](...decode(call.args)));
@@ -910,8 +910,8 @@ test("a three-step journey centres visible rects on the row centre line (spec ex
 
   assert.deepEqual(layout.map(({ instanceKey, x, y }) => [instanceKey, x, y]), [
     ["0:intake", 0, 0],
-    ["1:approval-decision", 537, 361],
-    ["2:handoff", 917, 0],
+    ["1:approval-decision", 657, 361],
+    ["2:handoff", 1157, 0],
   ]);
 });
 
@@ -946,11 +946,11 @@ test("journey edges label consecutive steps like the full flow", () => {
     ["1:review", "2:approval-decision", "點擊 Request approval", false, true],
     ["2:approval-decision", "3:review", "條件 Needs changes", false, true],
   ]);
-  // Visible rects: intake spans x 1 to 376, review starts at 537 + 1.
-  assert.deepEqual(edges[0].points, [{ x: 376, y: 471 }, { x: 538, y: 471 }]);
-  // The label room is the 160 px gap between the frame boxes (377 to 537).
-  assert.equal(edges[0].labelWidth, 160);
-  assert.equal(edges[0].labelX, 457);
+  // Visible rects: intake spans x 1 to 376, review starts at 657 + 1.
+  assert.deepEqual(edges[0].points, [{ x: 376, y: 471 }, { x: 658, y: 471 }]);
+  // The label room is the 280 px gap between the frame boxes (377 to 657).
+  assert.equal(edges[0].labelWidth, 280);
+  assert.equal(edges[0].labelX, 517);
 
   const joined = geometry.getJourneyEdges(geometry.computeJourneyLayout(["d", "x"], () => decisionBox), [
     link("d", "x", { label: "Retry" }),
@@ -996,13 +996,13 @@ test("a derived journey that stops at a repeated step ends with a loop marker", 
   const { edges, loopMarker } = geometry.getJourneyEdges(layout, exampleFlow.transitions, { loopTarget: "review", titleOf: (id) => titles[id] ?? id });
   const last = layout[2];
 
-  assert.deepEqual(loopMarker, { label: "↩ Review Request", targetId: "review", x: last.x + last.width + 160, y: 471 });
+  assert.deepEqual(loopMarker, { label: "↩ Review Request", targetId: "review", x: last.x + last.width + 280, y: 471 });
   assert.equal(edges.at(-1).label, "條件 Needs changes");
   assert.equal(edges.at(-1).loop, true);
 
   const bounds = geometry.getJourneyBounds(layout, { loopMarker });
 
-  assert.equal(bounds.x + bounds.width, last.x + last.width + 320, "fitting reaches 320 past the last frame");
+  assert.equal(bounds.x + bounds.width, last.x + last.width + 440, "fitting reaches 440 past the last frame");
   assert.deepEqual(geometry.getJourneyBounds(layout), { height: 878, width: last.x + last.width, x: 0, y: 0 });
 });
 
@@ -1183,10 +1183,10 @@ test("a journey lane reads left to right (spec example)", () => {
   );
 
   assert.deepEqual(positions, {
-    "approval-decision": { x: 1074, y: 361 },
-    handoff: { x: 1454, y: 0 },
+    "approval-decision": { x: 1314, y: 361 },
+    handoff: { x: 1814, y: 0 },
     intake: { x: 0, y: 0 },
-    review: { x: 537, y: 0 },
+    review: { x: 657, y: 0 },
   });
   assert.deepEqual(labels, [{ anchor: "intake", key: "declared:approve-request", title: "Approve a request" }]);
 });
@@ -1205,26 +1205,26 @@ test("a branch opens a sub-row; a return line does not reorder screens (spec sce
   );
 
   assert.deepEqual(positions.intake, { x: 0, y: 0 });
-  assert.deepEqual(positions.review, { x: 537, y: 0 });
-  assert.deepEqual(positions.approved, { x: 1074, y: 0 });
-  assert.deepEqual(positions.rejected, { x: 1074, y: 878 + 120 });
-  assert.deepEqual(positions.handoff, { x: 1611, y: 0 });
+  assert.deepEqual(positions.review, { x: 657, y: 0 });
+  assert.deepEqual(positions.approved, { x: 1314, y: 0 });
+  assert.deepEqual(positions.rejected, { x: 1314, y: 878 + 240 });
+  assert.deepEqual(positions.handoff, { x: 1971, y: 0 });
 });
 
 test("a cycle without an entry takes columns 0, 1 and 2 (spec scenario)", () => {
   const { positions } = geometry.computeAutoLayout(graphLane(["a", "b", "c"]), [link("a", "b"), link("b", "c"), link("c", "a")], layoutBoxes());
 
-  assert.deepEqual([positions.a.x, positions.b.x, positions.c.x], [0, 537, 1074]);
+  assert.deepEqual([positions.a.x, positions.b.x, positions.c.x], [0, 657, 1314]);
   assert.deepEqual([positions.a.y, positions.b.y, positions.c.y], [0, 0, 0]);
 });
 
 test("unconnected screens sit side by side (spec example)", () => {
   const { positions } = geometry.computeAutoLayout(graphLane(["x", "y", "z"]), [], layoutBoxes());
 
-  assert.deepEqual(positions, { x: { x: 0, y: 0 }, y: { x: 537, y: 0 }, z: { x: 1074, y: 0 } });
+  assert.deepEqual(positions, { x: { x: 0, y: 0 }, y: { x: 657, y: 0 }, z: { x: 1314, y: 0 } });
 });
 
-test("narrower frames are centred in their column, lanes stack 240 apart", () => {
+test("narrower frames are centred in their column, lanes stack 480 apart", () => {
   const { labels, positions } = geometry.computeAutoLayout(
     [
       { key: "group:a", members: ["start", "big", "small"], order: "graph", title: "a" },
@@ -1234,10 +1234,10 @@ test("narrower frames are centred in their column, lanes stack 240 apart", () =>
     layoutBoxes({ small: decisionBox }),
   );
 
-  assert.deepEqual(positions.big, { x: 537, y: 0 });
+  assert.deepEqual(positions.big, { x: 657, y: 0 });
   // The decision node shares big's column (377 wide): centred, on its own sub-row.
-  assert.deepEqual(positions.small, { x: 537 + Math.round((377 - 220) / 2), y: 878 + 120 });
-  assert.deepEqual(positions.next, { x: 0, y: 878 + 120 + 220 + 240 });
+  assert.deepEqual(positions.small, { x: 657 + Math.round((377 - 220) / 2), y: 878 + 240 });
+  assert.deepEqual(positions.next, { x: 0, y: 878 + 240 + 220 + 480 });
   assert.deepEqual(labels.map((label) => label.anchor), ["start", "next"]);
 });
 
@@ -1254,7 +1254,7 @@ test("shared screens stay in their first lane (spec scenario)", () => {
   const { labels, positions } = geometry.computeAutoLayout(lanes, flow.transitions, layoutBoxes());
 
   assert.deepEqual(Object.keys(positions).sort(), ["fund-detail", "recurring-form", "subscribe-form"]);
-  assert.deepEqual(positions["recurring-form"], { x: 0, y: 878 + 240 });
+  assert.deepEqual(positions["recurring-form"], { x: 0, y: 878 + 480 });
   assert.deepEqual(labels.map((label) => label.anchor), ["fund-detail", "recurring-form"]);
 });
 
@@ -1613,4 +1613,25 @@ test("interact mode: the fit rule, frame coordinates and the current route title
   assert.equal(geometry.resolveInteractRouteTitle("approval-decision", "intake", routes), null, "a flow-only node id");
   assert.equal(geometry.resolveInteractRouteTitle("font-size-step-2", "intake", routes), null, "an unknown value");
   assert.equal(geometry.resolveInteractRouteTitle(null, "intake", routes), null);
+});
+
+test("CTA tags match journey labels, automatic and invalid anchors stay untagged", () => {
+  const anchor = { x: 0.7, y: 0.6 };
+  const transitions = geometry.withCtaTags([
+    link("a", "b", { label: "底部「下一步」", ctaAnchor: anchor }),
+    link("b", "c", { label: "已儲存", kind: "outcome", ctaAnchor: anchor }),
+    link("c", "d", { label: "返回", ctaAnchor: { x: -1, y: 0 } }),
+  ]);
+  const layout = geometry.computeJourneyLayout(["a", "b", "c", "d"], () => phone, transitions);
+  assert.deepEqual(geometry.getJourneyEdges(layout, transitions).edges.map(e => e.label),
+    ["點擊 01 底部「下一步」", "結果 已儲存", "點擊 返回"]);
+  const long = [link("a", "b", { label: "底部「確認訂單內容並前往選擇付款方式」" })];
+  assert.ok(geometry.computeJourneyLayout(["a", "b"], () => phone, long)[1].x > 657);
+  assert.ok(geometry.computeAutoLayout(graphLane(["a", "b"]), long, layoutBoxes()).positions.b.x > 657);
+});
+
+test("CTA numbers use at least two digits and retain transition order", () => {
+  const tags = geometry.withCtaTags(Array.from({ length: 100 }, () =>
+    link("a", "b", { label: "Open", ctaAnchor: { x: 0.8, y: 0.4 } })));
+  assert.deepEqual([0, 1, 9, 99].map(i => tags[i].ctaTag), ["01", "02", "10", "100"]);
 });

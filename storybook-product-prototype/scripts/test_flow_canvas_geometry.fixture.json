@@ -257,7 +257,7 @@
       },
       "expected": {
         "prototypeViewport": {"declared":false,"formFactor":"phone","height":812,"width":375},
-        "fallbackGridPitch": {"x":360,"y":260},
+        "fallbackGridPitch": {"x":657,"y":1118},
         "routePositions": [
           ["r-home",{"x":0,"y":0,"height":878,"nodeType":"route","previewHeight":812,"previewWidth":375,"width":377}],
           ["r-list",{"x":500,"y":20,"height":878,"nodeType":"route","previewHeight":812,"previewWidth":375,"width":377}],
@@ -287,11 +287,11 @@
           ],
           [
             "r-search",
-            {"x":720,"y":520,"height":878,"nodeType":"route","previewHeight":812,"previewWidth":375,"width":377}
+            {"x":1314,"y":2236,"height":878,"nodeType":"route","previewHeight":812,"previewWidth":375,"width":377}
           ],
           [
             "r-onboarding",
-            {"x":0,"y":780,"height":878,"nodeType":"route","previewHeight":812,"previewWidth":375,"width":377}
+            {"x":0,"y":3354,"height":878,"nodeType":"route","previewHeight":812,"previewWidth":375,"width":377}
           ],
           [
             "r-modal",
@@ -346,8 +346,8 @@
           [
             "n-idle",
             {
-              "x": 720,
-              "y": 1300,
+              "x": 1314,
+              "y": 5590,
               "height": 124,
               "width": 308,
               "description": {"$undefined":true},
@@ -1480,18 +1480,18 @@
       },
       "expected": {
         "prototypeViewport": {"declared":true,"formFactor":"desktop","height":800,"width":1280},
-        "fallbackGridPitch": {"x":1224,"y":256},
+        "fallbackGridPitch": {"x":1562,"y":1106},
         "routePositions": [
           ["a",{"x":0,"y":0,"height":866,"nodeType":"route","previewHeight":800,"previewWidth":1280,"width":1282}],
-          ["b",{"x":1224,"y":0,"height":866,"nodeType":"route","previewHeight":800,"previewWidth":1280,"width":1282}],
-          ["c",{"x":2448,"y":0,"height":866,"nodeType":"route","previewHeight":800,"previewWidth":1280,"width":1282}],
-          ["d",{"x":0,"y":256,"height":866,"nodeType":"route","previewHeight":800,"previewWidth":1280,"width":1282}],
-          ["e",{"x":1224,"y":256,"height":866,"nodeType":"route","previewHeight":800,"previewWidth":1280,"width":1282}],
+          ["b",{"x":1562,"y":0,"height":866,"nodeType":"route","previewHeight":800,"previewWidth":1280,"width":1282}],
+          ["c",{"x":3124,"y":0,"height":866,"nodeType":"route","previewHeight":800,"previewWidth":1280,"width":1282}],
+          ["d",{"x":0,"y":1106,"height":866,"nodeType":"route","previewHeight":800,"previewWidth":1280,"width":1282}],
+          ["e",{"x":1562,"y":1106,"height":866,"nodeType":"route","previewHeight":800,"previewWidth":1280,"width":1282}],
           [
             "gate",
             {
-              "x": 2448,
-              "y": 256,
+              "x": 3124,
+              "y": 1106,
               "height": 220,
               "width": 220,
               "description": {"$undefined":true},
@@ -1761,7 +1761,7 @@
       },
       "expected": {
         "prototypeViewport": {"declared":true,"formFactor":"tablet","height":1180,"width":820},
-        "fallbackGridPitch": {"x":785,"y":369},
+        "fallbackGridPitch": {"x":1102,"y":1486},
         "routePositions": [
           ["t-home",{"x":0,"y":0,"height":1246,"nodeType":"route","previewHeight":1180,"previewWidth":820,"width":822}],
           [
@@ -2105,7 +2105,7 @@
     {
       "fn": "getRoutePosition",
       "args": [{"flowPosition":{"x":"1","y":2},"position":{"x":9,"y":9}},4],
-      "expected": {"x":360,"y":260}
+      "expected": {"x":657,"y":1118}
     },
     {
       "fn": "getRoutePosition",
@@ -2118,15 +2118,15 @@
       "expected": {"x":{"$number":"NaN"},"y":1}
     },
     {"fn":"getRoutePosition","args":[{},0],"expected":{"x":0,"y":0}},
-    {"fn":"getRoutePosition","args":[{},2],"expected":{"x":720,"y":0}},
-    {"fn":"getRoutePosition","args":[{},3],"expected":{"x":0,"y":260}},
-    {"fn":"getRoutePosition","args":[{},7],"expected":{"x":360,"y":520}},
+    {"fn":"getRoutePosition","args":[{},2],"expected":{"x":1314,"y":0}},
+    {"fn":"getRoutePosition","args":[{},3],"expected":{"x":0,"y":1118}},
+    {"fn":"getRoutePosition","args":[{},7],"expected":{"x":657,"y":2236}},
     {"fn":"getRoutePosition","args":[{},7,{"x":100,"y":50}],"expected":{"x":100,"y":100}},
     {"fn":"getRoutePosition","args":[{"layout":{}},4,{"x":1224,"y":256}],"expected":{"x":1224,"y":256}},
-    {"fn":"getFallbackGridPitch","args":[{"width":377,"height":878}],"expected":{"x":360,"y":260}},
-    {"fn":"getFallbackGridPitch","args":[{"width":1282,"height":866}],"expected":{"x":1224,"y":256}},
-    {"fn":"getFallbackGridPitch","args":[{"width":770,"height":1090}],"expected":{"x":735,"y":323}},
-    {"fn":"getFallbackGridPitch","args":[{"width":100,"height":100}],"expected":{"x":95,"y":30}},
+    {"fn":"getFallbackGridPitch","args":[{"width":377,"height":878}],"expected":{"x":657,"y":1118}},
+    {"fn":"getFallbackGridPitch","args":[{"width":1282,"height":866}],"expected":{"x":1562,"y":1106}},
+    {"fn":"getFallbackGridPitch","args":[{"width":770,"height":1090}],"expected":{"x":1050,"y":1330}},
+    {"fn":"getFallbackGridPitch","args":[{"width":100,"height":100}],"expected":{"x":380,"y":340}},
     {
       "fn": "createPolyline",
       "args": [

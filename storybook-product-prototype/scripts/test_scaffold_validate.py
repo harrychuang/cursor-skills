@@ -1203,6 +1203,24 @@ def main() -> int:
         failures.extend(check_prototype_outside_root(base_dir))
 
     failures.extend(check_flow_parsing())
+    import validate_prototype as vp
+    sample = """
+export const demoRoutes = [
+  {id:"a", flowPosition:{x:0,y:0}}, {id:"b", flowPosition:{x:657,y:0}}
+];
+export const demoTransitions = [
+  {from:"a",to:"b",trigger:"submit",label:"底部「下一步」",flowLine:"key",ctaAnchor:{x:0.8,y:0.7}}
+];
+"""
+    for case, expected in [(sample, None), (sample.replace("657","360"), "overlap"),
+                           (sample.replace("657","600"), "280px"),
+                           (sample.replace("底部「下一步」","點擊"), "exact source CTA"),
+                           (sample.replace("0.8","1.8"), "ratios"),
+                           (sample.replace("ctaAnchor","sourceAnchor"), "no ctaAnchor")]:
+        notes = []
+        vp.validate_flow_readability(case, notes)
+        if (expected is None and notes) or (expected and not any(expected in n for n in notes)):
+            failures.append(f"flow readability expected {expected}, got {notes}")
     failures.extend(check_handoff_contracts())
     failures.extend(check_authority_and_motion())
     failures.extend(check_flow_export())

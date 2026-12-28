@@ -27,16 +27,19 @@ export function hashShipped(text) {
 export const shippedInspectorHashes = {
   "flow-canvas-geometry.js": [
     "d0470f9d40600d544b56a611d550caa202f96bf6913318184e07acc6f217013e", // 2026-12-23
+    "38d08ad0dac1fee356d6e2a770515ca480bfa9c81ef987b2b0f8d3413e7a4e15", // 2026-12-28
   ],
   "flow-canvas-hmr.js": [
     "a20f73a9a74ffba77c1ce958de6099fad7a71b175c53ccd7a439932cf771fdda", // 2026-12-23
   ],
   "flow-canvas.css": [
     "42a0f92b8be72772b8490646c9b4c53a7c41d6a63fb36b1cb6ed1566bc3b0475", // 2026-12-23
+    "0dada6d730926e3f02173d6e6b4dbcef5856c397f32cc678e75e7a2360b73e91", // 2026-12-28
   ],
   "flow-canvas.js": [
     "e1cdb906535af54fee3498e087755d813c310ce74969c070271ad18e3ee2b841", // 2026-12-23
     "3896c95e995e55315e5f0003763962d202258151a14f233c6cce362f901d48e7", // 2026-12-27
+    "7019f2115df27cb001dea83f3652d213c7de5bbbd7842e1efa8625bdd9076d17", // 2026-12-28
   ],
   "flow-snapshot-cache.js": [
     "315640797e7a00625586ac947c7644a95728cec94f15753420135022aff9e007", // 2026-12-23

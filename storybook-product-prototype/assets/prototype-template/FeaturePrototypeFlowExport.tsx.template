@@ -32,7 +32,7 @@ const routeFrameSize = 2;
 const decisionNodeSize = 220;
 const stateNodeWidth = 308;
 const stateNodeHeight = 124;
-const padding = 96;
+const padding = 160;
 const flowArrowLength = 14;
 const flowArrowHalfWidth = 5;
 const flowEdgeColorVariants = [
@@ -73,6 +73,7 @@ type FlowEdge = {
   from: __FEATURE_PASCAL__FlowTargetId;
   id: string;
   kind?: __FEATURE_PASCAL__Transition["kind"];
+  tag?: { x: number; y: number; text: string };
   label: string;
   labelX: number;
   labelY: number;
@@ -109,16 +110,16 @@ function getRouteFrameSize(route: __FEATURE_PASCAL__Route) {
   };
 }
 
+// Match the Inspector grid, including larger per-route viewport overrides.
+const frames = [...__FEATURE_CAMEL__Routes.map(getRouteFrameSize), ...__FEATURE_CAMEL__FlowNodes.map(getFlowNodeSize)];
 const fallbackRouteFrame = {
-  height: routeHeaderHeight + flowViewport.height + routeFrameSize,
-  width: flowViewport.width + routeFrameSize,
+  height: Math.max(routeHeaderHeight + flowViewport.height + routeFrameSize, ...frames.map(frame => frame.height)),
+  width: Math.max(flowViewport.width + routeFrameSize, ...frames.map(frame => frame.width)),
 };
-// Derived gutters reproduce the pre-viewport 560x980 pitch exactly at phone.
-const fallbackColumnPitch = fallbackRouteFrame.width + 183;
-const fallbackRowPitch = fallbackRouteFrame.height + 102;
-// Frames this wide would overlap in the 3-column grid; use one row per flowGroup.
+const fallbackColumnPitch = fallbackRouteFrame.width + 280;
+const fallbackRowPitch = fallbackRouteFrame.height + 240;
 const wideFallbackThreshold = 900;
-const wideFallbackGap = 160;
+const wideLanePitch = fallbackRouteFrame.height + 480;
 
 function getFallbackPosition(index: number) {
   return {
@@ -144,8 +145,8 @@ function getWideFallbackPositions() {
     const column = groupColumns.get(group) ?? 0;
     groupColumns.set(group, column + 1);
     positions.set(entry.id, {
-      x: column * (fallbackRouteFrame.width + wideFallbackGap),
-      y: groupOrder.indexOf(group) * (fallbackRouteFrame.height + wideFallbackGap),
+      x: column * fallbackColumnPitch,
+      y: groupOrder.indexOf(group) * wideLanePitch,
     });
   }
 
@@ -396,6 +397,11 @@ function getFlowEdges(
     laneSeen.set(laneKey, laneIndex + 1);
     const laneOffset = (laneIndex - (laneCount - 1) / 2) * flowEdgeLaneGap;
 
+    const anchor = transition.ctaAnchor;
+    const tag = anchor && [anchor.x, anchor.y].every(n => Number.isFinite(n) && n >= 0 && n <= 1)
+      && transition.kind !== "condition" && transition.kind !== "outcome"
+      ? { ...anchor, text: String(__FEATURE_CAMEL__Transitions.indexOf(transition) + 1).padStart(2, "0") }
+      : undefined;
     const pointList = createPolylinePoints(transition, source, target, laneOffset);
     // Anchor the label to the middle segment so it sits on the drawn line
     // even when the lane offset shifts the path.
@@ -412,6 +418,7 @@ function getFlowEdges(
         from: transition.from,
         id: `${transition.from}-${transition.to}-${index}`,
         kind: transition.kind,
+        tag,
         label: transition.label,
         labelX: midStart.x + (midEnd.x - midStart.x) / 2,
         labelY: midStart.y + (midEnd.y - midStart.y) / 2,
@@ -424,7 +431,8 @@ function getFlowEdges(
 }
 
 function getEdgeLabelPrefix(edge: FlowEdge) {
-  return edge.kind === "condition" ? "Condition" : "Trigger";
+  if (edge.kind === "condition") return "條件";
+  return edge.kind === "outcome" ? "結果" : "點擊";
 }
 
 export function __FEATURE_PASCAL__FlowExport() {
@@ -516,6 +524,7 @@ export function __FEATURE_PASCAL__FlowExport() {
           title={edge.trigger}
         >
           <span data-figma-text-auto-width="true">{getEdgeLabelPrefix(edge)}</span>
+          {edge.tag && <b className="__FEATURE_CSS_CLASS__-flow-export__cta-number">{edge.tag.text}</b>}
           <strong data-figma-text-auto-width="true">{edge.label}</strong>
         </span>
       ))}
@@ -565,6 +574,13 @@ export function __FEATURE_PASCAL__FlowExport() {
                     initialRouteId={item.route.id}
                     isFlowPreview
                   />
+                  {edges.map(edge => edge.from === item.id && edge.tag ? (
+                    <span key={edge.id} className="__FEATURE_CSS_CLASS__-flow-export__cta-tag"
+                      aria-label={edge.tag.text + " " + edge.label + " → " + edge.to}
+                      style={{ left: edge.tag.x * 100 + "%", top: edge.tag.y * 100 + "%" }}>
+                      {edge.tag.text}
+                    </span>
+                  ) : null)}
                 </div>
               </>
             ) : null}

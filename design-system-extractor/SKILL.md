@@ -22,7 +22,8 @@ Long runs lose the later part of this file: some hosts keep only its beginning a
 3. If the package has no structure yet, copy `<skill-root>/assets/design-system-template/` into the target root.
 4. Read existing `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `.cursor/rules/*`, prior `design-system/SESSION_STATE.md` — including its `Report Language:` record — and prior `design-system/INTEGRATION_REVIEW.md` when present.
 5. Inspect references before writing tokens. If a source project has screenshots and code, inspect both.
-6. When `uiux-director` gave this work, read the sibling `design-system-governance/SKILL.md` before writing a token, and follow its `Working With design-system-extractor`.
+6. Read the `design-system-governance` skill (the sibling folder, or this session's skill list) before writing a token, and follow its `Working With design-system-extractor`. If it is not installed, say so at the checkpoint.
+7. When the project has a `product-design/` folder, read `references/product-design-folder.md` now and again at the checkpoint.
 
 ## Report Language Resolution
 
@@ -30,13 +31,13 @@ Resolve the report language after First Actions and before Input Discovery:
 
 1. Look for a `Report Language:` record in `design-system/SESSION_STATE.md`. The record format is `<language-tag> (<human-readable name>)`, for example `Report Language: zh-Hant (繁體中文)`.
 2. If a recognizable record exists, write all new report content in that language and do not ask again.
-3. If `SESSION_STATE.md` is missing the record, or the record line is present but unrecognizable, treat the package as first-run: ask the user once which language to generate the documents in. Offer exactly these options, in this order, with the first as the default recommendation:
-   - English (default, recommended)
+3. If the record is missing or unrecognizable, treat the package as first-run: ask the user once which language to generate the documents in. Offer exactly these, in this order. Recommend the `Document Language:` of `product-design/DECISION_LOG.md` when the project has one, otherwise the first:
+   - English (default)
    - 繁體中文 (Traditional Chinese)
    - 日本語 (Japanese)
    - a custom language named by the user
 
-   When no user is available to answer (a non-interactive run), use English and record it.
+   When no user can answer (a non-interactive run), use the recommended one and record it.
 4. Do not guess or silently reuse an unrecognizable record. Record the confirmed answer in `design-system/SESSION_STATE.md` as `Report Language: <language-tag> (<human-readable name>)` before Input Discovery begins.
 5. All post-checkpoint passes reuse the recorded report language without asking again.
 6. When the user explicitly asks to switch the report language, update the `Report Language:` record, log the switch in the `Key Design Decisions` table in `SESSION_STATE.md`, and write subsequently updated sections in the new language. Do not rewrite existing sections unless the user explicitly requests a full rewrite.
@@ -223,7 +224,7 @@ Before finalizing token files, run a token candidate review:
 4. Check each palette family so higher numbers are visually lighter than lower numbers.
 5. Find very close reference colors and very close reference numbers in the same value family. Keep every close value as its own reference token: do not merge, round, or drop any of them yourself.
 6. For each group of close values, add a row to `design-system/TOKEN_ARCHITECTURE.md` under `Near Token Decisions` with the candidates, their provenance, the difference, a **Suggested action** (`keep distinct`, or `merge into` followed by the surviving token) and the rationale. Leave `Decision` and `Confirmed by` empty. Choose the suggestion by provenance: `measured` vs `measured` may suggest a merge; when either side is `authored`, suggest `keep distinct` unless the evidence shows the measured value is an imprecise reading of the authored one, and never suggest rounding an authored value away; `authored` vs `authored` always suggests `keep distinct`. Run `node <skill-root>/scripts/generate_review_html.mjs <target-root> --json` to see how the close values group into review items, and write one row per item — one row per outcome when an item mixes keeps and merges. When a row's action is a merge, write each token's value in parentheses after it, so the merged value stays on record once its token is removed.
-7. A suggestion is not a decision. It becomes one only when a designer confirms it, through the prompt the review page exports or by answering in the conversation. Only then fill `Decision` and `Confirmed by` and apply any merge, following the Review Decision Apply Pass.
+7. After a designer confirms a row (Token Gate), fill `Decision` and `Confirmed by` and apply any merge, following the Review Decision Apply Pass.
 8. If an authored value must be replaced for accessibility (for example WCAG AA contrast), record it as an accessibility remap — keep the authored value as its own `ref` token, map the `sys` role to the accessible value, and add the `a11y-remap` comment plus an `Accessibility Remap Decisions` row per `references/token-architecture.md`. Do not silently substitute the token value.
 9. Write the `ref`, `sys`, and `comp` tokens with the close values kept apart. Rows that are still waiting for confirmation make the strict token audit fail by design; report them at the checkpoint as items waiting for the designer, not as defects.
 
@@ -241,7 +242,7 @@ Before finalizing inventory or adding a new component spec, run a component simi
 2. Create a component fingerprint for each new candidate: purpose, behavior or composition role, anatomy/slots, variants/states or modes, token contract, layout/density, source evidence, and visual reference.
 3. Compare the candidate with existing extracted or planned components. Weight purpose and behavior first, then anatomy, states, token usage, and layout.
 4. If a candidate is similar to an existing component, add a row to `COMPONENT_INVENTORY.md` under `Component Similarity Review` with a **Suggested action** (`merge`, `make variant`, `keep distinct`, or `blocked` pending more evidence), the similarity reason and the rationale, and leave `Developer decision` empty. The designer confirms it on the review page or in the conversation.
-5. Do not create or update a component spec for a candidate whose row is still waiting for a decision; report it at the checkpoint instead.
+5. A candidate whose row still waits for a decision gets no spec; report it at the checkpoint.
 6. Give the `Visual reference` cell one image per side: first the new candidate, then the similar existing component. Use source-based references — the actual Figma node preview or screenshot, or the product screenshot — stored under `design-system/assets/component-review/`, and mark the compared part with a region written in the image link: `![Candidate](assets/component-review/route-list.png#xywh=percent:9.2,20.5,30.4,4.4)`. Write the region as a percent of the image (`xywh=percent:x,y,width,height`), which is unaffected by device pixel ratio; pixels of the image's natural size (`xywh=x,y,width,height`) are also accepted. Take the region from the element's bounds for rendered UI, from the node bounds for Figma, and estimate it by eye only for plain screenshots.
 7. Prefer the full capture plus a region over a pre-cropped image. A crop hides where it came from, so a crop taken at the wrong place goes unnoticed; a region drawn on the full screenshot is visibly right or wrong. Use a pre-cropped image only when no full capture exists.
 8. Do not use an AI-drawn schematic as the review image when a Figma preview or screenshot is available. A schematic SVG is allowed only as a last-resort fallback when source previews cannot be captured, and it must be labeled `schematic fallback - source preview unavailable`; it is not design evidence.
@@ -289,8 +290,6 @@ docs/design-system/review.html
 Both pages offer `zh-Hant`, `en`, and `ja` UI locales with a language switcher. Markdown body content, and every reason or rationale you wrote, remains in the report language.
 
 `review.html` is where the designer decides. Each review item is a card showing your suggested action and reason; the designer agrees or adjusts and copies a prompt that lists the decisions. When that prompt (or an explicit answer in the conversation) comes back, run the Review Decision Apply Pass.
-
-Use `references/html-documentation.md` when changing the HTML documentation behavior.
 
 ### 9. Audit And Checkpoint
 
@@ -352,6 +351,7 @@ If the user wants to use the extraction package with Claude Code, Cursor, or Cod
 - `references/agent-integration.md`: Claude Code, Cursor, and Codex handoff guidance.
 - `references/collaboration-review.md`: branch/PR review and integration workflow for teams.
 - `references/html-documentation.md`: static HTML documentation output rules.
+- `references/product-design-folder.md`: reading and updating a project's `product-design/`.
 - `assets/design-system-template/`: starter output package.
 - `scripts/audit_sources.mjs`: source inventory and duplicate source review audit; pass `--strict` after real extraction work.
 - `scripts/audit_tokens.mjs`: token layer audit; pass `--strict` after real extraction work.

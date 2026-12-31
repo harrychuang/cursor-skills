@@ -44,7 +44,8 @@ When a component queue already exists, do step 1, then continue with the Long-Ru
 10. Record an implementation map before code changes, following `references/implementation-map.md`: `design-system/STORYBOOK_IMPLEMENTATION_MAP.md` when the package lives in the product repo, otherwise `docs/design-system/storybook-implementation.md`.
 11. If Storybook 10 or 11 is present, read `references/figma-tooling.md`, run the bundled Figma export installer, and confirm the import plugin only when a compatible exporter payload is available.
 12. Read `references/figma-export-readiness.md` before implementing components when the Figma export addon is installed or planned.
-13. If the product has explicit design-system governance instructions, follow them. When `uiux-director` gave this work, also read the `design-system-governance` skill before the first component. Otherwise apply the gates in this skill.
+13. If the product has explicit design-system governance instructions, follow them. When `uiux-director` gave this work or the project has a `product-design/` folder, also read the `design-system-governance` skill before the first component; when it is not installed, say so in the closing report. Otherwise apply the gates in this skill.
+14. When the project has a `product-design/` folder, read `references/product-design-folder.md` now and again at closeout.
 
 ## Long-Running Implementation Protocol
 
@@ -288,6 +289,7 @@ References, each read when its step begins:
 - `references/component-stories.md`: story coverage, source URL parameters, file layout, and pages.
 - `references/documentation-sync.md`: auditing, backfilling, and labeling component docs.
 - `references/verification-and-closeout.md`: verification checks and the closing report.
+- `references/product-design-folder.md`: what to read from and write back to a project's `product-design/`.
 - `references/figma-tooling.md`: export addon, importer, and syncing back from Figma.
 - `references/figma-export-readiness.md`: DOM, CSS, token, and story rules for editable Figma output.
 - `references/figma-export-review-setup.md`: review overlay wiring and troubleshooting.

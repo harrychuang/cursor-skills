@@ -705,13 +705,13 @@ node uiux-director/scripts/color-check.mjs check src/styles/tokens.css
 
 - 一次回覆最多一個提議，同一個 skill 在同一次對話只提一次，改文案這類小修改不提。
 - 你說「先不用」，這次對話就不再提；說「這個專案不用」，它會記在 `DECISION_LOG.md` 的 `Skill offers declined:` 那一行，之後都不再提。哪天你直接點名要用，就從那一行拿掉。
-- 你說好，它才把文件交給那個 skill（沒裝就從這個 repo 補上），做完再回來更新設計文件。
+- 你說好，它才把文件交給那個 skill（沒裝就自動從 GitHub 上的這個 repo 補上），做完再回來更新設計文件。
 
 路線旁邊還有幾個隨時用得上的：團隊用 Figma 時的 `figma-m3-variables`、`figma-componentize`；有了 Storybook 之後的 `storybook-code-layer`、`storybook-tools`、`figma-storybook-sync`；對照設計稿或另一個平台的 `ui-visual-parity`、`ui-pixel-alignment`、`cross-platform-parity`；要簡報時的 `executive-proposal`。
 
 ### 搭配的三個
 
-下面三個和 `uiux-director` 放在同一個 repo，建議一起裝。每次對話第一次使用時，它會自己檢查這三個在不在：目前開的資料夾就是這個 repo 時，直接把缺的複製到 skills 資料夾，並用一句話告訴你；不是的話，就給你一行指令，然後先用內建的精簡規則繼續。兩種情況都不會停下來問你，也不會覆蓋已經裝好的 skill。
+下面三個和 `uiux-director` 放在同一個 repo，建議一起裝。每次對話第一次使用時，它會自己檢查這三個在不在，缺的就從 GitHub 上的這個 repo 下載到你個人的 skills 資料夾，用一句話告訴你，然後接著用。裝不起來時（沒有網路、沒有 git 或 Node、你沒有同意執行指令），就給你一行指令，先用內建的精簡規則繼續。兩種情況都不會停下來問你，也不會覆蓋已經裝好的 skill。
 
 - `anti-ai-style`：負責判斷畫面像不像 AI 做的。做畫面前預防、健檢時審查。沒安裝時用本 skill 的精簡底線，並會說明。
 - `design-system-governance`：負責 token 與共用元件的決定與核准。**專案用 Storybook 開發時會自動使用**，你不用點名：做或改元件、story、token、畫面時都會照它的流程走。只改一句文案或一個間距，或只是搬動、刪掉現有的東西時不用。用 `design-system-extractor` 整理設計系統時也會自動使用，不管有沒有 Storybook。其他沒有 Storybook 的專案，用本 skill 自己的 token 規則，新增 token 或共用元件前一樣會先問你；想用它就直接點名。
@@ -741,8 +741,8 @@ node uiux-director/scripts/color-check.mjs check src/styles/tokens.css
 
 | 你說 | 它會交給 | 做完之後它會 |
 | --- | --- | --- |
-| 「先幫我整理出現有的設計系統」 | `design-system-extractor` | 把整理出來的設計系統當成設計證據，讀進設計方向 |
-| 「把設計系統做成 Storybook 元件」 | `design-system-to-storybook` | 之後做畫面就用這些元件組 |
+| 「幫我萃取設計系統」「先幫我整理出現有的設計系統」 | `design-system-extractor` | 把整理出來的設計系統當成設計證據，讀進設計方向 |
+| 「幫我用設計系統文件建立 Storybook」「把設計系統做成 Storybook 元件」 | `design-system-to-storybook` | 之後做畫面就用這些元件組 |
 | 「照我們這張設計圖把畫面做出來」 | `screenshot-to-storybook` | 像一般做畫面一樣檢查，並記進體驗地圖 |
 | 「把 token 計畫建成 Figma Variables」「把 Figma 圖層做成元件」 | `figma-m3-variables`、`figma-componentize` | Figma 裡改了 token 名稱或數值時，更新 token 計畫並記下來 |
 | 「方向定了，開始正式做 web 版」「做 iOS 和 Android 版」 | `frontend-product-implementation`、`native-app-implementation` | 上線前健檢做出來的產品 |
@@ -755,10 +755,18 @@ node uiux-director/scripts/color-check.mjs check src/styles/tokens.css
 三種情況，三種做法：
 
 - **你要的正是那個 skill 做的事，而且已經裝了**：直接用，並用一句話告訴你交給了誰、給了它哪些文件。
-- **你要的正是那個 skill 做的事，但還沒裝**：它只補上那一個（那個 skill 自己說需要別的 skill 時，連那個一起），用一句話告訴你補了什麼、從哪裡來，然後接著做。
+- **你要的正是那個 skill 做的事，但還沒裝**：它自動下載那一個（那個 skill 一定會用到別的 skill 時，連那個一起，例如萃取設計系統會連 `design-system-governance` 一起），用一句話告訴你補了什麼、從哪裡來，然後在同一次回覆接著做，不用重開對話。所以只裝 `uiux-director` 一個也可以。
 - **只是下一步可以考慮**：最多提一句，你說好才補。
 
-它不會覆蓋、取代或移除已經裝好的 skill，也不會裝對照表以外的東西（專案自己登記的 skill 也一樣，要自己先裝好）。skill 裝在專案資料夾裡、或目前開的資料夾不是這個 repo 時，它不會自己複製，只會給你指令。
+自動下載的範圍：
+
+- **只從 `harrychuang/cursor-skills` 下載**，而且只裝對照表裡有的 skill。專案自己登記的 skill 不會自動裝，要自己先裝好。
+- **一律裝到你個人的 skills 資料夾**（`~/.claude/skills`、`~/.cursor/skills`、`~/.agents/skills` 或 `~/.codex/skills`，看你用哪個工具）。`uiux-director` 裝在專案裡時也一樣，不會多出要 commit 的檔案。
+- **不覆蓋、取代或移除已經裝好的 skill**，也不會幫舊版更新。
+- **你的 AI 工具可能會先問你能不能執行這個指令。** 這是工具的權限設定，skill 跳不過；你不同意就不會裝。
+- **裝不起來時不會自己仿做一份。** 它會先說缺了哪個 skill、為什麼裝不起來、所以還沒做，再給你安裝指令。你聽完還是要它直接做，它才做，並說明少了哪些檢查。
+
+直接用到 `design-system-extractor` 或 `design-system-to-storybook`、沒有經過 `uiux-director` 時，只要專案有 `product-design/`，這兩個 skill 也會先讀已確認的方向，做完在 `DECISION_LOG.md` 補一筆。
 
 ### 不會主動提的
 
@@ -853,7 +861,7 @@ node <skill 資料夾>/scripts/project-memory.mjs skills <專案資料夾>
 
 ## 安裝
 
-skill 在 [harrychuang/cursor-skills](https://github.com/harrychuang/cursor-skills) 的 `uiux-director/`。把它和搭配的三個 skill 一起複製到 agent 的 skills 資料夾：
+skill 在 [harrychuang/cursor-skills](https://github.com/harrychuang/cursor-skills) 的 `uiux-director/`。把它和搭配的三個 skill 一起複製到 agent 的 skills 資料夾。只複製 `uiux-director` 也可以，其他的用到時會自動補上（需要 git 和 Node）：
 
 ```sh
 git clone https://github.com/harrychuang/cursor-skills.git

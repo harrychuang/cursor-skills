@@ -6,7 +6,7 @@ This reference says how to notice that and put it right without the PM doing any
 
 ## When To Check
 
-Once per session, the first time a mode runs or a request is routed to another skill (skill-routing.md › Using A Routed Skill). Do not check for the first-touch question, for 「在這個專案啟用 uiux-director」, or for a request with nothing users see ([proactive-use.md](proactive-use.md)). After the check, do not repeat it or its sentence in that session; the statement that baseline rules were used (SKILL.md › Companion Skills) is still made in each output that used them. The check runs in every mode, `review` and `designer-check` included: what those two must not change is the project's UI source, and adding a companion writes only to the user's skills folder.
+Once per session, the first time a mode runs. A request routed to another skill looks only for that skill and what it needs ([skill-routing.md](skill-routing.md) › Installing On Demand). Do not check for the first-touch question, for 「在這個專案啟用 uiux-director」, or for a request with nothing users see ([proactive-use.md](proactive-use.md)). After the check, do not repeat it or its sentence in that session; the statement that baseline rules were used (SKILL.md › Companion Skills) is still made in each output that used them. The check runs in every mode, `review` and `designer-check` included: what those two must not change is the project's UI source, and adding a companion writes only to the user's skills folder.
 
 ## Is A Companion Present
 
@@ -21,44 +21,38 @@ When all three are present, say nothing about the check. One that the `project s
 
 ## Adding What Is Missing
 
-1. **Where this copy lives.** Read the scope from the skills folder.
-
-   | Skills folder | Scope |
-   | --- | --- |
-   | `~/.claude/skills`, `~/.cursor/skills`, or `~/.agents/skills` | user |
-   | `.claude/skills`, `.cursor/skills`, or `.agents/skills` inside a project | project: copy nothing; go to When It Cannot Be Added |
-   | Anywhere else (a plugin folder, a custom path) | unknown: copy nothing; go to When It Cannot Be Added |
-
-   A copy inside a project is not added to automatically: new skill folders there change what the team commits, and that is the team's decision. When the host does not say where this skill was loaded from, look for `uiux-director/SKILL.md` in the host's own user skills folder from the table; when it is not there, go to When It Cannot Be Added.
-
-2. **Find a checkout of the repository.** Only one place counts: the current workspace, when it holds `uiux-director/SKILL.md` and, for each missing skill, `<folder>/SKILL.md`. The folder has the skill's name, except where skill-routing.md gives another folder. Do not search the disk and do not download anything. With no checkout, go to When It Cannot Be Added.
-
-3. **Copy what is missing.** One command per missing skill, and only when `<skills folder>/<name>` does not exist yet:
+1. **Run the script once, with every missing name in the one command:**
 
    ```sh
-   cp -R <checkout>/<folder> <skills folder>/<name>
+   node <this skill's folder>/scripts/add-skill.mjs <name> [<name> ...]
    ```
 
-   The same step adds one skill a request needs ([skill-routing.md](skill-routing.md) › Installing On Demand). The two uses differ only in when they run: the companions are checked once per session, all three together; a routed skill is looked for when a request needs it, one at a time.
+   It downloads those folders, and the ones they need, from harrychuang/cursor-skills on GitHub and puts them in a user skills folder. It accepts only names that skill-routing.md lists and leaves an installed skill as it is.
 
-   Never overwrite, remove, or replace an installed skill, this skill's own included. When the host asks the user to approve the command and the user declines, or the command fails, go to When It Cannot Be Added. So does a companion that is still not present after the command, such as a folder left without a `SKILL.md`.
+   | This copy of `uiux-director` sits in | A new skill goes to |
+   | --- | --- |
+   | `~/.claude/skills`, `~/.cursor/skills`, `~/.agents/skills`, or `~/.codex/skills` | The same folder |
+   | The same folders inside a project | That host's user folder: a folder added inside the project would become part of what the team commits |
+   | Anywhere else (a plugin folder, a custom path) | The script stops and lists the four user folders: run it again with `--to <the one this host reads>`. When you cannot tell which, go to When It Cannot Be Added |
 
-4. **Say it in one sentence**: which skills were added and from where. The reply still opens with the sentence that names the mode and gives the result; this sentence comes second, because something was added to the PM's computer and they should not have to look for that.
+   Do not ask the PM first. A host that asks to approve the command gives them the place to say no. Add a skill in no other way: no other source, no search of the disk, no folder copied out of the project that is open. Do not name a companion that `product-design/SKILLS.md` replaces or disables.
 
-   > 已補上 `design-system-governance`（來源：`<checkout>`）。
+2. **Read what it printed.** `added` and `present` give the `SKILL.md` to read. For `failed`, for a command that was declined or did not run, and for a host without Node, go to When It Cannot Be Added.
 
-   Do not copy a companion that `product-design/SKILLS.md` replaces or disables.
+3. **Say it in one sentence**: which skills were added and from where. The reply still opens with the sentence that names the mode and gives the result; this sentence comes second, because something was added to the PM's computer and they should not have to look for that.
 
-5. **Use them in this session.** A skill added during a session is often not in the session's skill list yet. Read `<skills folder>/<name>/SKILL.md` directly and follow it, for the ones this request uses: `anti-ai-style` in `build`, `review`, and `fix`; `design-system-governance` when the `Skill:` line of the request's reading list says so ([reading-list.md](reading-list.md)); `storybook-product-prototype` only when a Storybook prototype or its handoff documents are asked for, or a screen of an existing prototype changes ([storybook-prototype.md](storybook-prototype.md)). Later requests in the same session do the same when they need one this request did not.
+   > 已補上 `design-system-governance`（來源：GitHub 的 harrychuang/cursor-skills）。
+
+4. **Use them in this session.** A skill added during a session is often not in the session's skill list yet, and nobody has to restart anything: read the `SKILL.md` the script named and follow it, for the ones this request uses: `anti-ai-style` in `build`, `review`, and `fix`; `design-system-governance` when the `Skill:` line of the request's reading list says so ([reading-list.md](reading-list.md)); `storybook-product-prototype` only when a Storybook prototype or its handoff documents are asked for, or a screen of an existing prototype changes ([storybook-prototype.md](storybook-prototype.md)). Later requests in the same session do the same when they need one this request did not.
 
 ## When It Cannot Be Added
 
-This covers: no checkout in the workspace, a copy inside a project or in an unknown place, a host that cannot run commands, a command that failed or was declined, and a companion still missing after the command.
+This covers: no network, no git, or no Node, a host that cannot run commands, a command that failed or was declined, and a companion still missing after the command. Do not try again in the same session unless the person asks.
 
-Say once, in one sentence, which skills are missing, and how to add them from the repository. Name every missing one, whether or not this request needs it. Put the sentence after the requested result, at the end of the reply: the PM asked for something else, and that comes first. Then go on with the fallbacks in SKILL.md › Companion Skills. Ask the PM nothing.
+For a companion, say once, in one sentence, which skills are missing, and how to add them from the repository. Name every missing one, whether or not this request needs it. Put the sentence after the requested result, at the end of the reply: the PM asked for something else, and that comes first. Then go on with the fallbacks in SKILL.md › Companion Skills. Ask the PM nothing. A routed skill has no fallback: skill-routing.md › Using A Routed Skill says what to do instead.
 
-> 這台電腦還沒裝 `anti-ai-style`、`design-system-governance`，這次先用內建的精簡規則。要補上的話，從 harrychuang/cursor-skills 取得後複製到 skills 資料夾（不會動到已經裝好的 skill）：`git clone https://github.com/harrychuang/cursor-skills.git && cp -R cursor-skills/anti-ai-style cursor-skills/design-system-governance ~/.claude/skills/`
+> 這台電腦還沒裝 `anti-ai-style`、`design-system-governance`，這次先用內建的精簡規則。要補上的話，執行這行（不會動到已經裝好的 skill）：`git clone --depth 1 https://github.com/harrychuang/cursor-skills.git && cp -R cursor-skills/anti-ai-style cursor-skills/design-system-governance ~/.claude/skills/`
 
-Use the skills folder this copy lives in as the last path. For a copy inside a project, that is the project's skills folder, for example `<project>/.claude/skills/`. When the command failed, add the first line of its error.
+When the script ran, give the command it printed after `command for the person:` and the reason it gave. Otherwise write one like the example, ending with the user skills folder from the table above.
 
 This sentence also covers what SKILL.md asks for when `anti-ai-style` is unavailable: it says the baseline rules were used.

@@ -10,5 +10,5 @@
 
 ## At Closeout
 
-1. **`DECISION_LOG.md`:** append one row to Entries, in the language on its `Document Language:` line and with the columns the table has: one sentence for what changed (which components are now in Storybook, and where), one for why. A pass that stops partway adds its row when it finishes; the queue holds the progress until then. Never edit an earlier row.
+1. **`DECISION_LOG.md`:** append one row to Entries, in the language on its `Document Language:` line: one sentence for what changed (which components are now in Storybook, and where), one for why. The columns are `| Date | Mode | Change | Reason | Confirmed by |`; when the file has no Entries table yet, add one with them. Write this skill's name under Mode, and under Confirmed by who asked for the work. A pass that stops partway adds its row when it finishes; the queue holds the progress until then. Never edit an earlier row.
 2. **Gaps:** name in the closing report the components the direction or `EXPERIENCE_MAP.md` relies on and the queue does not hold.
